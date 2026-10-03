@@ -70,6 +70,11 @@ export function readFromState(state: unknown): string | null {
   return typeof from === 'string' ? safeInternalPath(from) : null
 }
 
+export function readReturnQuery(search: string): string | null {
+  const value = new URLSearchParams(search).get('return')
+  return value ? safeInternalPath(value) : null
+}
+
 /** Protected address the role may open, otherwise that role's home. */
 export function destinationAfterLogin(role: Role, from: string | null): string {
   if (from) {
@@ -80,4 +85,16 @@ export function destinationAfterLogin(role: Role, from: string | null): string {
     }
   }
   return homeForRole(role)
+}
+
+/** `return` after customer registration: a public path, or a private path this role may open. */
+export function destinationAfterCustomerRegister(role: Role, returnTo: string | null): string {
+  const home = homeForRole(role)
+  if (!returnTo) return home
+  const safe = safeInternalPath(returnTo)
+  if (!safe) return home
+  const access = accessForPath(pathnameOf(safe))
+  if (access.kind === 'public') return safe
+  if (access.kind === 'private' && access.roles.includes(role)) return safe
+  return home
 }

@@ -120,7 +120,7 @@ export function LoginPage() {
         <Link className="text-link" to="/forgot-password">
           Забыли пароль
         </Link>
-        <Link className="text-link" to="/register">
+        <Link className="text-link" to={from ? `/register?return=${encodeURIComponent(from)}` : '/register'}>
           Регистрация клиента
         </Link>
         <Link className="text-link" to="/register/business">

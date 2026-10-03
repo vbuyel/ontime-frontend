@@ -86,6 +86,11 @@
   font-weight: 600;
 }
 
+.field__control-wrap {
+  position: relative;
+  width: 100%;
+}
+
 .field__control {
   width: 100%;
   min-height: 44px;
@@ -96,6 +101,36 @@
   color: var(--text);
   font-size: var(--size-16);
   line-height: 24px;
+}
+
+.field__control--reveal {
+  padding-right: 48px;
+}
+
+.field__reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.field__reveal-icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .field__reveal:hover {
+    color: var(--text);
+  }
 }
 
 .field__control[aria-invalid='true'] {

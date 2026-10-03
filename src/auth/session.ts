@@ -267,4 +267,9 @@ export async function endAllSessions(): Promise<void> {
   }
 }
 
+/** Drops both tokens on this device and stays on the current page. */
+export function forgetLocalSession() {
+  clearSession()
+}
+
 setAccessRefresh({ refresh, expire })

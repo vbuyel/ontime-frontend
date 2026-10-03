@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Role } from '@/api/types.ts'
-import { accessForPath, destinationAfterLogin, homeForRole, readFromState } from '@/auth/access.ts'
+import {
+  accessForPath,
+  destinationAfterCustomerRegister,
+  destinationAfterLogin,
+  homeForRole,
+  readFromState,
+  readReturnQuery,
+} from '@/auth/access.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { loginRedirectPending, shouldOmitReturn } from '@/auth/session.ts'
 import { ClientShell } from '@/shells/ClientShell.tsx'
@@ -22,7 +29,11 @@ export function Shell() {
 
   if (access.kind === 'guest') {
     if (auth.user) {
-      return <Navigate to={destinationAfterLogin(auth.user.role, readFromState(location.state))} replace />
+      const returnTo = readReturnQuery(location.search)
+      const destination = returnTo
+        ? destinationAfterCustomerRegister(auth.user.role, returnTo)
+        : destinationAfterLogin(auth.user.role, readFromState(location.state))
+      return <Navigate to={destination} replace />
     }
     return (
       <GuestShell>

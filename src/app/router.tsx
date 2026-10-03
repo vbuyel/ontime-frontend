@@ -2,6 +2,12 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
+import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
+import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
+import { ConfirmEmailPage } from '@/features/entry/ConfirmEmailPage.tsx'
+import { CustomerRegisterPage } from '@/features/entry/CustomerRegisterPage.tsx'
+import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
+import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { Shell } from '@/shells/Shell.tsx'
 
@@ -38,18 +44,34 @@ const screens = [
 
 const foundationPaths = new Set<string>(['/visits', '/work', '/manage'])
 
+function elementFor(path: (typeof screens)[number]['path'], title: string) {
+  switch (path) {
+    case '/login':
+      return <LoginPage />
+    case '/register':
+      return <CustomerRegisterPage />
+    case '/register/business':
+      return <BusinessRegisterPage />
+    case '/forgot-password':
+      return <ForgotPasswordPage />
+    case '/reset-password':
+      return <ResetPasswordPage />
+    case '/accept-invitation':
+      return <AcceptInvitationPage />
+    case '/confirm-email':
+      return <ConfirmEmailPage />
+    default:
+      return <Screen title={title} showFoundation={foundationPaths.has(path)} />
+  }
+}
+
 const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
       ...screens.map((screen) => ({
         path: screen.path,
-        element:
-          screen.path === '/login' ? (
-            <LoginPage />
-          ) : (
-            <Screen title={screen.title} showFoundation={foundationPaths.has(screen.path)} />
-          ),
+        element: elementFor(screen.path, screen.title),
       })),
       { path: '*', element: <NotFoundPage /> },
     ],
