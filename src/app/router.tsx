@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
+import { Shell } from '@/shells/Shell.tsx'
 
 const screens = [
   { path: '/', title: 'Главная' },
@@ -34,12 +35,19 @@ const screens = [
   { path: '/settings', title: 'Настройки' },
 ] as const
 
+const foundationPaths = new Set<string>(['/visits', '/work', '/manage'])
+
 const router = createBrowserRouter([
-  ...screens.map((screen) => ({
-    path: screen.path,
-    element: <Screen title={screen.title} />,
-  })),
-  { path: '*', element: <NotFoundPage /> },
+  {
+    element: <Shell />,
+    children: [
+      ...screens.map((screen) => ({
+        path: screen.path,
+        element: <Screen title={screen.title} showFoundation={foundationPaths.has(screen.path)} />,
+      })),
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
 ])
 
 export function AppRouter() {
