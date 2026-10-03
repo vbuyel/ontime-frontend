@@ -10,6 +10,8 @@ type SideShellProps = {
   navLabel: string
   homeTo: string
   personName?: string
+  logoutPending?: boolean
+  onLogout: () => void
   children: ReactNode
 }
 
@@ -19,6 +21,8 @@ export function SideShell({
   navLabel,
   homeTo,
   personName,
+  logoutPending = false,
+  onLogout,
   children,
 }: SideShellProps) {
   const location = useLocation()
@@ -27,7 +31,6 @@ export function SideShell({
   const moreRef = useRef<HTMLButtonElement>(null)
   const firstLinkRef = useRef<HTMLAnchorElement>(null)
   const shouldFocusMenu = useRef(false)
-  const shell = items[0]?.shell
 
   useEffect(() => {
     setOpen(false)
@@ -76,13 +79,15 @@ export function SideShell({
           >
             Ещё
           </Button>
-          <Link to={homeTo} state={{ shell }} className="side-header__brand">
+          <Link to={homeTo} className="side-header__brand">
             OnTime
           </Link>
         </div>
         <div className="side-header__end">
           {personName ? <p className="side-header__name">{personName}</p> : null}
-          <Button variant="quiet">Выйти</Button>
+          <Button variant="quiet" onClick={onLogout} disabled={logoutPending}>
+            {logoutPending ? 'Выходим…' : 'Выйти'}
+          </Button>
         </div>
       </header>
       <nav id={drawerId} className="side-drawer" hidden={!open} aria-label={navLabel}>

@@ -44,7 +44,7 @@ export function resetPassword(body: ResetPasswordRequest, options?: RequestOptio
 }
 
 export function me(options?: RequestOptions): Promise<User> {
-  return request<User>('GET', '/auth/me', options)
+  return request<User>('GET', '/auth/me', { auth: true, ...options })
 }
 
 /** Sends `current_password` plus whichever of email or new password was provided. */
@@ -73,7 +73,7 @@ export function logout(refreshToken: string, options?: RequestOptions): Promise<
 }
 
 export function logoutAll(options?: RequestOptions): Promise<void> {
-  return request<void>('POST', '/auth/sessions/revoke-all', options)
+  return request<void>('POST', '/auth/sessions/revoke-all', { auth: true, ...options })
 }
 
 export function deleteAccount(options?: RequestOptions): Promise<void> {

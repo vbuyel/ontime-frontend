@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { guestWidth } from '@/shells/shellForPath.ts'
+
+function guestWidth(pathname: string): 'narrow' | 'wide' {
+  return pathname.startsWith('/b/') ? 'wide' : 'narrow'
+}
 
 export function GuestShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()

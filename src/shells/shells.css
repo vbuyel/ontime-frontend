@@ -94,6 +94,10 @@
   flex: 1;
 }
 
+.client-header__logout {
+  flex-shrink: 0;
+}
+
 .side-header__name {
   font-size: var(--size-16);
   line-height: 24px;
@@ -318,6 +322,16 @@
     flex: 1;
     padding: var(--space-8) var(--space-10) var(--space-12);
   }
+}
+
+.session-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: min(100%, 400px);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
 }
 
 @media (hover: hover) {

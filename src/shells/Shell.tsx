@@ -1,41 +1,137 @@
-import { Outlet, useLocation } from 'react-router'
+import type { ReactNode } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router'
+import type { Role } from '@/api/types.ts'
+import { accessForPath, destinationAfterLogin, homeForRole, readFromState } from '@/auth/access.ts'
+import { useAuth } from '@/auth/AuthProvider.tsx'
+import { loginRedirectPending, shouldOmitReturn } from '@/auth/session.ts'
 import { ClientShell } from '@/shells/ClientShell.tsx'
 import { GuestShell } from '@/shells/GuestShell.tsx'
 import { SideShell } from '@/shells/SideShell.tsx'
 import { adminMoreNav, adminNav, staffNav } from '@/shells/nav.ts'
-import { shellForPath } from '@/shells/shellForPath.ts'
+import { Button } from '@/ui/Button.tsx'
+import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
+import { Skeleton } from '@/ui/Skeleton.tsx'
 
 export function Shell() {
+  const auth = useAuth()
   const location = useLocation()
-  const kind = shellForPath(location.pathname, location.state)
+  const access = accessForPath(location.pathname)
 
-  if (kind === 'client') {
+  if (auth.status === 'loading') return <SessionPending />
+  if (auth.status === 'offline') return <SessionOffline onRetry={auth.retry} />
+
+  if (access.kind === 'guest') {
+    if (auth.user) {
+      return <Navigate to={destinationAfterLogin(auth.user.role, readFromState(location.state))} replace />
+    }
     return (
-      <ClientShell>
+      <GuestShell>
         <Outlet />
-      </ClientShell>
+      </GuestShell>
     )
   }
 
-  if (kind === 'staff') {
+  if (access.kind === 'public') {
+    if (!auth.user && loginRedirectPending() && location.pathname !== '/login') {
+      return <LoginRedirect location={location} />
+    }
     return (
-      <SideShell items={staffNav} navLabel="Разделы мастера" homeTo="/work">
+      <GuestShell>
         <Outlet />
+      </GuestShell>
+    )
+  }
+
+  if (!auth.user) return <LoginRedirect location={location} />
+
+  if (!access.roles.includes(auth.user.role)) {
+    return <Navigate to={homeForRole(auth.user.role)} replace />
+  }
+
+  return (
+    <RoleShell
+      role={auth.user.role}
+      email={auth.user.email}
+      logoutPending={auth.logoutPending}
+      onLogout={() => void auth.logout()}
+    >
+      <Outlet />
+    </RoleShell>
+  )
+}
+
+function LoginRedirect({ location }: { location: { pathname: string; search: string; hash: string } }) {
+  const from = shouldOmitReturn() ? null : `${location.pathname}${location.search}${location.hash}`
+  return <Navigate to="/login" replace state={from ? { from } : null} />
+}
+
+function RoleShell({
+  role,
+  email,
+  logoutPending,
+  onLogout,
+  children,
+}: {
+  role: Role
+  email: string
+  logoutPending: boolean
+  onLogout: () => void
+  children: ReactNode
+}) {
+  if (role === 'staff') {
+    return (
+      <SideShell
+        items={staffNav}
+        navLabel="Разделы мастера"
+        homeTo="/work"
+        personName={email}
+        logoutPending={logoutPending}
+        onLogout={onLogout}
+      >
+        {children}
       </SideShell>
     )
   }
 
-  if (kind === 'admin') {
+  if (role === 'admin') {
     return (
-      <SideShell items={adminNav} moreItems={adminMoreNav} navLabel="Разделы салона" homeTo="/manage">
-        <Outlet />
+      <SideShell
+        items={adminNav}
+        moreItems={adminMoreNav}
+        navLabel="Разделы салона"
+        homeTo="/manage"
+        personName={email}
+        logoutPending={logoutPending}
+        onLogout={onLogout}
+      >
+        {children}
       </SideShell>
     )
   }
 
   return (
-    <GuestShell>
-      <Outlet />
-    </GuestShell>
+    <ClientShell logoutPending={logoutPending} onLogout={onLogout}>
+      {children}
+    </ClientShell>
+  )
+}
+
+function SessionPending() {
+  return (
+    <main className="session-pending" aria-busy="true">
+      <p>Проверяем сессию</p>
+      <Skeleton height={44} />
+    </main>
+  )
+}
+
+function SessionOffline({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="session-pending">
+      <ErrorMessage>Нет соединения с сервером</ErrorMessage>
+      <Button variant="primary" onClick={onRetry}>
+        Повторить
+      </Button>
+    </main>
   )
 }

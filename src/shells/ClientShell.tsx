@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
 import { clientNav } from '@/shells/nav.ts'
 import { NavList } from '@/shells/NavList.tsx'
+import { Button } from '@/ui/Button.tsx'
 
 type ClientShellProps = {
   salonName?: string
+  logoutPending?: boolean
+  onLogout?: () => void
   children: ReactNode
 }
 
-export function ClientShell({ salonName, children }: ClientShellProps) {
+export function ClientShell({ salonName, logoutPending = false, onLogout, children }: ClientShellProps) {
   return (
     <div className="client-shell">
       <a className="skip-link" href="#content">
@@ -18,6 +21,11 @@ export function ClientShell({ salonName, children }: ClientShellProps) {
         <nav className="client-nav client-nav--bar" aria-label="Разделы">
           <NavList items={clientNav} linkClassName="client-tab" />
         </nav>
+        {onLogout ? (
+          <Button variant="quiet" className="client-header__logout" onClick={onLogout} disabled={logoutPending}>
+            {logoutPending ? 'Выходим…' : 'Выйти'}
+          </Button>
+        ) : null}
       </header>
       <main id="content" className="client-main">
         {children}

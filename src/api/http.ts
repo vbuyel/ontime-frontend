@@ -4,8 +4,25 @@ export type Query = Record<string, QueryValue>
 
 export type RequestOptions = {
   token?: string | null
+  /** Send the session access token. Refreshes once when it is missing, and once more after a 401. */
+  auth?: boolean
   signal?: AbortSignal
   query?: Query
+}
+
+export type AccessRefreshResult =
+  | { status: 'token'; token: string; refreshed: boolean }
+  | { status: 'missing' | 'rejected' | 'offline' }
+
+export type AccessRefresh = {
+  refresh: (force: boolean) => Promise<AccessRefreshResult>
+  expire: () => void
+}
+
+let accessRefresh: AccessRefresh | null = null
+
+export function setAccessRefresh(next: AccessRefresh | null) {
+  accessRefresh = next
 }
 
 export type Page<T> = {
@@ -186,11 +203,55 @@ function errorFromPayload(status: number, payload: unknown, retryAfterHeader: st
   })
 }
 
-export async function request<T>(
-  method: Method,
-  path: string,
-  options: RequestOptions & { body?: unknown } = {},
-): Promise<T> {
+type RequestBody = RequestOptions & { body?: unknown }
+
+function localError(status: number, detail: string, requestId = ''): ApiError {
+  return new ApiError({
+    status,
+    detail,
+    requestId,
+    retryAfter: null,
+    fields: {},
+  })
+}
+
+async function withAccess<T>(method: Method, path: string, options: RequestBody): Promise<T> {
+  const bridge = accessRefresh
+  if (!bridge) throw localError(401, 'Нужно войти')
+
+  const first = await bridge.refresh(false)
+  if (first.status === 'offline') throw localError(0, 'Нет соединения с сервером')
+  if (first.status !== 'token') {
+    bridge.expire()
+    throw localError(401, 'Нужно войти')
+  }
+
+  try {
+    return await send<T>(method, path, { ...options, auth: false, token: first.token })
+  } catch (error) {
+    if (!isApiError(error) || error.status !== 401) throw error
+    if (first.refreshed) {
+      bridge.expire()
+      throw error
+    }
+
+    const second = await bridge.refresh(true)
+    if (second.status === 'offline') throw localError(0, 'Нет соединения с сервером', error.requestId)
+    if (second.status !== 'token') {
+      bridge.expire()
+      throw error
+    }
+
+    try {
+      return await send<T>(method, path, { ...options, auth: false, token: second.token })
+    } catch (retryError) {
+      if (isApiError(retryError) && retryError.status === 401) bridge.expire()
+      throw retryError
+    }
+  }
+}
+
+async function send<T>(method: Method, path: string, options: RequestBody): Promise<T> {
   const sentId = crypto.randomUUID()
   const headers = new Headers({
     Accept: 'application/json',
@@ -244,6 +305,11 @@ export async function request<T>(
   }
 
   return payload as T
+}
+
+export async function request<T>(method: Method, path: string, options: RequestBody = {}): Promise<T> {
+  if (options.auth) return withAccess<T>(method, path, options)
+  return send<T>(method, path, options)
 }
 
 /** Sends only keys whose values are not `undefined`. An empty body is not sent. */
