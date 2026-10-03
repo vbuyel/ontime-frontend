@@ -1,0 +1,36 @@
+import { request } from '@/api/http.ts'
+import type { RequestOptions } from '@/api/http.ts'
+import type {
+  AiSubscription,
+  Generation,
+  GenerationRequest,
+  ImageContentType,
+  UploadTarget,
+  UrlResponse,
+} from '@/api/types.ts'
+
+export function checkoutAiSubscription(options?: RequestOptions): Promise<UrlResponse> {
+  return request<UrlResponse>('POST', '/ai/subscription/checkout', options)
+}
+
+export function getAiSubscription(options?: RequestOptions): Promise<AiSubscription> {
+  return request<AiSubscription>('GET', '/ai/subscription', options)
+}
+
+export function createAiUploadUrl(
+  contentType: ImageContentType = 'image/jpeg',
+  options?: RequestOptions,
+): Promise<UploadTarget> {
+  return request<UploadTarget>('POST', '/ai/upload-url', {
+    ...options,
+    body: { content_type: contentType },
+  })
+}
+
+export function createGeneration(body: GenerationRequest, options?: RequestOptions): Promise<Generation> {
+  return request<Generation>('POST', '/ai/generations', { ...options, body })
+}
+
+export function getGeneration(id: string, options?: RequestOptions): Promise<Generation> {
+  return request<Generation>('GET', `/ai/generations/${encodeURIComponent(id)}`, options)
+}

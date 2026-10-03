@@ -1,0 +1,473 @@
+export type Role = 'admin' | 'staff' | 'customer'
+
+export type User = {
+  id: string
+  email: string
+  organization_id: string | null
+  role: Role
+  customer_id: string | null
+  personnel_id: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export type TokenPair = {
+  access_token: string
+  refresh_token: string
+  token_type: 'bearer'
+}
+
+export type DetailMessage = {
+  detail: string
+}
+
+export type BusinessRegisterRequest = {
+  organization_name: string
+  timezone: string
+  email: string
+  password: string
+}
+
+export type CustomerRegisterRequest = {
+  first_name: string
+  last_name: string
+  phone: string
+  email: string
+  password: string
+}
+
+export type AcceptInvitationRequest = {
+  token: string
+  password: string
+}
+
+export type LoginRequest = {
+  email: string
+  password: string
+}
+
+export type RefreshRequest = {
+  refresh_token: string
+}
+
+export type ForgotPasswordRequest = {
+  email: string
+}
+
+export type ResetPasswordRequest = {
+  token: string
+  new_password: string
+}
+
+export type AccountUpdate = {
+  current_password: string
+  email?: string
+  new_password?: string
+}
+
+export type EmailConfirmRequest = {
+  token: string
+}
+
+export type SlotStep = 5 | 10 | 15 | 20 | 30 | 60
+
+export type Organization = {
+  id: string
+  name: string
+  timezone: string
+  slot_step_minutes: SlotStep
+  min_lead_minutes: number
+}
+
+export type OrganizationPatch = {
+  name?: string
+  timezone?: string
+  slot_step_minutes?: SlotStep
+  min_lead_minutes?: number
+}
+
+export type OrganizationSettingsPatch = {
+  slot_step_minutes?: SlotStep
+  min_lead_minutes?: number
+}
+
+export type Invitation = {
+  id: string
+  organization_id: string
+  email: string
+  personnel_id: string
+  expires_at: string
+}
+
+export type InvitationRequest = {
+  email: string
+  personnel_id: string
+}
+
+export type Service = {
+  id: string
+  organization_id: string
+  name: string
+  duration_minutes: number
+  cost: number
+  currency: string
+  version: number
+  active: boolean
+}
+
+export type ServiceCreateRequest = {
+  organization_id: string
+  name: string
+  duration_minutes?: number
+  cost?: number
+  currency?: string
+}
+
+export type ServicePatch = {
+  name?: string
+  duration_minutes?: number
+  cost?: number
+  active?: boolean
+}
+
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+export type Personnel = {
+  id: string
+  organization_id: string
+  name: string
+  service_ids: string[]
+  work_start: string
+  work_end: string
+  bio: string
+  rating_avg: number
+  rating_count: number
+}
+
+export type PersonnelCreateRequest = {
+  organization_id: string
+  name: string
+  service_ids: string[]
+  work_start?: string
+  work_end?: string
+}
+
+export type PersonnelPatch = {
+  name?: string
+  bio?: string
+}
+
+export type WorkingHoursEntry = {
+  weekday: Weekday
+  work_start: string
+  work_end: string
+}
+
+export type WorkingHours = WorkingHoursEntry & {
+  id: string
+}
+
+export type ScheduleException = {
+  id: string
+  personnel_id: string
+  day: string
+  unavailable: boolean
+  work_start: string | null
+  work_end: string | null
+}
+
+export type ScheduleExceptionRequest = {
+  day: string
+  unavailable?: boolean
+  work_start?: string | null
+  work_end?: string | null
+}
+
+export type ImageContentType = 'image/jpeg' | 'image/png'
+
+export type PresignedUpload = {
+  url: string
+  fields: Record<string, string>
+}
+
+export type UploadTarget = {
+  storage_key: string
+  upload: PresignedUpload
+  expires_in: number
+}
+
+export type PortfolioItem = {
+  id: string
+  position: number
+  description: string
+  url: string
+}
+
+export type PortfolioConfirmRequest = {
+  storage_key: string
+  description?: string
+}
+
+export type PortfolioPatch = {
+  description?: string
+  position?: number
+}
+
+export type PublicReview = {
+  id: string
+  rating: number
+  comment: string | null
+  author: string | null
+  created_at: string
+}
+
+export type Customer = {
+  id: string
+  first_name: string
+  last_name: string
+  phone: string
+  email: string | null
+}
+
+export type CustomerCreateRequest = {
+  first_name: string
+  last_name: string
+  phone: string
+  email?: string | null
+}
+
+export type CustomerPatch = {
+  first_name?: string
+  last_name?: string
+  phone?: string
+  email?: string | null
+}
+
+export type Slot = {
+  personnel_id: string
+  start: string
+  end: string
+}
+
+export type BookingStatus = 'held' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'expired'
+
+export type PaymentType = 'none' | 'pay_now' | 'pay_later' | 'cash'
+
+export type CancelledBy = 'customer' | 'business' | 'system'
+
+/** Decimal string as returned by the API. Do not convert it. */
+export type Money = string
+
+export type Payment = {
+  intent_type: 'payment_intent' | 'setup_intent'
+  client_secret: string
+}
+
+export type Booking = {
+  id: string
+  organization_id: string
+  customer_id: string
+  service_id: string
+  personnel_id: string
+  start: string
+  end: string
+  payment_type: PaymentType
+  remember_card: boolean
+  status: BookingStatus
+  held_until: string | null
+  cancelled_at: string | null
+  cancelled_by: CancelledBy | null
+  cancellation_reason: string | null
+  service_amount: Money | null
+  platform_fee_amount: Money | null
+  total_amount: Money | null
+  payment_status: string
+}
+
+export type BookingCreated = Booking & {
+  payment: Payment | null
+}
+
+export type BookingCreateRequest = {
+  customer_id: string
+  service_id: string
+  personnel_id: string
+  start: string
+  payment_type?: PaymentType
+  remember_card?: boolean
+}
+
+export type BookingCancelRequest = {
+  reason?: string
+}
+
+export type ReviewStatus = 'published' | 'hidden'
+
+export type Review = {
+  id: string
+  booking_id: string
+  personnel_id: string
+  rating: number
+  comment: string | null
+  status: ReviewStatus
+  created_at: string
+}
+
+export type ReviewRequest = {
+  rating: number
+  comment?: string
+}
+
+export type Notification = {
+  id: string
+  booking_id: string | null
+  organization_id: string | null
+  kind: string
+  channel: string
+  status: string
+  created_at: string
+}
+
+export type NotificationPreferences = {
+  email_enabled: boolean
+  viber_enabled: boolean
+  viber_linked: boolean
+}
+
+export type NotificationPreferencesRequest = {
+  email_enabled: boolean
+  viber_enabled: boolean
+}
+
+export type ViberLink = {
+  deep_link: string
+  expires_in: string
+}
+
+export type CalendarEvent = {
+  id: string
+  booking_id: string
+  organization_id: string | null
+  action: string
+  synced_at: string
+}
+
+export type GoogleCalendarStatus = {
+  connected: boolean
+  scope: 'business' | 'personal'
+}
+
+export type UrlResponse = {
+  url: string
+}
+
+export type AuditEntry = {
+  id: string
+  event: string
+  data: Record<string, unknown>
+  occurred_at: string
+  organization_id: string | null
+}
+
+export type DashboardStats = {
+  today_bookings: number
+  monthly_revenue: Money
+  currency: string
+  new_customers: number
+  occupancy_rate: number
+}
+
+export type ServiceRevenue = {
+  service_id: string
+  service_name: string
+  bookings: number
+  revenue: Money
+}
+
+export type DayRevenue = {
+  date: string
+  bookings: number
+  revenue: Money
+}
+
+export type RevenueReport = {
+  month: string
+  total_revenue: Money
+  currency: string
+  breakdown_by_service: ServiceRevenue[]
+  breakdown_by_day: DayRevenue[]
+}
+
+export type BookingsReport = {
+  from_date: string
+  to_date: string
+  total_bookings: number
+  held_bookings: number
+  confirmed_bookings: number
+  completed_bookings: number
+  cancelled_bookings: number
+  no_show_bookings: number
+  expired_bookings: number
+}
+
+export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'unpaid' | 'canceled'
+
+export type Subscription = {
+  organization_id: string
+  status: SubscriptionStatus
+  tier: string
+  included_personnel: number
+  personnel_count: number
+  trial_end: string | null
+  current_period_end: string | null
+  is_overdue: boolean
+  days_overdue: number
+  penalty_percentage: number
+  penalty_amount: Money
+  total_due_amount: Money
+  days_until_data_deletion: number | null
+}
+
+export type Invoice = {
+  id: string
+  billing_period: string
+  base_amount: Money
+  penalty_percentage: number
+  penalty_amount: Money
+  total_amount: Money
+  currency: string
+  status: string
+  due_date: string | null
+  paid_at: string | null
+  hosted_invoice_url: string | null
+}
+
+export type ConnectStatus = {
+  connected: boolean
+  charges_enabled: boolean
+  payouts_enabled: boolean
+}
+
+export type AiSubscription = {
+  active: boolean
+  monthly_quota: number
+  used_this_month: number
+}
+
+export type GenerationStatus = 'queued' | 'succeeded' | 'failed'
+
+export type Generation = {
+  id: string
+  status: GenerationStatus
+  prompt: string
+  result_url: string | null
+  error: string | null
+  created_at: string
+}
+
+export type GenerationRequest = {
+  prompt: string
+  service_id?: string | null
+  source_storage_key?: string | null
+  consent_photo_processing?: boolean
+}
