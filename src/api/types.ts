@@ -251,7 +251,7 @@ export type Slot = {
 
 export type BookingStatus = 'held' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'expired'
 
-export type PaymentType = 'none' | 'pay_now' | 'pay_later' | 'cash'
+export type PaymentType = 'pay_now' | 'pay_later' | 'cash' | 'none'
 
 export type CancelledBy = 'customer' | 'business' | 'system'
 
@@ -281,6 +281,8 @@ export type Booking = {
   service_amount: Money | null
   platform_fee_amount: Money | null
   total_amount: Money | null
+  /** Service currency, snapshotted on the booking. */
+  currency: string | null
   payment_status: string
 }
 

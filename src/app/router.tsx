@@ -11,6 +11,8 @@ import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { MasterPage } from '@/features/storefront/MasterPage.tsx'
 import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
+import { VisitPage } from '@/features/visits/VisitPage.tsx'
+import { VisitsPage } from '@/features/visits/VisitsPage.tsx'
 import { Shell } from '@/shells/Shell.tsx'
 
 const screens = [
@@ -44,7 +46,7 @@ const screens = [
   { path: '/settings', title: 'Настройки' },
 ] as const
 
-const foundationPaths = new Set<string>(['/visits', '/work', '/manage'])
+const foundationPaths = new Set<string>(['/work', '/manage'])
 
 function elementFor(path: (typeof screens)[number]['path'], title: string) {
   switch (path) {
@@ -66,6 +68,10 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <MasterPage />
     case '/b/:orgId':
       return <StorefrontPage />
+    case '/visits/:id':
+      return <VisitPage />
+    case '/visits':
+      return <VisitsPage />
     default:
       return <Screen title={title} showFoundation={foundationPaths.has(path)} />
   }

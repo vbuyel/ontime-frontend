@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export type StatusTone = 'success' | 'pending' | 'error'
 
 export const bookingStatuses = {
-  held: { tone: 'pending', label: 'Холд' },
+  held: { tone: 'pending', label: 'Ожидает подтверждения' },
   confirmed: { tone: 'success', label: 'Подтверждён' },
   completed: { tone: 'success', label: 'Завершён' },
   cancelled: { tone: 'error', label: 'Отменён' },

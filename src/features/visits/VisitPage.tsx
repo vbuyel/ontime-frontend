@@ -1,0 +1,66 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router'
+import { getBooking } from '@/api/bookings.ts'
+import type { Role } from '@/api/types.ts'
+import { VisitCard } from '@/features/visits/VisitCard.tsx'
+import { errorText, isMissingBooking } from '@/features/visits/useVisitFacts.ts'
+import { useAuth } from '@/auth/AuthProvider.tsx'
+import { Button } from '@/ui/Button.tsx'
+import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
+import { Skeleton } from '@/ui/Skeleton.tsx'
+import './visits.css'
+
+export function VisitPage() {
+  const { id = '' } = useParams()
+  const auth = useAuth()
+  const role = auth.user?.role
+  const booking = useQuery({
+    queryKey: ['booking', id],
+    enabled: id !== '',
+    retry: false,
+    queryFn: ({ signal }) => getBooking(id, { auth: true, signal }),
+  })
+
+  if (id === '' || (booking.isError && isMissingBooking(booking.error))) {
+    return <VisitMissing role={role} />
+  }
+
+  return (
+    <div className="visits">
+      <h1>Визит</h1>
+      {role === 'customer' ? (
+        <Link className="text-link" to="/visits">
+          Мои визиты
+        </Link>
+      ) : null}
+      {booking.isPending ? (
+        <div className="visits__list" aria-busy="true" aria-label="Загружаем">
+          <Skeleton height={240} />
+        </div>
+      ) : booking.isError ? (
+        <div className="visits__list">
+          <ErrorMessage>{errorText(booking.error)}</ErrorMessage>
+          <Button variant="normal" onClick={() => void booking.refetch()}>
+            Повторить
+          </Button>
+        </div>
+      ) : (
+        <VisitCard booking={booking.data} showClient={role === 'staff' || role === 'admin'} />
+      )}
+    </div>
+  )
+}
+
+function VisitMissing({ role }: { role: Role | undefined }) {
+  return (
+    <div className="visits">
+      <h1>Запись не найдена</h1>
+      <p className="visits__note">Этой записи нет или она вам недоступна.</p>
+      {role === 'customer' ? (
+        <Link className="button button--normal" to="/visits">
+          Мои визиты
+        </Link>
+      ) : null}
+    </div>
+  )
+}
