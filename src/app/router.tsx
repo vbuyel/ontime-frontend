@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
+import { BookRoute } from '@/features/booking/BookPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
@@ -72,6 +73,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <VisitPage />
     case '/visits':
       return <VisitsPage />
+    case '/book':
+      return <BookRoute />
     default:
       return <Screen title={title} showFoundation={foundationPaths.has(path)} />
   }
