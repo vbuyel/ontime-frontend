@@ -75,12 +75,14 @@ export function readReturnQuery(search: string): string | null {
   return value ? safeInternalPath(value) : null
 }
 
-/** Protected address the role may open, otherwise that role's home. */
+/** Storefront the person came from, a protected address this role may open, or that role's home. */
 export function destinationAfterLogin(role: Role, from: string | null): string {
   if (from) {
     const safe = safeInternalPath(from)
     if (safe) {
-      const access = accessForPath(pathnameOf(safe))
+      const path = pathnameOf(safe)
+      const access = accessForPath(path)
+      if (access.kind === 'public' && path.startsWith('/b/')) return safe
       if (access.kind === 'private' && access.roles.includes(role)) return safe
     }
   }

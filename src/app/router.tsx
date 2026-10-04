@@ -9,6 +9,8 @@ import { CustomerRegisterPage } from '@/features/entry/CustomerRegisterPage.tsx'
 import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
 import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
+import { MasterPage } from '@/features/storefront/MasterPage.tsx'
+import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
 import { Shell } from '@/shells/Shell.tsx'
 
 const screens = [
@@ -60,6 +62,10 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <AcceptInvitationPage />
     case '/confirm-email':
       return <ConfirmEmailPage />
+    case '/b/:orgId/masters/:id':
+      return <MasterPage />
+    case '/b/:orgId':
+      return <StorefrontPage />
     default:
       return <Screen title={title} showFoundation={foundationPaths.has(path)} />
   }

@@ -1,0 +1,123 @@
+.storefront {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+}
+
+.storefront__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.storefront__top h1 {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.storefront__top .button {
+  flex-shrink: 0;
+}
+
+.storefront__note,
+.storefront__bio {
+  max-width: 40rem;
+  color: var(--text-secondary);
+  font-size: var(--size-16);
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.storefront__bio {
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.storefront__section,
+.storefront__list,
+.storefront__back {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.storefront__back {
+  gap: var(--space-2);
+}
+
+.storefront .field,
+.storefront .list-card,
+.storefront .empty-state,
+.storefront .error-message {
+  width: 100%;
+  max-width: none;
+}
+
+.storefront .list-card {
+  align-items: flex-start;
+}
+
+.storefront .list-card .storefront__bio {
+  flex: 1 0 100%;
+}
+
+.storefront-card__action {
+  flex: 1 0 100%;
+}
+
+.storefront__list--busy {
+  opacity: 0.6;
+}
+
+.portfolio {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.portfolio__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.portfolio__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.portfolio__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portfolio__fallback,
+.portfolio__item figcaption {
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.portfolio__item figcaption {
+  color: var(--text);
+}

@@ -96,6 +96,7 @@
 
 .client-header__logout {
   flex-shrink: 0;
+  align-self: center;
 }
 
 .side-header__name {
