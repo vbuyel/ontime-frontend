@@ -10,7 +10,9 @@ export function TextField({ label, hint, error, ...inputProps }: TextFieldProps)
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
-  const describedBy = [error ? errorId : '', hint ? hintId : ''].filter(Boolean).join(' ')
+  const describedBy = [inputProps['aria-describedby'], error ? errorId : '', hint ? hintId : '']
+    .filter(Boolean)
+    .join(' ')
   const isPassword = inputProps.type === 'password'
   const [visible, setVisible] = useState(false)
 

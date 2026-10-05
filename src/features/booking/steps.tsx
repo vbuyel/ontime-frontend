@@ -8,6 +8,7 @@ import { missingStripeKey, paymentOptions } from '@/features/booking/copy.ts'
 import { customerSearch } from '@/features/booking/query.ts'
 import { stripePublishableKey } from '@/features/booking/stripe.ts'
 import { addDays, formatClock, formatDayLabel, mondayOf } from '@/features/booking/time.ts'
+import { ClientDialog } from '@/features/clients/ClientDialog.tsx'
 import { customerName } from '@/features/visits/format.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
 import { Button } from '@/ui/Button.tsx'
@@ -196,9 +197,11 @@ export function MasterStep({
 
 export function CustomerStep({ onPick }: { onPick: (customer: Customer) => void }) {
   const [draft, setDraft] = useState('')
+  const [creating, setCreating] = useState(false)
   const debounced = useDebounced(draft)
   const search = customerSearch(debounced)
   const waiting = draft.trim() !== '' && draft.trim() !== debounced.trim()
+  const phoneDraft = customerSearch(draft)?.phone
 
   const customers = useInfiniteQuery({
     queryKey: ['booking', 'customers', search?.phone ?? '', search?.q ?? ''],
@@ -219,6 +222,9 @@ export function CustomerStep({ onPick }: { onPick: (customer: Customer) => void 
         autoComplete="off"
         onChange={(event) => setDraft(event.target.value)}
       />
+      <Button variant="normal" onClick={() => setCreating(true)}>
+        Новый клиент
+      </Button>
       {draft.trim() === '' ? (
         <EmptyState title="Введите имя или телефон" />
       ) : waiting || customers.isLoading ? (
@@ -237,6 +243,17 @@ export function CustomerStep({ onPick }: { onPick: (customer: Customer) => void 
           )}
         />
       )}
+      {creating ? (
+        <ClientDialog
+          customer={null}
+          initial={phoneDraft ? { phone: draft.trim() } : undefined}
+          onClose={() => setCreating(false)}
+          onSaved={(customer) => {
+            setCreating(false)
+            onPick(customer)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

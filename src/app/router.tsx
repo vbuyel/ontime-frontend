@@ -3,6 +3,8 @@ import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
+import { ClientPage } from '@/features/clients/ClientPage.tsx'
+import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
 import { ManageBookingsPage } from '@/features/manage/ManageBookingsPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
@@ -84,6 +86,10 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <AiPage />
     case '/work':
       return <WorkPage />
+    case '/clients/:id':
+      return <ClientPage />
+    case '/clients':
+      return <ClientsPage />
     case '/manage':
       return <ManageBookingsPage />
     case '/settings':
