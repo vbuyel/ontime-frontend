@@ -30,6 +30,28 @@ export function canConfirmVisit(role: Role, booking: Booking, now: number): bool
   return role === 'admin' && booking.status === 'held' && confirmationOpen(booking.held_until, now)
 }
 
+export function isOwnStaffVisit(personnelId: string | null | undefined, booking: Booking): boolean {
+  return Boolean(personnelId) && booking.personnel_id === personnelId
+}
+
+/** Staff only, on their own confirmed visit, after the start. Admin buttons stay off until the schedule step. */
+export function canFinishVisit(
+  role: Role | undefined,
+  booking: Booking,
+  personnelId: string | null | undefined,
+  now: number,
+): boolean {
+  if (role !== 'staff' || !isOwnStaffVisit(personnelId, booking) || booking.status !== 'confirmed') return false
+  const start = Date.parse(booking.start)
+  return !Number.isNaN(start) && start <= now
+}
+
+export function finishOpensAt(booking: Booking): number | null {
+  if (booking.status !== 'confirmed') return null
+  const start = Date.parse(booking.start)
+  return Number.isNaN(start) ? null : start
+}
+
 export function isExpiredHold(booking: Booking): boolean {
   return (
     booking.status === 'expired' ||

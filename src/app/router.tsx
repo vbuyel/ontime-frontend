@@ -13,6 +13,7 @@ import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
 import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { SettingsPage } from '@/features/settings/SettingsPage.tsx'
+import { WorkPage } from '@/features/work/WorkPage.tsx'
 import { MasterPage } from '@/features/storefront/MasterPage.tsx'
 import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
 import { ReschedulePage } from '@/features/visits/ReschedulePage.tsx'
@@ -51,8 +52,6 @@ const screens = [
   { path: '/settings', title: 'Настройки' },
 ] as const
 
-const foundationPaths = new Set<string>(['/work'])
-
 function elementFor(path: (typeof screens)[number]['path'], title: string) {
   switch (path) {
     case '/login':
@@ -83,12 +82,14 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <BookRoute />
     case '/ai':
       return <AiPage />
+    case '/work':
+      return <WorkPage />
     case '/manage':
       return <ManageBookingsPage />
     case '/settings':
       return <SettingsPage />
     default:
-      return <Screen title={title} showFoundation={foundationPaths.has(path)} />
+      return <Screen title={title} />
   }
 }
 

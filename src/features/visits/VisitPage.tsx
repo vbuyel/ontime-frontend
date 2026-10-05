@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { getBooking } from '@/api/bookings.ts'
+import { isApiError } from '@/api/http.ts'
 import type { Role } from '@/api/types.ts'
+import { isOwnStaffVisit } from '@/features/visits/actions.ts'
 import { VisitCard } from '@/features/visits/VisitCard.tsx'
 import { errorText, isMissingBooking } from '@/features/visits/useVisitFacts.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
@@ -21,7 +23,15 @@ export function VisitPage() {
     queryFn: ({ signal }) => getBooking(id, { auth: true, signal }),
   })
 
-  if (id === '' || (booking.isError && isMissingBooking(booking.error))) {
+  const foreign =
+    role === 'staff' && booking.isSuccess && !isOwnStaffVisit(auth.user?.personnel_id, booking.data)
+  const refused =
+    role === 'staff' &&
+    booking.isError &&
+    isApiError(booking.error) &&
+    (booking.error.status === 403 || booking.error.status === 404 || booking.error.status === 422)
+
+  if (id === '' || foreign || refused || (booking.isError && isMissingBooking(booking.error))) {
     return <VisitMissing role={role} />
   }
 
@@ -31,6 +41,11 @@ export function VisitPage() {
       {role === 'customer' ? (
         <Link className="text-link" to="/visits">
           Мои визиты
+        </Link>
+      ) : null}
+      {role === 'staff' ? (
+        <Link className="text-link" to="/work">
+          Сегодня
         </Link>
       ) : null}
       {booking.isPending ? (
@@ -64,6 +79,11 @@ function VisitMissing({ role }: { role: Role | undefined }) {
       {role === 'customer' ? (
         <Link className="button button--normal" to="/visits">
           Мои визиты
+        </Link>
+      ) : null}
+      {role === 'staff' ? (
+        <Link className="button button--normal" to="/work">
+          Сегодня
         </Link>
       ) : null}
     </div>

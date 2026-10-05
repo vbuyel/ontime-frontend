@@ -1,11 +1,11 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ComponentProps } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { cancelBooking, hideReview, reviewBooking, transitionBooking } from '@/api/bookings.ts'
-import { isApiError } from '@/api/http.ts'
-import type { Booking, Review, Role } from '@/api/types.ts'
+import { isApiError, type Page } from '@/api/http.ts'
+import type { Booking, BookingStatus, Review, Role } from '@/api/types.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { applyFieldNotice, readFormFailure } from '@/features/entry/form.ts'
@@ -13,8 +13,11 @@ import { serviceBookingPath } from '@/features/storefront/format.ts'
 import {
   canChangeVisit,
   canConfirmVisit,
+  canFinishVisit,
   confirmResultText,
+  finishOpensAt,
   isExpiredHold,
+  isOwnStaffVisit,
   reviewClosesAt,
   reviewStillAllowed,
 } from '@/features/visits/actions.ts'
@@ -48,8 +51,22 @@ type ReviewValues = z.infer<typeof reviewSchema>
 
 const ratings = ['1', '2', '3', '4', '5'] as const
 
+function isBookingPages(value: unknown): value is InfiniteData<Page<Booking>> {
+  return typeof value === 'object' && value !== null && 'pages' in value && Array.isArray(value.pages)
+}
+
 function publishBooking(queryClient: QueryClient, booking: Booking) {
   queryClient.setQueryData(['booking', booking.id], booking)
+  queryClient.setQueriesData({ queryKey: ['bookings'] }, (current) => {
+    if (!isBookingPages(current)) return current
+    return {
+      ...current,
+      pages: current.pages.map((page) => ({
+        ...page,
+        items: page.items.map((item) => (item.id === booking.id ? { ...item, ...booking } : item)),
+      })),
+    }
+  })
   void queryClient.invalidateQueries({ queryKey: ['bookings'] })
 }
 
@@ -95,8 +112,8 @@ function useRememberedReview(bookingId: string): RememberedReview | null {
 }
 
 /**
- * Complete and no-show are staff actions from step 12. They are not rendered here.
  * Pay is never a separate button: the card is saved while booking.
+ * Complete and no-show are only for the master on their own confirmed visit after it has started.
  */
 export function VisitActions({ booking, role }: { booking: Booking; role: Role | undefined }) {
   const auth = useAuth()
@@ -104,7 +121,10 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
   const remembered = useRememberedReview(booking.id)
   const confirmAt = booking.held_until ? Date.parse(booking.held_until) : null
   const reviewAt = reviewClosesAt(booking.end)
-  const nextDeadline = [confirmAt, reviewAt].filter((value): value is number => value !== null && !Number.isNaN(value) && value > Date.now())
+  const finishAt = finishOpensAt(booking)
+  const nextDeadline = [confirmAt, reviewAt, finishAt].filter(
+    (value): value is number => value !== null && !Number.isNaN(value) && value > Date.now(),
+  )
   const now = useNow(nextDeadline.length > 0 ? Math.min(...nextDeadline) : null)
   const [dialog, setDialog] = useState<'cancel' | 'review' | 'hide' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -119,8 +139,16 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
   const showHide = role === 'admin' && remembered?.status === 'published' && remembered.id !== null
   const showAgain = isExpiredHold(booking)
   const reviewedNote = role === 'customer' && remembered !== null
+  const showFinish = canFinishVisit(role, booking, auth.user?.personnel_id, now)
+  const finishLater =
+    role === 'staff' &&
+    isOwnStaffVisit(auth.user?.personnel_id, booking) &&
+    booking.status === 'confirmed' &&
+    !showFinish
 
-  if (!movable && !showConfirm && !showReview && !showHide && !showAgain && !reviewedNote && !notice) return null
+  if (!movable && !showConfirm && !showReview && !showHide && !showAgain && !reviewedNote && !notice && !showFinish && !finishLater) {
+    return null
+  }
 
   async function confirm() {
     if (confirming) return
@@ -143,6 +171,9 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
     <div className="visit-actions">
       {notice ? <ErrorMessage>{notice}</ErrorMessage> : null}
       {reviewedNote ? <p className="visits__note">Отзыв уже оставлен.</p> : null}
+      {finishLater ? <p className="visits__note">Завершить можно после начала визита.</p> : null}
+      {showFinish ? <VisitFinishButtons booking={booking} /> : null}
+      {showConfirm || movable || showReview || showHide || showAgain ? (
       <div className="visit-actions__row">
         {showConfirm ? (
           <Button variant="primary" disabled={confirming} aria-busy={confirming || undefined} onClick={() => void confirm()}>
@@ -175,6 +206,7 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
           </Link>
         ) : null}
       </div>
+      ) : null}
       {dialog === 'cancel' ? (
         <CancelDialog
           bookingId={booking.id}
@@ -213,6 +245,63 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
       ) : null}
     </div>
   )
+}
+
+export function VisitFinishButtons({ booking }: { booking: Booking }) {
+  const queryClient = useQueryClient()
+  const [pending, setPending] = useState<Extract<BookingStatus, 'completed' | 'no_show'> | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  async function finish(status: 'completed' | 'no_show') {
+    if (pending) return
+    setPending(status)
+    setNotice(null)
+    try {
+      const updated = await transitionBooking(booking.id, status, { auth: true })
+      publishBooking(queryClient, updated)
+      if (updated.status !== status) {
+        setNotice(updated.status === 'cancelled' ? 'Запись отменена и не завершена.' : 'Статус визита не изменился.')
+      }
+    } catch (error) {
+      void queryClient.invalidateQueries({ queryKey: ['booking', booking.id] })
+      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+      setNotice(finishErrorText(error))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <div className="visit-actions">
+      {notice ? <ErrorMessage>{notice}</ErrorMessage> : null}
+      <div className="visit-actions__row">
+        <Button
+          variant="normal"
+          disabled={pending !== null}
+          aria-busy={pending === 'completed' || undefined}
+          onClick={() => void finish('completed')}
+        >
+          {pending === 'completed' ? 'Завершаем…' : 'Завершить'}
+        </Button>
+        <Button
+          variant="danger"
+          disabled={pending !== null}
+          aria-busy={pending === 'no_show' || undefined}
+          onClick={() => void finish('no_show')}
+        >
+          {pending === 'no_show' ? 'Отмечаем…' : 'Не пришёл'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function finishErrorText(error: unknown): string {
+  if (!isApiError(error) || error.status === 0) return 'Нет соединения с сервером'
+  if (error.status === 403 || error.status === 404) return 'Эта запись вам недоступна.'
+  const detail = error.detail.trim()
+  if (/before it starts|has not started|not started yet/i.test(detail)) return 'Визит ещё не начался.'
+  return detail || 'Запрос не выполнен'
 }
 
 function confirmationRefusal(detail: string): string | null {

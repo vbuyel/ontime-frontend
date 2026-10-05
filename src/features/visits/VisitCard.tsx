@@ -23,14 +23,12 @@ import { BookingStatus, Status } from '@/ui/Status.tsx'
 
 /**
  * A button is rendered only when this role can run that action now.
- * Complete and no-show stay off this card until the staff day.
- *
  * Pay: nobody. The card is saved while booking. The only charge is the admin confirmation.
  * Confirm: admin, status held, and the confirmation window has not ended. One charge: the fee, or the service plus the fee. No funds cancels the booking. Staff and customer never.
  * Cancel: customer (own) or admin, status held or confirmed. Staff never.
  * Reschedule: customer (own) or admin, status held or confirmed. Staff never.
- * Complete: staff (own) or admin, status confirmed, and the visit has started. Customer never.
- * No-show: staff (own) or admin, status confirmed, and the visit has started. Customer never.
+ * Complete: staff, own confirmed visit, after the start. Customer never. Admin gets this on the schedule step.
+ * No-show: staff, own confirmed visit, after the start. Customer never. Admin gets this on the schedule step.
  * Review: customer, own booking, status completed, ended at most 2 days ago, no review yet.
  *   Admin hides an existing review. Staff never.
  */
