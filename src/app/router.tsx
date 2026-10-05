@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
+import { ManageBookingsPage } from '@/features/manage/ManageBookingsPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
@@ -47,7 +48,7 @@ const screens = [
   { path: '/settings', title: 'Настройки' },
 ] as const
 
-const foundationPaths = new Set<string>(['/work', '/manage'])
+const foundationPaths = new Set<string>(['/work'])
 
 function elementFor(path: (typeof screens)[number]['path'], title: string) {
   switch (path) {
@@ -75,6 +76,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <VisitsPage />
     case '/book':
       return <BookRoute />
+    case '/manage':
+      return <ManageBookingsPage />
     default:
       return <Screen title={title} showFoundation={foundationPaths.has(path)} />
   }

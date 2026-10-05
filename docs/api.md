@@ -110,13 +110,30 @@ There is no public `POST /organizations`. A business is created only by `POST /a
 | Method | Path | Who |
 | --- | --- | --- |
 | `GET` | `/organizations` | `admin` / `staff`. One-item page: their own organization. |
-| `PATCH` | `/organizations/me` | `admin`. `name`, `timezone`, `slot_step_minutes`, `min_lead_minutes`. |
+| `PATCH` | `/organizations/me` | `admin`. `name`, `timezone`, `slot_step_minutes`, `min_lead_minutes`, `address`. `address: null` clears it. |
 | `GET` | `/organizations/{id}` | Public storefront. |
 | `PATCH` | `/organizations/{id}/settings` | `admin`. `slot_step_minutes` ∈ {5,10,15,20,30,60}, `min_lead_minutes` ≥ 0. |
 | `POST` | `/organizations/{id}/invitations` | `admin`. `{"email","personnel_id"}`. Mail contains `{FRONTEND_URL}/accept-invitation?token=...` (default 72 h). 409 if the e-mail is already registered. |
 | `DELETE` | `/organizations/{id}` | `admin`. Archives the organization: live bookings cancelled with `organization_deleted`, accounts disabled, orphan client profiles erased, payments kept. |
 
 `PATCH` sends only the fields that change. An empty body or an unknown field is 422.
+
+`address` is on every organization body (`GET /organizations`, `GET /organizations/{id}`, `PATCH /organizations/me`, `PATCH /organizations/{id}/settings`). It is `null` until an admin saves one. `country` is an ISO 3166-1 alpha-2 code. `formatted` is the line to show; when it is omitted the server joins the non-empty parts (street, building, apartment, city, region, postal code).
+
+```json
+{
+  "address": {
+    "country": "BY",
+    "region": null,
+    "city": "Минск",
+    "street": "ул. Немига",
+    "building": "5",
+    "apartment": null,
+    "postal_code": "220004",
+    "formatted": "ул. Немига, 5, Минск"
+  }
+}
+```
 
 ---
 
@@ -177,7 +194,9 @@ A customer who books at a business is linked automatically.
 
 `GET /availability?service_id=&day=`
 
-`day` is `YYYY-MM-DD` in the organization's timezone. Each slot is `{personnel_id, start, end}` with the organization's UTC offset. Slots follow `slot_step_minutes`, skip the past and `min_lead_minutes`, and respect working hours and schedule exceptions. Public.
+`day` is `YYYY-MM-DD` in the organization's timezone. The response is an array, not a page. An empty day is `[]`. Each slot is `{personnel_id, start, end}`: `start` and `end` are ISO 8601 with the organization's offset, and the slot is as long as the service.
+
+The server builds that list from working hours, schedule exceptions, existing bookings, the past, and `min_lead_minutes`. When a master has connected their own Google Calendar, that calendar's busy time is removed in the same calculation. The events themselves are not returned. A master without a calendar still has slots. If their calendar is connected but Google cannot be read, that master is left out for the day rather than offering time that might already be taken. Public.
 
 ---
 
@@ -287,9 +306,9 @@ Mail is queued by the worker. This API does not send it.
 
 `admin` only. Card data never hits this API. Subscription state arrives through `POST /webhooks/stripe`.
 
-The organization pays monthly in USD: **$20** for the administrator, **$5** for each live master, **$1** for each live catalogue service. Adding or retiring a master or a service changes `monthly_amount` immediately and updates the Stripe subscription. There is no seat cap. A retired service stops costing $1; deactivating one does not.
+The organization pays monthly in USD: **$15** for the administrator, **$3** for each live master, **$0.50** for each live catalogue service. A catalogue service belongs to exactly one master. Adding or retiring a master or a service changes `monthly_amount` immediately and updates the Stripe subscription. There is no seat cap. A retired service stops costing $0.50; deactivating one does not.
 
-The client pays separately: the platform fee once per booking (in the service currency), and an optional AI Result subscription.
+The client pays separately: the platform fee (ПС) once per booked service, in the service currency, and an optional AI Result subscription.
 
 | Method | Path | Result |
 | --- | --- | --- |

@@ -35,6 +35,8 @@ import { getStripe, stripePublishableKey } from '@/features/booking/stripe.ts'
 import {
   CustomerStep,
   DayStep,
+  MasterStep,
+  PathStep,
   PayStep,
   ServiceStep,
   SlotStep,
@@ -50,10 +52,14 @@ import { Skeleton } from '@/ui/Skeleton.tsx'
 import { BookingStatus, Status } from '@/ui/Status.tsx'
 import './booking.css'
 
-type BookStep = 'customer' | 'service' | 'day' | 'slot' | 'pay'
+type BookStep = 'customer' | 'path' | 'master' | 'service' | 'day' | 'slot' | 'pay'
+
+/** `service`: услуга, затем мастер. `master`: мастер, затем его услуга. */
+type BookOrder = 'service' | 'master'
 
 type Wizard = {
   step: BookStep
+  order: BookOrder
   notice: string | null
   customerId: string | null
   serviceId: string | null
@@ -78,6 +84,8 @@ type Screen =
 
 const stepTitle: Record<BookStep, string> = {
   customer: 'Клиент',
+  path: 'С чего начать',
+  master: 'Мастер',
   service: 'Услуга',
   day: 'День',
   slot: 'Время',
@@ -116,11 +124,19 @@ function Failure({ text, onRetry }: { text: string; onRetry: () => void }) {
   )
 }
 
-function previousStep(step: BookStep, role: Role): BookStep | null {
+function previousStep(step: BookStep, role: Role, order: BookOrder): BookStep | null {
   if (step === 'pay') return 'slot'
   if (step === 'slot') return 'day'
-  if (step === 'day') return 'service'
-  if (step === 'service' && role !== 'customer') return 'customer'
+  if (step === 'day') return order === 'service' && role !== 'staff' ? 'master' : 'service'
+  if (step === 'master') {
+    if (order === 'service') return 'service'
+    return role === 'staff' ? 'customer' : 'path'
+  }
+  if (step === 'service') {
+    if (order === 'master' && role !== 'staff') return 'master'
+    return role === 'staff' ? 'customer' : 'path'
+  }
+  if (step === 'path' && role !== 'customer') return 'customer'
   return null
 }
 
@@ -131,10 +147,18 @@ function startingWizard(input: {
   personnelId: string | null
   notice: string | null
 }): Wizard {
-  const step: BookStep =
-    input.role !== 'customer' && !input.customerId ? 'customer' : !input.serviceId ? 'service' : 'day'
+  const staff = input.role === 'staff'
+  const order: BookOrder = input.personnelId && !input.serviceId ? 'master' : 'service'
+  let step: BookStep = 'path'
+  if (!staff && input.role !== 'customer' && !input.customerId) step = 'customer'
+  else if (staff && !input.customerId) step = 'customer'
+  else if (input.serviceId && input.personnelId) step = 'day'
+  else if (input.serviceId) step = 'master'
+  else if (input.personnelId) step = 'service'
+  else if (staff) step = 'service'
   return {
     step,
+    order: staff ? 'master' : order,
     notice: input.notice,
     customerId: input.customerId,
     serviceId: input.serviceId,
@@ -150,6 +174,7 @@ function wizardFromBooking(booking: Booking, timeZone: string | undefined): Wiza
   const day = timeZone ? salonDay(timeZone, new Date(booking.start)) : null
   return {
     step: day ? 'slot' : 'day',
+    order: 'service',
     notice: null,
     customerId: booking.customer_id,
     serviceId: booking.service_id,
@@ -171,6 +196,11 @@ function paymentFailure(error: unknown): { text: string; backToSlots: boolean } 
     return { text, backToSlots: true }
   }
   return { text: error.detail || 'Запрос не выполнен', backToSlots: false }
+}
+
+function mastersOf(people: Personnel[] | undefined, serviceId: string | null): Personnel[] {
+  if (!serviceId) return people ?? []
+  return (people ?? []).filter((person) => (person.service_ids ?? []).includes(serviceId))
 }
 
 async function loadPersonnel(orgId: string, signal: AbortSignal): Promise<Personnel[]> {
@@ -628,7 +658,16 @@ export function BookPage() {
   }
 
   const current = screen.wizard
-  const back = previousStep(current.step, role)
+  const back = previousStep(current.step, role, current.order)
+  const selectedMaster = people.data?.find((person) => person.id === current.personnelId)
+  const serviceOnlyIds =
+    role === 'staff'
+      ? (staffPerson?.service_ids ?? [])
+      : current.order === 'master'
+        ? (selectedMaster?.service_ids ?? [])
+        : null
+  const masterChoices =
+    current.order === 'service' && current.serviceId ? mastersOf(people.data, current.serviceId) : (people.data ?? [])
 
   return (
     <BookFrame>
@@ -642,6 +681,11 @@ export function BookPage() {
         people={people.data}
         timeZone={timeZone}
         onService={() => patchWizard((wizardState) => ({ ...wizardState, step: 'service', slot: null, notice: null }))}
+        onMaster={
+          role === 'staff'
+            ? undefined
+            : () => patchWizard((wizardState) => ({ ...wizardState, step: 'master', slot: null, notice: null }))
+        }
         onDay={() => patchWizard((wizardState) => ({ ...wizardState, step: 'day', slot: null, notice: null }))}
       />
       {current.step === 'customer' ? (
@@ -650,7 +694,58 @@ export function BookPage() {
             patchWizard((wizardState) => ({
               ...wizardState,
               customerId: customer.id,
-              step: wizardState.serviceId ? 'day' : 'service',
+              step: wizardState.serviceId && wizardState.personnelId
+                ? 'day'
+                : wizardState.serviceId
+                  ? 'master'
+                  : wizardState.personnelId
+                    ? 'service'
+                    : role === 'staff'
+                      ? 'service'
+                      : 'path',
+              notice: null,
+            }))
+          }
+        />
+      ) : null}
+      {current.step === 'path' ? (
+        <PathStep
+          onService={() =>
+            patchWizard((wizardState) => ({
+              ...wizardState,
+              order: 'service',
+              serviceId: null,
+              personnelId: role === 'staff' ? wizardState.personnelId : null,
+              slot: null,
+              step: 'service',
+              notice: null,
+            }))
+          }
+          onMaster={() =>
+            patchWizard((wizardState) => ({
+              ...wizardState,
+              order: 'master',
+              serviceId: null,
+              personnelId: null,
+              slot: null,
+              step: 'master',
+              notice: null,
+            }))
+          }
+        />
+      ) : null}
+      {current.step === 'master' ? (
+        <MasterStep
+          people={masterChoices}
+          loading={people.isLoading}
+          error={people.isError ? people.error : null}
+          onRetry={() => void people.refetch()}
+          onPick={(person) =>
+            patchWizard((wizardState) => ({
+              ...wizardState,
+              personnelId: person.id,
+              slot: null,
+              step: wizardState.order === 'service' && wizardState.serviceId ? 'day' : 'service',
               notice: null,
             }))
           }
@@ -659,12 +754,19 @@ export function BookPage() {
       {current.step === 'service' ? (
         <ServiceStep
           orgId={orgId}
+          onlyIds={serviceOnlyIds}
           onPick={(service) =>
             patchWizard((wizardState) => ({
               ...wizardState,
               serviceId: service.id,
+              personnelId:
+                role === 'staff'
+                  ? (user.personnel_id ?? wizardState.personnelId)
+                  : wizardState.order === 'service'
+                    ? null
+                    : wizardState.personnelId,
               slot: null,
-              step: 'day',
+              step: role === 'staff' || (wizardState.order === 'master' && wizardState.personnelId) ? 'day' : 'master',
               notice: null,
             }))
           }
@@ -691,13 +793,15 @@ export function BookPage() {
           onRetryPeople={() => void people.refetch()}
           timeZone={timeZone}
           personnelId={current.personnelId}
-          canChooseMaster={role === 'admin'}
-          masters={(people.data ?? []).filter(
-            (person) =>
-              (person.service_ids ?? []).includes(current.serviceId ?? '') || person.id === current.personnelId,
-          )}
-          onFilter={(personnelId) => patchWizard((wizardState) => ({ ...wizardState, personnelId, slot: null }))}
-          onPick={(slot) => patchWizard((wizardState) => ({ ...wizardState, slot, step: 'pay', notice: null }))}
+          onPick={(slot) =>
+            patchWizard((wizardState) => ({
+              ...wizardState,
+              slot,
+              personnelId: slot.personnel_id,
+              step: 'pay',
+              notice: null,
+            }))
+          }
         />
       ) : null}
       {current.step === 'pay' ? (
@@ -730,6 +834,7 @@ function Context({
   people,
   timeZone,
   onService,
+  onMaster,
   onDay,
 }: {
   wizard: Wizard
@@ -737,15 +842,32 @@ function Context({
   people: Personnel[] | undefined
   timeZone: string
   onService: () => void
+  onMaster?: () => void
   onDay: () => void
 }) {
-  if (wizard.step === 'customer' || wizard.step === 'service') return null
+  if (wizard.step === 'customer' || wizard.step === 'path') return null
   const masterId = wizard.slot?.personnel_id ?? wizard.personnelId
   const master = masterId ? people?.find((person) => person.id === masterId)?.name.trim() : ''
   const clock = wizard.slot ? formatClock(wizard.slot.start, timeZone) : null
+  const showMaster =
+    Boolean(master) &&
+    wizard.step !== 'master' &&
+    wizard.step !== 'pay' &&
+    (wizard.order === 'master' || wizard.step !== 'service')
+  if (wizard.step === 'service' && !showMaster) return null
   return (
     <div className="book__context">
-      {service ? (
+      {showMaster ? (
+        <div className="book__note">
+          Мастер: {master}
+          {onMaster && (wizard.step === 'service' || wizard.step === 'day') ? (
+            <Button variant="quiet" onClick={onMaster}>
+              Изменить
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {service && wizard.step !== 'service' ? (
         <div className="book__note">
           Услуга: {service.name}
           {wizard.step !== 'pay' ? (

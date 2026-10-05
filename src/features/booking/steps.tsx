@@ -13,7 +13,6 @@ import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
 import { Button } from '@/ui/Button.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
-import { SelectField } from '@/ui/SelectField.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 import { TextField } from '@/ui/TextField.tsx'
 import { isApiError } from '@/api/http.ts'
@@ -38,11 +37,13 @@ function PageBody<T extends { id: string }>({
   query,
   emptyTitle,
   emptyText,
+  accept,
   renderItem,
 }: {
   query: Pages<T>
   emptyTitle: string
   emptyText?: string
+  accept?: (item: T) => boolean
   renderItem: (item: T) => ReactNode
 }) {
   if (query.isLoading) {
@@ -65,7 +66,7 @@ function PageBody<T extends { id: string }>({
     )
   }
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter((item) => !accept || accept(item))
   if (items.length === 0) {
     if (query.isError) {
       return (
@@ -93,7 +94,15 @@ function PageBody<T extends { id: string }>({
   )
 }
 
-export function ServiceStep({ orgId, onPick }: { orgId: string; onPick: (service: Service) => void }) {
+export function ServiceStep({
+  orgId,
+  onlyIds,
+  onPick,
+}: {
+  orgId: string
+  onlyIds: string[] | null
+  onPick: (service: Service) => void
+}) {
   const services = useInfiniteQuery({
     queryKey: ['booking', 'services', orgId],
     enabled: orgId !== '',
@@ -111,7 +120,8 @@ export function ServiceStep({ orgId, onPick }: { orgId: string; onPick: (service
     <PageBody
       query={services}
       emptyTitle="Пока нет услуг"
-      emptyText="Организация ещё не добавила услуги."
+      emptyText={onlyIds ? 'У вас пока нет своих услуг.' : 'Организация ещё не добавила услуги.'}
+      accept={onlyIds ? (service) => onlyIds.includes(service.id) : undefined}
       renderItem={(service) => (
         <button key={service.id} type="button" className="pick" onClick={() => onPick(service)}>
           <span className="pick__title">{service.name}</span>
@@ -121,6 +131,66 @@ export function ServiceStep({ orgId, onPick }: { orgId: string; onPick: (service
         </button>
       )}
     />
+  )
+}
+
+export function PathStep({ onService, onMaster }: { onService: () => void; onMaster: () => void }) {
+  return (
+    <div className="book__list">
+      <button type="button" className="pick" onClick={onService}>
+        <span className="pick__title">С услуги</span>
+        <span className="pick__meta">Сначала услуга, затем мастер</span>
+      </button>
+      <button type="button" className="pick" onClick={onMaster}>
+        <span className="pick__title">С мастера</span>
+        <span className="pick__meta">Сначала мастер, затем его услуга</span>
+      </button>
+    </div>
+  )
+}
+
+export function MasterStep({
+  people,
+  loading,
+  error,
+  onRetry,
+  onPick,
+}: {
+  people: Personnel[]
+  loading: boolean
+  error: unknown
+  onRetry: () => void
+  onPick: (person: Personnel) => void
+}) {
+  if (loading) {
+    return (
+      <div className="book__list" aria-busy="true" aria-label="Загружаем">
+        <Skeleton height={72} />
+        <Skeleton height={72} />
+      </div>
+    )
+  }
+  if (error) {
+    return (
+      <div className="book__list">
+        <ErrorMessage>{errorText(error)}</ErrorMessage>
+        <Button variant="normal" onClick={onRetry}>
+          Повторить
+        </Button>
+      </div>
+    )
+  }
+  if (people.length === 0) {
+    return <EmptyState title="Нет мастера для этой услуги" text="Услугу ещё не закрепили за мастером." />
+  }
+  return (
+    <div className="book__list">
+      {people.map((person) => (
+        <button key={person.id} type="button" className="pick" onClick={() => onPick(person)}>
+          <span className="pick__title">{person.name}</span>
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -232,9 +302,6 @@ export function SlotStep({
   onRetryPeople,
   timeZone,
   personnelId,
-  canChooseMaster,
-  masters,
-  onFilter,
   onPick,
 }: {
   slots: Slot[]
@@ -247,30 +314,14 @@ export function SlotStep({
   onRetryPeople: () => void
   timeZone: string
   personnelId: string | null
-  canChooseMaster: boolean
-  masters: Personnel[]
-  onFilter: (personnelId: string | null) => void
   onPick: (slot: Slot) => void
 }) {
   const visible = slots
-    .filter((slot) => !personnelId || slot.personnel_id === personnelId)
+    .filter((slot) => personnelId !== null && slot.personnel_id === personnelId)
     .sort((a, b) => a.start.localeCompare(b.start) || a.personnel_id.localeCompare(b.personnel_id))
 
   return (
     <div className="book__stack">
-      {canChooseMaster && !peopleError ? (
-        peopleLoading ? (
-          <Skeleton height={44} />
-        ) : (
-          <SelectField
-            label="Мастер"
-            placeholder="Все мастера"
-            value={personnelId ?? ''}
-            options={masters.map((person) => ({ value: person.id, label: person.name }))}
-            onChange={(event) => onFilter(event.target.value || null)}
-          />
-        )
-      ) : null}
       {peopleError ? (
         <div className="book__list">
           <ErrorMessage>{errorText(peopleError)}</ErrorMessage>
@@ -279,7 +330,9 @@ export function SlotStep({
           </Button>
         </div>
       ) : null}
-      {loading ? (
+      {personnelId === null && !peopleLoading && !peopleError ? (
+        <EmptyState title="Сначала выберите мастера" />
+      ) : loading || peopleLoading ? (
         <div className="book__list" aria-busy="true" aria-label="Загружаем">
           <Skeleton height={72} />
           <Skeleton height={72} />
