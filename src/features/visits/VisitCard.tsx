@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import type { Booking, Customer } from '@/api/types.ts'
+import type { Booking, Customer, Role } from '@/api/types.ts'
+import { VisitActions } from '@/features/visits/VisitActions.tsx'
 import {
+  cancellationReasonLabel,
   cancelledByLabel,
   customerName,
   formatMoney,
@@ -20,8 +22,8 @@ import { Skeleton } from '@/ui/Skeleton.tsx'
 import { BookingStatus, Status } from '@/ui/Status.tsx'
 
 /**
- * Status-changing actions are not rendered in this step.
- * Later steps mount a button only when its handler exists. Do not render a disabled stand-in.
+ * A button is rendered only when this role can run that action now.
+ * Complete and no-show stay off this card until the staff day.
  *
  * Pay: nobody. The card is saved while booking. The only charge is the admin confirmation.
  * Confirm: admin, status held, and the confirmation window has not ended. One charge: the fee, or the service plus the fee. No funds cancels the booking. Staff and customer never.
@@ -36,10 +38,12 @@ export function VisitCard({
   booking,
   showClient,
   showMoscowDeadline = false,
+  role,
 }: {
   booking: Booking
   showClient: boolean
   showMoscowDeadline?: boolean
+  role?: Role
 }) {
   const facts = useVisitFacts(booking, showClient)
   const currency = visitCurrency(booking.currency, facts.service.data?.currency)
@@ -127,11 +131,12 @@ export function VisitCard({
                 />
               </Fact>
             ) : null}
-            <Fact label="Причина">{booking.cancellation_reason?.trim() || 'Не указана'}</Fact>
+            <Fact label="Причина">{cancellationReasonLabel(booking.cancellation_reason)}</Fact>
           </>
         ) : null}
         {showClient ? <ClientFacts customer={facts.customer} /> : null}
       </dl>
+      <VisitActions booking={booking} role={role} />
     </article>
   )
 }

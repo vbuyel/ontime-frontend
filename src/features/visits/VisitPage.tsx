@@ -47,6 +47,7 @@ export function VisitPage() {
       ) : (
         <VisitCard
           booking={booking.data}
+          role={role}
           showClient={role === 'staff' || role === 'admin'}
           showMoscowDeadline={role === 'admin'}
         />

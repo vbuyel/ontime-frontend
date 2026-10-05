@@ -133,6 +133,11 @@
   }
 }
 
+.field__control--area {
+  min-height: 96px;
+  resize: vertical;
+}
+
 .field__control[aria-invalid='true'] {
   border-color: var(--danger);
 }
@@ -324,6 +329,60 @@
 @media (hover: hover) {
   a.list-card:hover {
     border-color: var(--accent);
+  }
+}
+
+.dialog {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.dialog__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(100%, 480px);
+  max-height: calc(100vh - var(--space-8));
+  overflow: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.dialog__panel h2 {
+  overflow-wrap: anywhere;
+}
+
+.dialog form,
+.dialog .field,
+.dialog .error-message {
+  width: 100%;
+  max-width: none;
+}
+
+.dialog form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .dialog {
+    align-items: center;
   }
 }
 

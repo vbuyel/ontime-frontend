@@ -13,6 +13,7 @@ import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { MasterPage } from '@/features/storefront/MasterPage.tsx'
 import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
+import { ReschedulePage } from '@/features/visits/ReschedulePage.tsx'
 import { VisitPage } from '@/features/visits/VisitPage.tsx'
 import { VisitsPage } from '@/features/visits/VisitsPage.tsx'
 import { Shell } from '@/shells/Shell.tsx'
@@ -70,6 +71,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <MasterPage />
     case '/b/:orgId':
       return <StorefrontPage />
+    case '/visits/:id/reschedule':
+      return <ReschedulePage />
     case '/visits/:id':
       return <VisitPage />
     case '/visits':

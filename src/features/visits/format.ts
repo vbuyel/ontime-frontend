@@ -45,6 +45,20 @@ export function cancelledByLabel(value: string | null): string {
   return 'Не указано'
 }
 
+const systemReasons = {
+  confirmation_timeout: 'Истёк срок подтверждения',
+  payment_failed: 'Нет средств на карте',
+  payment_unavailable: 'Оплату провести не удалось',
+} as const
+
+/** A reason typed by a person stays as written. Known system codes are shown in Russian. */
+export function cancellationReasonLabel(value: string | null): string {
+  const text = value?.trim() ?? ''
+  if (text === '') return 'Не указана'
+  if (text in systemReasons) return systemReasons[text as keyof typeof systemReasons]
+  return text
+}
+
 function moneyText(amount: string | null): string | null {
   if (amount == null) return null
   const text = String(amount).trim()

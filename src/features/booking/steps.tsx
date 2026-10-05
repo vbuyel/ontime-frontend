@@ -302,6 +302,7 @@ export function SlotStep({
   onRetryPeople,
   timeZone,
   personnelId,
+  selectedStart = null,
   onPick,
 }: {
   slots: Slot[]
@@ -314,6 +315,7 @@ export function SlotStep({
   onRetryPeople: () => void
   timeZone: string
   personnelId: string | null
+  selectedStart?: string | null
   onPick: (slot: Slot) => void
 }) {
   const visible = slots
@@ -359,6 +361,9 @@ export function SlotStep({
                 key={`${slot.personnel_id}-${slot.start}`}
                 type="button"
                 className="pick"
+                aria-pressed={
+                  selectedStart !== null ? Date.parse(slot.start) === Date.parse(selectedStart) : undefined
+                }
                 onClick={() => onPick(slot)}
               >
                 <span className="pick__title">{when}</span>
