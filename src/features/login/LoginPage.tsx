@@ -124,7 +124,7 @@ export function LoginPage() {
           Регистрация клиента
         </Link>
         <Link className="text-link" to="/register/business">
-          Регистрация салона
+          Регистрация организации
         </Link>
       </div>
     </div>

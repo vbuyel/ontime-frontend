@@ -1,15 +1,13 @@
 import type { BookingStatus, CancelledBy, Customer, PaymentType } from '@/api/types.ts'
 
 const paymentLabels = {
-  pay_now: 'Сразу услуга и предоплата',
-  pay_later: 'Услуга на месте',
-  cash: 'Наличные',
-  none: 'Предоплата после подтверждения',
+  on_site: 'На месте',
+  prepaid: 'Заранее',
 } as const satisfies Record<PaymentType, string>
 
 const cancelledByLabels = {
   customer: 'Клиент',
-  business: 'Салон',
+  business: 'Организация',
   system: 'Система',
 } as const satisfies Record<CancelledBy, string>
 
@@ -60,23 +58,10 @@ export function formatMoney(amount: string | null, currency: string | null): str
   return currency ? `${text} ${currency}` : text
 }
 
-/** Service price and platform fee, each as returned: `45.50 BYN + 2.60 BYN`. */
-export function formatAmountWithFee(
-  serviceAmount: string | null,
-  feeAmount: string | null,
-  currency: string | null,
-): string {
-  const service = moneyText(serviceAmount)
-  const fee = moneyText(feeAmount)
-  const withCurrency = (value: string) => (currency ? `${value} ${currency}` : value)
-  if (service && fee) return `${withCurrency(service)} + ${withCurrency(fee)}`
-  if (service) return withCurrency(service)
-  if (fee) return withCurrency(fee)
-  return '—'
-}
-
 export const prepaymentNote =
-  'Если до визита больше пяти часов — за пять часов, если меньше — сразу. Если запись не подтвердится в течение 12 часов, услуга отменится.'
+  'Один раз, когда администратор подтвердит запись. Нет средств — запись отменится. Срок подтверждения вышел — запись тоже отменится.'
+
+export const moscowTimeZone = 'Europe/Moscow'
 
 export function customerName(customer: Customer): string {
   const name = `${customer.first_name} ${customer.last_name}`.trim()

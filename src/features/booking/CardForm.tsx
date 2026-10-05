@@ -7,8 +7,6 @@ import { bookingReturnUrl, type IntentType } from '@/features/booking/query.ts'
 import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 
-const settled = new Set(['succeeded', 'processing', 'requires_capture'])
-
 export function CardForm({
   booking,
   paymentType,
@@ -36,34 +34,22 @@ export function CardForm({
     setLocalError(null)
     const returnUrl = bookingReturnUrl(params, booking.id)
     try {
-      if (intentType === 'payment_intent') {
-        const result = await stripe.confirmPayment({
-          elements,
-          redirect: 'if_required',
-          confirmParams: { return_url: returnUrl },
-        })
-        if (result.error) {
-          setLocalError(result.error.message || cardDeclined)
-          return
-        }
-        if (!settled.has(result.paymentIntent.status)) {
-          setLocalError(cardDeclined)
-          return
-        }
-      } else {
-        const result = await stripe.confirmSetup({
-          elements,
-          redirect: 'if_required',
-          confirmParams: { return_url: returnUrl },
-        })
-        if (result.error) {
-          setLocalError(result.error.message || cardDeclined)
-          return
-        }
-        if (result.setupIntent.status !== 'succeeded') {
-          setLocalError(cardDeclined)
-          return
-        }
+      if (intentType !== 'setup_intent') {
+        setLocalError('Организация прислала списание вместо сохранения карты. Запись не подтверждена.')
+        return
+      }
+      const result = await stripe.confirmSetup({
+        elements,
+        redirect: 'if_required',
+        confirmParams: { return_url: returnUrl },
+      })
+      if (result.error) {
+        setLocalError(result.error.message || cardDeclined)
+        return
+      }
+      if (result.setupIntent.status !== 'succeeded') {
+        setLocalError(cardDeclined)
+        return
       }
       onDone()
     } catch {
@@ -78,12 +64,12 @@ export function CardForm({
       {message ? <ErrorMessage>{message}</ErrorMessage> : null}
       <p className="book__note">
         {paymentType
-          ? cardChargeLine(paymentType, intentType)
-          : 'Подтвердите карту тем секретом, который прислал салон.'}
+          ? cardChargeLine(paymentType)
+          : 'Подтвердите карту тем секретом, который прислала организация.'}
       </p>
       <PaymentElement />
       <Button type="submit" variant="primary" disabled={!stripe || !elements || submitting}>
-        {submitting ? 'Подтверждаем…' : 'Подтвердить карту'}
+        {submitting ? 'Сохраняем карту…' : 'Сохранить карту'}
       </Button>
     </form>
   )

@@ -84,5 +84,5 @@ export function customerSearch(raw: string): { phone?: string; q?: string } | nu
 }
 
 export function isPaymentType(value: string): value is PaymentType {
-  return value === 'none' || value === 'pay_now' || value === 'pay_later' || value === 'cash'
+  return value === 'on_site' || value === 'prepaid'
 }

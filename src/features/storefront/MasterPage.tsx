@@ -54,7 +54,7 @@ export function MasterPage() {
   if (!organization.isSuccess) {
     if (organization.isError && !isMissing(organization.error)) {
       return (
-        <StorefrontFrame title="Салон">
+        <StorefrontFrame title="Организация">
           <QueryAlert error={organization.error} onRetry={() => void organization.refetch()} />
         </StorefrontFrame>
       )
@@ -88,7 +88,7 @@ export function MasterPage() {
     return (
       <StorefrontFrame title={salon.name}>
         <BackToSalon orgId={orgId} />
-        <EmptyState title="Мастер не найден" text="Этого мастера нет в салоне." />
+        <EmptyState title="Мастер не найден" text="Этого мастера нет в организации." />
       </StorefrontFrame>
     )
   }
@@ -132,7 +132,7 @@ export function MasterPage() {
 function BackToSalon({ orgId }: { orgId: string }) {
   return (
     <Link className="text-link" to={`/b/${orgId}`}>
-      К салону
+      К организации
     </Link>
   )
 }

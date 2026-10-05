@@ -8,9 +8,9 @@ export function MoneyFacts({ booking, currency }: { booking: Booking; currency: 
     <dl className="book-facts">
       <dt>Услуга</dt>
       <dd>{formatMoney(booking.service_amount, currency)}</dd>
-      <dt>Предоплата</dt>
+      <dt>Коммисия</dt>
       <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
-      <dt>Сумма</dt>
+      <dt>Спишется</dt>
       <dd>{formatMoney(booking.total_amount, currency)}</dd>
     </dl>
   )
@@ -24,7 +24,7 @@ export function HoldClock({ until, timeZone }: { until: string | null; timeZone:
     return () => window.clearInterval(timer)
   }, [])
 
-  if (!until) return <p className="book__note">Срок холда не пришёл от салона.</p>
+  if (!until) return <p className="book__note">Срок холда не пришёл от организации.</p>
 
   const left = formatRemaining(until, now)
   const absolute = formatVisitMoment(until, timeZone)

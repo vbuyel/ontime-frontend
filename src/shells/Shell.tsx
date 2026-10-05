@@ -109,7 +109,7 @@ function RoleShell({
       <SideShell
         items={adminNav}
         moreItems={adminMoreNav}
-        navLabel="Разделы салона"
+        navLabel="Разделы организации"
         homeTo="/manage"
         personName={email}
         logoutPending={logoutPending}

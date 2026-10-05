@@ -20,7 +20,7 @@ const screens = [
   { path: '/', title: 'Главная' },
   { path: '/login', title: 'Вход' },
   { path: '/register', title: 'Регистрация клиента' },
-  { path: '/register/business', title: 'Регистрация салона' },
+  { path: '/register/business', title: 'Регистрация организации' },
   { path: '/forgot-password', title: 'Забыли пароль' },
   { path: '/reset-password', title: 'Новый пароль' },
   { path: '/accept-invitation', title: 'Приглашение мастера' },

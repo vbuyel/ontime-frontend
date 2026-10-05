@@ -78,8 +78,8 @@ export function StorefrontFrame({ title, children }: { title?: string; children?
 
 export function SalonMissing() {
   return (
-    <StorefrontFrame title="Салон не найден">
-      <p className="storefront__note">Проверьте ссылку салона.</p>
+    <StorefrontFrame title="Организация не найдена">
+      <p className="storefront__note">Проверьте ссылку организации.</p>
     </StorefrontFrame>
   )
 }

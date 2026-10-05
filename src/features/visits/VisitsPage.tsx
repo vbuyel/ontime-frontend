@@ -5,7 +5,6 @@ import { listBookings } from '@/api/bookings.ts'
 import type { Page } from '@/api/http.ts'
 import type { Booking } from '@/api/types.ts'
 import {
-  formatAmountWithFee,
   formatMoney,
   formatVisitInterval,
   formatVisitMoment,
@@ -123,7 +122,7 @@ function BookingList({ query, noSalonYet }: { query: BookingPages; noSalonYet: b
     return (
       <EmptyState
         title="Пока нет визитов"
-        text={noSalonYet ? 'Запись открывается по ссылке салона' : undefined}
+        text={noSalonYet ? 'Запись открывается по ссылке организации' : undefined}
       />
     )
   }
@@ -154,8 +153,8 @@ function VisitRow({ booking }: { booking: Booking }) {
       : null
   const serviceName = facts.service.data?.name
   const masterName = facts.personnel.data?.name
-  const amount = formatAmountWithFee(booking.service_amount, booking.platform_fee_amount, currency)
-  const prepayment = formatMoney(booking.platform_fee_amount, currency)
+  const charge = formatMoney(booking.total_amount, currency)
+  const fee = formatMoney(booking.platform_fee_amount, currency)
 
   return (
     <ListCard title={serviceName}>
@@ -177,15 +176,15 @@ function VisitRow({ booking }: { booking: Booking }) {
       ) : when ? (
         <span className="visit-row__line">{when}</span>
       ) : (
-        <span className="visit-row__line">Время салона неизвестно</span>
+        <span className="visit-row__line">Время организации неизвестно</span>
       )}
-      <span className="visit-row__line">Предоплата {prepayment}</span>
-      <span className="visit-row__line">{amount}</span>
+      <span className="visit-row__line">Коммисия {fee}</span>
+      <span className="visit-row__line">Спишется {charge}</span>
       {booking.status === 'held' && booking.held_until ? (
         heldUntil ? (
           <span className="visit-row__line">Держится до {heldUntil}</span>
         ) : facts.organization.isPending ? null : (
-          <span className="visit-row__line">Держится до: время салона неизвестно</span>
+          <span className="visit-row__line">Держится до: время организации неизвестно</span>
         )
       ) : null}
       {isBookingStatus(booking.status) ? (

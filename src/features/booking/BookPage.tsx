@@ -42,7 +42,7 @@ import {
 } from '@/features/booking/steps.tsx'
 import { formatClock, formatDayLabel, salonDay } from '@/features/booking/time.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
-import { isBookingStatus, visitCurrency } from '@/features/visits/format.ts'
+import { formatVisitMoment, isBookingStatus, moscowTimeZone, visitCurrency } from '@/features/visits/format.ts'
 import { Button } from '@/ui/Button.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
@@ -398,7 +398,7 @@ export function BookPage() {
 
   async function submit(current: Wizard) {
     if (current.pending || !current.slot || !current.serviceId || !current.customerId || !current.paymentType) return
-    if (current.paymentType !== 'none' && stripePublishableKey() === '') {
+    if (stripePublishableKey() === '') {
       patchWizard((wizardState) => ({ ...wizardState, notice: missingStripeKey }))
       return
     }
@@ -415,18 +415,13 @@ export function BookPage() {
         { auth: true },
       )
       queryClient.setQueryData(['booking', created.id], created)
-      if (current.paymentType === 'none') {
-        void queryClient.invalidateQueries({ queryKey: ['bookings'] })
-        setScreen({ kind: 'done', booking: created, intentType: null })
-        return
-      }
       const intentType = readIntentType(created.payment?.intent_type)
       const clientSecret = created.payment?.client_secret?.trim() ?? ''
-      if (!intentType || clientSecret === '') {
+      if (intentType !== 'setup_intent' || clientSecret === '') {
         patchWizard((wizardState) => ({
           ...wizardState,
           pending: false,
-          notice: 'Салон не прислал данные карты. Запись не подтверждена.',
+          notice: 'Организация не прислала сохранение карты. Деньги сейчас не списываются, запись не подтверждена.',
         }))
         return
       }
@@ -457,7 +452,7 @@ export function BookPage() {
   if (role === 'customer' && query.org === '') {
     return (
       <BookFrame>
-        <EmptyState title="Запись открывается по ссылке салона" text="Общего каталога салонов нет." />
+        <EmptyState title="Запись открывается по ссылке организации" text="Общего каталога организаций нет." />
       </BookFrame>
     )
   }
@@ -465,7 +460,7 @@ export function BookPage() {
   if (orgMismatch || orgId === '') {
     return (
       <BookFrame>
-        <h2>Этот салон вам недоступен</h2>
+        <h2>Эта организация вам недоступна</h2>
       </BookFrame>
     )
   }
@@ -485,8 +480,8 @@ export function BookPage() {
     if (isApiError(organization.error) && (organization.error.status === 404 || organization.error.status === 422)) {
       return (
         <BookFrame>
-          <h2>Салон не найден</h2>
-          <p className="book__note">Проверьте ссылку салона.</p>
+          <h2>Организация не найдена</h2>
+          <p className="book__note">Проверьте ссылку организации.</p>
         </BookFrame>
       )
     }
@@ -496,7 +491,7 @@ export function BookPage() {
   if (!today || !timeZone) {
     return (
       <BookFrame>
-        <h2>Часовой пояс салона неизвестен</h2>
+        <h2>Часовой пояс организации неизвестен</h2>
       </BookFrame>
     )
   }
@@ -540,7 +535,7 @@ export function BookPage() {
     return (
       <BookFrame>
         <h2>Мастер не найден</h2>
-        <p className="book__note">К аккаунту не привязан мастер этого салона.</p>
+        <p className="book__note">К аккаунту не привязан мастер этой организации.</p>
       </BookFrame>
     )
   }
@@ -572,7 +567,12 @@ export function BookPage() {
 
   if (screen.kind === 'done') {
     return (
-      <DoneScreen booking={screen.booking} intentType={screen.intentType} timeZone={timeZone} service={selectedService.data} />
+      <DoneScreen
+        booking={screen.booking}
+        timeZone={timeZone}
+        service={selectedService.data}
+        showMoscowDeadline={role === 'admin'}
+      />
     )
   }
 
@@ -585,6 +585,9 @@ export function BookPage() {
         <h2 ref={titleRef} tabIndex={-1}>
           Карта
         </h2>
+        {role === 'admin' && cardBooking.status === 'held' ? (
+          <MoscowDeadline booking={cardBooking} />
+        ) : null}
         <MoneyFacts booking={cardBooking} currency={visitCurrency(cardBooking.currency, selectedService.data?.currency)} />
         {stripe ? (
           <Elements stripe={stripe} options={{ clientSecret: screen.clientSecret, locale: 'ru', appearance: stripeAppearance }}>
@@ -772,16 +775,22 @@ function Context({
   )
 }
 
+function MoscowDeadline({ booking }: { booking: Booking }) {
+  const deadline = formatVisitMoment(booking.confirm_until_msk ?? booking.held_until ?? '', moscowTimeZone)
+  if (!deadline) return <p className="book__note">Срок подтверждения по Москве не пришёл от организации.</p>
+  return <p className="book__note">Подтвердить до {deadline} по Москве</p>
+}
+
 function DoneScreen({
   booking,
-  intentType,
   timeZone,
   service,
+  showMoscowDeadline,
 }: {
   booking: Booking
-  intentType: IntentType | null
   timeZone: string
   service: Service | undefined
+  showMoscowDeadline: boolean
 }) {
   const paymentType = isPaymentType(booking.payment_type) ? booking.payment_type : null
   return (
@@ -793,8 +802,9 @@ function DoneScreen({
         <Status tone="pending">Неизвестный статус</Status>
       )}
       {booking.status === 'held' ? <HoldClock until={booking.held_until} timeZone={timeZone} /> : null}
+      {showMoscowDeadline && booking.status === 'held' ? <MoscowDeadline booking={booking} /> : null}
       <MoneyFacts booking={booking} currency={visitCurrency(booking.currency, service?.currency)} />
-      <p className="book__note">{paymentType ? whatHappensNext(paymentType, intentType) : 'Запись ждёт подтверждения.'}</p>
+      <p className="book__note">{paymentType ? whatHappensNext(paymentType) : 'Запись ждёт подтверждения администратора.'}</p>
       <Link className="button button--primary" to={`/visits/${booking.id}`}>
         Открыть визит
       </Link>

@@ -63,7 +63,7 @@ export function StorefrontPage() {
   if (!organization.isSuccess) {
     if (organization.isError && !isMissing(organization.error)) {
       return (
-        <StorefrontFrame title="Салон">
+        <StorefrontFrame title="Организация">
           <QueryAlert error={organization.error} onRetry={() => void organization.refetch()} />
         </StorefrontFrame>
       )
@@ -90,7 +90,7 @@ export function StorefrontPage() {
         <CursorList
           query={services}
           emptyTitle={q ? 'Ничего не найдено' : 'Пока нет услуг'}
-          emptyText={q ? 'Нет услуг с таким названием.' : 'Салон ещё не добавил услуги.'}
+          emptyText={q ? 'Нет услуг с таким названием.' : 'Организация ещё не добавила услуги.'}
           renderItem={(service) => (
             <ListCard
               key={service.id}

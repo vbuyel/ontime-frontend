@@ -251,7 +251,7 @@ export type Slot = {
 
 export type BookingStatus = 'held' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'expired'
 
-export type PaymentType = 'pay_now' | 'pay_later' | 'cash' | 'none'
+export type PaymentType = 'on_site' | 'prepaid'
 
 export type CancelledBy = 'customer' | 'business' | 'system'
 
@@ -275,6 +275,8 @@ export type Booking = {
   remember_card: boolean
   status: BookingStatus
   held_until: string | null
+  /** Same instant as `held_until`, for the admin clock in Europe/Moscow. */
+  confirm_until_msk: string | null
   cancelled_at: string | null
   cancelled_by: CancelledBy | null
   cancellation_reason: string | null
@@ -295,7 +297,7 @@ export type BookingCreateRequest = {
   service_id: string
   personnel_id: string
   start: string
-  payment_type?: PaymentType
+  payment_type: PaymentType
   remember_card?: boolean
 }
 

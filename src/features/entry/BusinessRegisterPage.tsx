@@ -65,9 +65,9 @@ export function BusinessRegisterPage() {
   if (created) {
     return (
       <EntryStatus
-        title="Регистрация салона"
+        title="Регистрация организации"
         tone="success"
-        label="Салон создан"
+        label="Организация создана"
         text="Войти автоматически не удалось. Войдите с указанной почтой."
         action={<LoginLink variant="button" />}
       />
@@ -78,12 +78,12 @@ export function BusinessRegisterPage() {
 
   return (
     <EntryForm
-      title="Регистрация салона"
+      title="Регистрация организации"
       banner={banner}
       wait={wait}
       pending={pending}
       paused={paused}
-      submitLabel="Создать салон"
+      submitLabel="Создать организацию"
       pendingLabel="Создаём…"
       onSubmit={form.handleSubmit(onSubmit)}
       links={
@@ -106,7 +106,7 @@ export function BusinessRegisterPage() {
       <SelectField
         label="Часовой пояс"
         options={zones}
-        hint="Время салона показывается в этом поясе"
+        hint="Время организации показывается в этом поясе"
         disabled={pending}
         error={form.formState.errors.timezone?.message}
         {...form.register('timezone')}

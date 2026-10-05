@@ -45,7 +45,11 @@ export function VisitPage() {
           </Button>
         </div>
       ) : (
-        <VisitCard booking={booking.data} showClient={role === 'staff' || role === 'admin'} />
+        <VisitCard
+          booking={booking.data}
+          showClient={role === 'staff' || role === 'admin'}
+          showMoscowDeadline={role === 'admin'}
+        />
       )}
     </div>
   )

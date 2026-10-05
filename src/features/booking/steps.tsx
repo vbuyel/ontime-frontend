@@ -111,7 +111,7 @@ export function ServiceStep({ orgId, onPick }: { orgId: string; onPick: (service
     <PageBody
       query={services}
       emptyTitle="Пока нет услуг"
-      emptyText="Салон ещё не добавил услуги."
+      emptyText="Организация ещё не добавила услуги."
       renderItem={(service) => (
         <button key={service.id} type="button" className="pick" onClick={() => onPick(service)}>
           <span className="pick__title">{service.name}</span>
@@ -216,7 +216,7 @@ export function DayStep({
           )
         })}
       </div>
-      <p className="book__note">Дни идут по календарю салона. Прошедшие дни выбрать нельзя.</p>
+      <p className="book__note">Дни идут по календарю организации. Прошедшие дни выбрать нельзя.</p>
     </div>
   )
 }
@@ -300,7 +300,7 @@ export function SlotStep({
             const end = formatClock(slot.end, timeZone)
             const found = people?.find((person) => person.id === slot.personnel_id)?.name.trim()
             const name = peopleError || peopleLoading ? null : found || 'Мастер'
-            const when = start && end ? `${start}–${end}` : 'Время салона неизвестно'
+            const when = start && end ? `${start}–${end}` : 'Время организации неизвестно'
             return (
               <button
                 key={`${slot.personnel_id}-${slot.start}`}
@@ -340,8 +340,8 @@ export function PayStep({
   onSelect: (type: PaymentType) => void
   onSubmit: () => void
 }) {
-  const blocked = paymentType !== null && paymentType !== 'none' && stripePublishableKey() === ''
-  const label = pending ? 'Записываем…' : paymentType === 'none' ? 'Записать' : 'Перейти к оплате'
+  const blocked = paymentType !== null && stripePublishableKey() === ''
+  const label = pending ? 'Записываем…' : 'Перейти к карте'
 
   return (
     <div className="book__stack">
@@ -357,7 +357,9 @@ export function PayStep({
       ) : (
         <Skeleton height={24} />
       )}
-      <p className="book__note">Сумма предоплаты берётся из ответа салона и здесь не пересчитывается.</p>
+      <p className="book__note">
+        Коммисия и сумма к списанию придут от организации, здесь они не пересчитываются. Срок подтверждения тоже считает организация.
+      </p>
       {blocked ? <ErrorMessage>{missingStripeKey}</ErrorMessage> : null}
       <fieldset className="book__stack">
         <legend className="book__legend">Как оплатить</legend>

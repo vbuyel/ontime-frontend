@@ -90,7 +90,7 @@ export function CustomerRegisterPage() {
         <>
           <LoginLink returnTo={returnTo} />
           <Link className="text-link" to="/register/business">
-            Регистрация салона
+            Регистрация организации
           </Link>
         </>
       }

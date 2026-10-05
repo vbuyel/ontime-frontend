@@ -4,11 +4,11 @@ import type { Booking, Customer } from '@/api/types.ts'
 import {
   cancelledByLabel,
   customerName,
-  formatAmountWithFee,
   formatMoney,
   formatVisitInterval,
   formatVisitMoment,
   isBookingStatus,
+  moscowTimeZone,
   paymentLabel,
   prepaymentNote,
   visitCurrency,
@@ -23,8 +23,8 @@ import { BookingStatus, Status } from '@/ui/Status.tsx'
  * Status-changing actions are not rendered in this step.
  * Later steps mount a button only when its handler exists. Do not render a disabled stand-in.
  *
- * Pay: customer, own booking, status held, and a client_secret is present. Staff and admin never.
- * Confirm: nobody. The Stripe webhook confirms after the card is saved or the payment succeeds.
+ * Pay: nobody. The card is saved while booking. The only charge is the admin confirmation.
+ * Confirm: admin, status held, and the confirmation window has not ended. One charge: the fee, or the service plus the fee. No funds cancels the booking. Staff and customer never.
  * Cancel: customer (own) or admin, status held or confirmed. Staff never.
  * Reschedule: customer (own) or admin, status held or confirmed. Staff never.
  * Complete: staff (own) or admin, status confirmed, and the visit has started. Customer never.
@@ -32,7 +32,15 @@ import { BookingStatus, Status } from '@/ui/Status.tsx'
  * Review: customer, own booking, status completed, ended at most 2 days ago, no review yet.
  *   Admin hides an existing review. Staff never.
  */
-export function VisitCard({ booking, showClient }: { booking: Booking; showClient: boolean }) {
+export function VisitCard({
+  booking,
+  showClient,
+  showMoscowDeadline = false,
+}: {
+  booking: Booking
+  showClient: boolean
+  showMoscowDeadline?: boolean
+}) {
   const facts = useVisitFacts(booking, showClient)
   const currency = visitCurrency(booking.currency, facts.service.data?.currency)
   const timeZone = facts.organization.data?.timezone
@@ -82,16 +90,23 @@ export function VisitCard({ booking, showClient }: { booking: Booking; showClien
           <NamedValue query={facts.personnel} value={facts.personnel.data?.name} missing="Мастер недоступен" />
         </Fact>
         <Fact label="Оплата">{paymentLabel(booking.payment_type)}</Fact>
-        <Fact label="Предоплата">{formatMoney(booking.platform_fee_amount, currency)}</Fact>
-        <Fact label="Сумма">
-          {formatAmountWithFee(booking.service_amount, booking.platform_fee_amount, currency)}
-        </Fact>
+        <Fact label="Коммисия">{formatMoney(booking.platform_fee_amount, currency)}</Fact>
+        <Fact label="Спишется">{formatMoney(booking.total_amount, currency)}</Fact>
         {booking.status === 'held' || booking.status === 'confirmed' ? (
           <Fact label="Когда спишется">
             {prepaymentNote}
           </Fact>
         ) : null}
-        {booking.status === 'held' && booking.held_until ? (
+        {booking.status === 'held' && showMoscowDeadline ? (
+          <Fact label="Подтвердить до">
+            <ZoneValue
+              pending={false}
+              failed={!booking.confirm_until_msk && !booking.held_until}
+              text={formatVisitMoment(booking.confirm_until_msk ?? booking.held_until ?? '', moscowTimeZone)}
+            />
+          </Fact>
+        ) : null}
+        {booking.status === 'held' && !showMoscowDeadline && booking.held_until ? (
           <Fact label="Держится до">
             <ZoneValue
               pending={zonePending}
@@ -132,7 +147,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function ZoneValue({ pending, failed, text }: { pending: boolean; failed: boolean; text: string | null }) {
   if (pending) return <Skeleton width={180} height={20} />
-  if (failed || !text) return <span>Время салона неизвестно</span>
+  if (failed || !text) return <span>Время организации неизвестно</span>
   return text
 }
 
