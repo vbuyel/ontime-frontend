@@ -454,11 +454,14 @@ export type ConnectStatus = {
 
 export type AiSubscription = {
   active: boolean
+  /** Decimal string. Shown as returned; the screen does not substitute another price. */
+  price_amount: Money
+  currency: string
   monthly_quota: number
   used_this_month: number
 }
 
-export type GenerationStatus = 'queued' | 'succeeded' | 'failed'
+export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 
 export type Generation = {
   id: string

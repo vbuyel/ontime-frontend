@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
+import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
 import { ManageBookingsPage } from '@/features/manage/ManageBookingsPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
@@ -80,6 +81,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <VisitsPage />
     case '/book':
       return <BookRoute />
+    case '/ai':
+      return <AiPage />
     case '/manage':
       return <ManageBookingsPage />
     case '/settings':
