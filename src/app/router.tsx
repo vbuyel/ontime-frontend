@@ -11,6 +11,7 @@ import { CustomerRegisterPage } from '@/features/entry/CustomerRegisterPage.tsx'
 import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
 import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
+import { SettingsPage } from '@/features/settings/SettingsPage.tsx'
 import { MasterPage } from '@/features/storefront/MasterPage.tsx'
 import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
 import { ReschedulePage } from '@/features/visits/ReschedulePage.tsx'
@@ -81,6 +82,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <BookRoute />
     case '/manage':
       return <ManageBookingsPage />
+    case '/settings':
+      return <SettingsPage />
     default:
       return <Screen title={title} showFoundation={foundationPaths.has(path)} />
   }

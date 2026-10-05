@@ -91,7 +91,19 @@
 }
 
 .client-header__brand {
-  flex: 1;
+  flex: 0 1 auto;
+}
+
+.client-header__email {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .client-header__logout {
@@ -100,8 +112,12 @@
 }
 
 .side-header__name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--size-16);
   line-height: 24px;
+  text-overflow: ellipsis;
 }
 
 .side-header__start,
@@ -112,8 +128,15 @@
   min-width: 0;
 }
 
+.side-header__start {
+  flex: 0 0 auto;
+}
+
 .side-header__end {
+  flex: 1 1 0;
+  justify-content: flex-end;
   margin-left: auto;
+  overflow: hidden;
 }
 
 .side-header__brand {

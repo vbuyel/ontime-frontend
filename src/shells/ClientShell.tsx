@@ -5,12 +5,13 @@ import { Button } from '@/ui/Button.tsx'
 
 type ClientShellProps = {
   salonName?: string
+  email?: string
   logoutPending?: boolean
   onLogout?: () => void
   children: ReactNode
 }
 
-export function ClientShell({ salonName, logoutPending = false, onLogout, children }: ClientShellProps) {
+export function ClientShell({ salonName, email, logoutPending = false, onLogout, children }: ClientShellProps) {
   return (
     <div className="client-shell">
       <a className="skip-link" href="#content">
@@ -18,6 +19,7 @@ export function ClientShell({ salonName, logoutPending = false, onLogout, childr
       </a>
       <header className="client-header">
         <p className="client-header__brand">{salonName ?? 'OnTime'}</p>
+        {email ? <p className="client-header__email">{email}</p> : null}
         <nav className="client-nav client-nav--bar" aria-label="Разделы">
           <NavList items={clientNav} linkClassName="client-tab" />
         </nav>

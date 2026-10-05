@@ -178,8 +178,8 @@ function VisitRow({ booking }: { booking: Booking }) {
       ) : (
         <span className="visit-row__line">Время организации неизвестно</span>
       )}
-      <span className="visit-row__line">Коммисия {fee}</span>
-      <span className="visit-row__line">Спишется {charge}</span>
+      <span className="visit-row__line">Комиссия {fee}</span>
+      <span className="visit-row__line">Стоимость услуги {charge}</span>
       {booking.status === 'held' && booking.held_until ? (
         heldUntil ? (
           <span className="visit-row__line">Держится до {heldUntil}</span>

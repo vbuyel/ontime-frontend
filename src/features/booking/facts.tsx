@@ -8,9 +8,9 @@ export function MoneyFacts({ booking, currency }: { booking: Booking; currency: 
     <dl className="book-facts">
       <dt>Услуга</dt>
       <dd>{formatMoney(booking.service_amount, currency)}</dd>
-      <dt>Коммисия</dt>
+      <dt>Комиссия</dt>
       <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
-      <dt>Спишется</dt>
+      <dt>Стоимость услуги</dt>
       <dd>{formatMoney(booking.total_amount, currency)}</dd>
     </dl>
   )

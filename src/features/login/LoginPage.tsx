@@ -7,6 +7,7 @@ import { destinationAfterLogin, readFromState } from '@/auth/access.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { acknowledgeLoginRedirect, allowReturn } from '@/auth/session.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
+import { clearAccountNotice, peekAccountNotice } from '@/features/settings/notice.ts'
 import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { TextField } from '@/ui/TextField.tsx'
@@ -26,6 +27,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = readFromState(location.state)
+  const notice = peekAccountNotice(location.state)
   const [failure, setFailure] = useState<LoginFailure | null>(null)
   const [now, setNow] = useState(() => Date.now())
 
@@ -64,6 +66,7 @@ export function LoginPage() {
     setFailure(null)
     try {
       const signedIn = await auth.login(values.email, values.password)
+      clearAccountNotice()
       navigate(destinationAfterLogin(signedIn.role, from), { replace: true })
     } catch (error) {
       if (isApiError(error) && error.status === 429) {
@@ -91,6 +94,11 @@ export function LoginPage() {
   return (
     <div className="login">
       <h1>Вход</h1>
+      {notice ? (
+        <p className="login__notice" role="status">
+          {notice}
+        </p>
+      ) : null}
       <form className="login__form" noValidate onSubmit={form.handleSubmit(onSubmit)}>
         {formError ? <ErrorMessage>{formError}</ErrorMessage> : null}
         <TextField

@@ -121,7 +121,7 @@ function RoleShell({
   }
 
   return (
-    <ClientShell logoutPending={logoutPending} onLogout={onLogout}>
+    <ClientShell email={email} logoutPending={logoutPending} onLogout={onLogout}>
       {children}
     </ClientShell>
   )

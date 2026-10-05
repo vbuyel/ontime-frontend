@@ -94,8 +94,8 @@ export function VisitCard({
           <NamedValue query={facts.personnel} value={facts.personnel.data?.name} missing="Мастер недоступен" />
         </Fact>
         <Fact label="Оплата">{paymentLabel(booking.payment_type)}</Fact>
-        <Fact label="Коммисия">{formatMoney(booking.platform_fee_amount, currency)}</Fact>
-        <Fact label="Спишется">{formatMoney(booking.total_amount, currency)}</Fact>
+        <Fact label="Комиссия">{formatMoney(booking.platform_fee_amount, currency)}</Fact>
+        <Fact label="Стоимость услуги">{formatMoney(booking.total_amount, currency)}</Fact>
         {booking.status === 'held' || booking.status === 'confirmed' ? (
           <Fact label="Когда спишется">
             {prepaymentNote}

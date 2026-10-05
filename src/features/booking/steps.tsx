@@ -416,7 +416,7 @@ export function PayStep({
         <Skeleton height={24} />
       )}
       <p className="book__note">
-        Коммисия и сумма к списанию придут от организации, здесь они не пересчитываются. Срок подтверждения тоже считает организация.
+        Комиссия и сумма к списанию придут от организации, здесь они не пересчитываются. Срок подтверждения тоже считает организация.
       </p>
       {blocked ? <ErrorMessage>{missingStripeKey}</ErrorMessage> : null}
       <fieldset className="book__stack">
