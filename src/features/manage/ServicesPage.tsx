@@ -8,7 +8,6 @@ import { DeleteServiceDialog, ServiceDialog } from '@/features/manage/ServiceDia
 import {
   loadOrganizationPersonnel,
   masterNames,
-  preferredCurrency,
   serviceListError,
 } from '@/features/manage/serviceForm.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
@@ -86,7 +85,6 @@ export function ServicesPage() {
   const items = pageItems(services)
   const broken = items === null
   const loadedEmpty = !waiting && services.isSuccess && !broken && items.length === 0
-  const currency = preferredCurrency(items ?? [])
   const people = personnel.data ?? []
   const peopleError = personnel.isError
     ? serviceListError(personnel.error, 'Не удалось загрузить мастеров')
@@ -183,7 +181,6 @@ export function ServicesPage() {
           peoplePending={personnel.isPending}
           peopleError={peopleError}
           organizationId={organizationId}
-          defaultCurrency={currency}
           onRetryPeople={() => void personnel.refetch()}
           onClose={() => setCreating(false)}
           onSaved={() => setCreating(false)}
@@ -196,7 +193,6 @@ export function ServicesPage() {
           peoplePending={personnel.isPending}
           peopleError={peopleError}
           organizationId={organizationId}
-          defaultCurrency={currency}
           onRetryPeople={() => void personnel.refetch()}
           onClose={() => setEditing(null)}
           onSaved={() => setEditing(null)}

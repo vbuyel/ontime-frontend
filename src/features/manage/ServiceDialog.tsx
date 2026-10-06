@@ -8,6 +8,7 @@ import { applyFieldNotice } from '@/features/entry/form.ts'
 import {
   assignServiceToMaster,
   blankService,
+  defaultServiceCurrency,
   deleteServiceError,
   serviceCreateBody,
   servicePatch,
@@ -30,7 +31,6 @@ export function ServiceDialog({
   peoplePending,
   peopleError,
   organizationId,
-  defaultCurrency,
   onRetryPeople,
   onClose,
   onSaved,
@@ -40,7 +40,6 @@ export function ServiceDialog({
   peoplePending: boolean
   peopleError: string | null
   organizationId: string
-  defaultCurrency: string
   onRetryPeople: () => void
   onClose: () => void
   onSaved: () => void
@@ -51,7 +50,7 @@ export function ServiceDialog({
   const filledMaster = useRef(false)
   const form = useForm<ServiceFormValues>({
     resolver: zodResolver(serviceSchema),
-    defaultValues: service ? valuesFromService(service, people) : blankService(defaultCurrency),
+    defaultValues: service ? valuesFromService(service, people) : blankService(defaultServiceCurrency),
   })
   const pending = form.formState.isSubmitting
   const active = form.watch('active')
@@ -139,27 +138,13 @@ export function ServiceDialog({
           {...form.register('duration_minutes')}
         />
         <TextField
-          label="Цена"
+          label="Цена (бел. рубли)"
           inputMode="decimal"
           autoComplete="off"
           disabled={pending}
-          hint="Сумма как в прайсе."
           error={form.formState.errors.cost?.message}
           {...form.register('cost')}
         />
-        {current ? (
-          <p className="field__hint">Валюта {current.currency}.</p>
-        ) : (
-          <TextField
-            label="Валюта"
-            autoComplete="off"
-            maxLength={3}
-            disabled={pending}
-            hint="Три буквы. Валюту задают при создании."
-            error={form.formState.errors.currency?.message}
-            {...form.register('currency')}
-          />
-        )}
         <SelectField
           label="Мастер"
           placeholder={peoplePending ? 'Загружаем мастеров' : 'Выберите мастера'}

@@ -108,11 +108,6 @@ export function valuesFromService(service: Service, people: readonly Personnel[]
   }
 }
 
-export function preferredCurrency(services: readonly Service[]): string {
-  const codes = [...new Set(services.map((service) => service.currency.trim()).filter(Boolean))]
-  return codes.length === 1 ? codes[0] : defaultServiceCurrency
-}
-
 function parsedCost(value: string): number {
   return Number(value.replace(',', '.'))
 }
