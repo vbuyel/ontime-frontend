@@ -7,6 +7,8 @@
 html {
   scroll-padding-top: var(--header-height);
   scroll-padding-bottom: calc(var(--nav-height) + var(--space-4));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html,
@@ -18,11 +20,15 @@ body,
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 90% 50% at 50% -20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
+    var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: var(--size-16);
+  font-weight: var(--font-weight-body);
   line-height: 24px;
+  letter-spacing: -0.01em;
 }
 
 h1,
@@ -34,14 +40,16 @@ p {
 h1 {
   font-size: var(--size-28);
   line-height: 36px;
-  font-weight: 600;
+  font-weight: var(--font-weight-title);
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
 h2 {
   font-size: var(--size-20);
   line-height: 28px;
-  font-weight: 600;
+  font-weight: var(--font-weight-title);
+  letter-spacing: -0.02em;
 }
 
 button,
@@ -67,20 +75,23 @@ svg {
 }
 
 .text-link {
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: var(--size-16);
   line-height: 24px;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-underline-offset: 3px;
+  transition: color var(--duration-fast) var(--ease-out), text-decoration-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) {
   .text-link:hover {
     color: var(--accent-hover);
+    text-decoration-color: var(--accent);
   }
 }
 
 ::selection {
-  background: #c9e4e2;
+  background: color-mix(in srgb, var(--accent) 28%, white);
   color: var(--text);
 }

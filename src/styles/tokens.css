@@ -1,27 +1,57 @@
 :root {
-  --bg: #f6f4ef;
-  --surface: #fffcf8;
-  --text: #1c1915;
-  --text-secondary: #5e584f;
-  --line: #e4ddd2;
-  --accent: #0f6e6b;
+  /* Surfaces — cool near-white, not cream */
+  --bg: #f7fafb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+
+  /* Ink — near-black */
+  --text: #1a1f24;
+  --text-secondary: #5f6b76;
+  --line: #e2e8ed;
+  --hover: #eef3f5;
+
+  /* Turquoise — muted teal-leaning (not neon) */
+  --accent: #1a8f8a;
+  --accent-hover: #167a76;
+  --accent-pressed: #126660;
+  --accent-soft: #e8f2f1;
+  --accent-ink: #0f6e6b;
   --on-accent: #ffffff;
-  --danger: #9f2d2d;
-  --accent-hover: #0c5856;
-  --danger-hover: #841f1f;
-  --hover: #efeae3;
-  --accent-soft: #e5f2f1;
-  --status-success: #1e5c3f;
-  --status-success-bg: #e3f0e8;
-  --status-pending: #6d5214;
-  --status-pending-bg: #f4ead3;
-  --status-error: #9f2d2d;
-  --status-error-bg: #f8e8e6;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Coral — softened CTA / danger */
+  --cta: #d9776f;
+  --cta-hover: #c86860;
+  --cta-pressed: #b55a53;
+  --cta-soft: #f6ebe9;
+  --danger: #d9776f;
+  --danger-hover: #c86860;
+  --on-cta: #ffffff;
+
+  /* Status */
+  --status-success: #0f7a5c;
+  --status-success-bg: #e3f6ef;
+  --status-pending: #b86e00;
+  --status-pending-bg: #fff4e0;
+  --status-error: #c45c55;
+  --status-error-bg: #f6ebe9;
+
+  /* Elevation (Material-soft) */
+  --shadow-xs: 0 1px 2px rgba(26, 31, 36, 0.04);
+  --shadow-sm: 0 2px 8px rgba(26, 31, 36, 0.06);
+  --shadow-md: 0 8px 24px rgba(26, 31, 36, 0.08);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+
+  /* Type — geometric sans, Google One–adjacent (not Inter/system) */
+  --font: 'Plus Jakarta Sans', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --font-weight-body: 500;
+  --font-weight-label: 600;
+  --font-weight-title: 700;
   --size-14: 14px;
   --size-16: 16px;
   --size-20: 20px;
   --size-28: 28px;
+  --size-36: 36px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -31,10 +61,20 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  --radius: 8px;
-  --radius-card: 12px;
+
+  /* Material 3–leaning radii */
+  --radius: 10px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
   --header-height: 64px;
   --nav-height: 64px;
   --sidebar-width: 240px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration: 220ms;
+
   color-scheme: light;
 }

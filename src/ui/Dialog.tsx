@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 const focusable =
   'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]'
@@ -59,7 +60,7 @@ export function Dialog({
     }
   }, [])
 
-  return (
+  return createPortal(
     <div
       className="dialog"
       onMouseDown={(event) => {
@@ -70,6 +71,7 @@ export function Dialog({
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

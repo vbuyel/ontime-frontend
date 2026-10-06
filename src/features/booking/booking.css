@@ -2,9 +2,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-5);
   width: min(100%, 400px);
   min-width: 0;
+}
+
+.book h1 {
+  letter-spacing: -0.03em;
 }
 
 .book h2:focus {
@@ -93,6 +97,8 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .pick:disabled {
@@ -135,6 +141,8 @@
   border-radius: var(--radius-card);
   background: var(--surface);
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
 }
 
 .choice--selected {

@@ -6,6 +6,10 @@
   width: 100%;
 }
 
+.entry h1 {
+  letter-spacing: -0.03em;
+}
+
 .entry__form {
   display: flex;
   flex-direction: column;
@@ -28,4 +32,10 @@
   color: var(--text-secondary);
   font-size: var(--size-16);
   line-height: 24px;
+}
+
+.entry .field,
+.entry .error-message {
+  width: 100%;
+  max-width: none;
 }

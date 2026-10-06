@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 
-type ButtonVariant = 'primary' | 'normal' | 'quiet' | 'danger'
+type ButtonVariant = 'primary' | 'cta' | 'normal' | 'quiet' | 'danger'
 
 type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant

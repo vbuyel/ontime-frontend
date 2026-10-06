@@ -94,12 +94,12 @@ const stepTitle: Record<BookStep, string> = {
 const stripeAppearance = {
   theme: 'stripe' as const,
   variables: {
-    colorPrimary: '#0f6e6b',
-    colorBackground: '#fffcf8',
-    colorText: '#1c1915',
-    colorDanger: '#9f2d2d',
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-    borderRadius: '8px',
+    colorPrimary: '#1a8f8a',
+    colorBackground: '#ffffff',
+    colorText: '#1a1f24',
+    colorDanger: '#d9776f',
+    fontFamily: "'Plus Jakarta Sans', 'Segoe UI', 'Helvetica Neue', sans-serif",
+    borderRadius: '10px',
   },
 }
 

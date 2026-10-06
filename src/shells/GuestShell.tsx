@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
-function guestWidth(pathname: string): 'narrow' | 'wide' {
-  return pathname.startsWith('/b/') ? 'wide' : 'narrow'
+function guestWidth(pathname: string): 'narrow' | 'register' | 'wide' {
+  if (pathname.startsWith('/b/') || pathname === '/catalog' || pathname === '/') return 'wide'
+  if (pathname.startsWith('/register')) return 'register'
+  return 'narrow'
 }
 
 export function GuestShell({ children }: { children: ReactNode }) {
@@ -10,7 +12,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
   const width = guestWidth(pathname)
 
   return (
-    <div className={width === 'wide' ? 'guest guest--wide' : 'guest guest--narrow'}>
+    <div className={`guest guest--${width}`}>
       <a className="skip-link" href="#content">
         К содержанию
       </a>
@@ -18,7 +20,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
         <Link to="/" className="guest__mark">
           OnTime
         </Link>
-        {children}
+        {width === 'wide' ? children : <div className="guest__panel">{children}</div>}
       </main>
     </div>
   )

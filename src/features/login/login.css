@@ -6,6 +6,10 @@
   width: 100%;
 }
 
+.login h1 {
+  letter-spacing: -0.03em;
+}
+
 .login__form {
   display: flex;
   flex-direction: column;
@@ -29,4 +33,10 @@
   color: var(--status-pending);
   font-size: var(--size-16);
   line-height: 24px;
+}
+
+.login .field,
+.login .error-message {
+  width: 100%;
+  max-width: none;
 }
