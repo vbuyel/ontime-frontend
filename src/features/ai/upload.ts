@@ -22,9 +22,23 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+function normalizeUploadUrl(raw: string): string {
+  try {
+    const url = new URL(raw)
+    if (url.hostname === 'rustfs') {
+      url.hostname = 'localhost'
+      return url.toString()
+    }
+    return raw
+  } catch {
+    return raw
+  }
+}
+
 /** Posts the file to the presigned address. The file field goes last, as S3 requires. */
 export async function uploadAiPhoto(target: UploadTarget, file: File, signal: AbortSignal): Promise<void> {
-  if (!isHttpUrl(target.upload.url)) {
+  const url = normalizeUploadUrl(target.upload.url)
+  if (!isHttpUrl(url)) {
     throw new Error('Не удалось загрузить фото')
   }
   const body = new FormData()
@@ -35,7 +49,7 @@ export async function uploadAiPhoto(target: UploadTarget, file: File, signal: Ab
 
   let response: Response
   try {
-    response = await fetch(target.upload.url, { method: 'POST', body, signal })
+    response = await fetch(url, { method: 'POST', body, signal })
   } catch (error) {
     if (signal.aborted) throw error
     throw new Error('Нет соединения с сервером')

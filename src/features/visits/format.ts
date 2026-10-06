@@ -1,9 +1,13 @@
 import type { BookingStatus, CancelledBy, Customer, PaymentType } from '@/api/types.ts'
 
-const paymentLabels = {
+const paymentLabels: Record<string, string> = {
   on_site: 'На месте',
   prepaid: 'Заранее',
-} as const satisfies Record<PaymentType, string>
+  none: 'Не указана',
+  pay_now: 'Заранее',
+  pay_later: 'На месте',
+  cash: 'Наличными',
+}
 
 const cancelledByLabels = {
   customer: 'Клиент',
