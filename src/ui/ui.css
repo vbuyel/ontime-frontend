@@ -362,6 +362,7 @@
 
 .dialog form,
 .dialog .field,
+.dialog .switch,
 .dialog .error-message {
   width: 100%;
   max-width: none;

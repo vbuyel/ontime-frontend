@@ -67,11 +67,27 @@
 .manage__actions,
 .manage__links,
 .manage__filters,
-.manage__day-nav {
+.manage__day-nav,
+.manage__row-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+.manage__toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 560px;
+}
+
+.manage__toolbar .field,
+.manage__toolbar .switch {
+  width: 100%;
+  max-width: none;
 }
 
 .manage__filters {

@@ -7,6 +7,7 @@ import { ClientPage } from '@/features/clients/ClientPage.tsx'
 import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
 import { OverviewPage } from '@/features/manage/OverviewPage.tsx'
 import { SchedulePage } from '@/features/manage/SchedulePage.tsx'
+import { ServicesPage } from '@/features/manage/ServicesPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
@@ -96,6 +97,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <ClientsPage />
     case '/manage/schedule':
       return <SchedulePage />
+    case '/manage/services':
+      return <ServicesPage />
     case '/manage':
       return <OverviewPage />
     case '/settings':
