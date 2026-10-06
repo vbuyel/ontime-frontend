@@ -4,14 +4,19 @@ import { formatRemaining } from '@/features/booking/time.ts'
 import { formatMoney, formatVisitMoment } from '@/features/visits/format.ts'
 
 export function MoneyFacts({ booking, currency }: { booking: Booking; currency: string | null }) {
+  const isPrepaid = booking.payment_type === 'prepaid'
   return (
     <dl className="book-facts">
-      <dt>Услуга</dt>
-      <dd>{formatMoney(booking.service_amount, currency)}</dd>
-      <dt>Комиссия</dt>
-      <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
+      <dt>Сценарий оплаты</dt>
+      <dd>{isPrepaid ? 'Сценарий Б (онлайн со сплитом)' : 'Сценарий А (комиссия онлайн, услуга на месте)'}</dd>
       <dt>Стоимость услуги</dt>
-      <dd>{formatMoney(booking.total_amount, currency)}</dd>
+      <dd>{formatMoney(booking.service_amount, currency)}</dd>
+      <dt>Комиссия платформы</dt>
+      <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
+      <dt>Холдируется онлайн</dt>
+      <dd><strong>{formatMoney(booking.total_amount, currency)}</strong></dd>
+      <dt>Оплата в салоне</dt>
+      <dd>{isPrepaid ? '0.00 BYN' : formatMoney(booking.service_amount, currency)}</dd>
     </dl>
   )
 }

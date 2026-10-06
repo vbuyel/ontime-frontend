@@ -1,6 +1,6 @@
 import { request } from '@/api/http.ts'
 import type { RequestOptions } from '@/api/http.ts'
-import type { ConnectStatus, Invoice, Subscription, UrlResponse } from '@/api/types.ts'
+import type { ConnectStatus, Invoice, PricingManifest, Subscription, UrlResponse } from '@/api/types.ts'
 
 export function getSubscription(options?: RequestOptions): Promise<Subscription> {
   return request<Subscription>('GET', '/billing/subscription', options)
@@ -25,3 +25,8 @@ export function createConnectOnboardingLink(options?: RequestOptions): Promise<U
 export function getConnectStatus(options?: RequestOptions): Promise<ConnectStatus> {
   return request<ConnectStatus>('GET', '/billing/connect/status', options)
 }
+
+export function getPricingRules(options?: RequestOptions): Promise<PricingManifest> {
+  return request<PricingManifest>('GET', '/billing/pricing-rules', options)
+}
+

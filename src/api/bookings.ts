@@ -6,6 +6,8 @@ import type {
   BookingCreateRequest,
   BookingCreated,
   BookingStatus,
+  PaymentBreakdown,
+  PaymentType,
   Review,
   ReviewRequest,
 } from '@/api/types.ts'
@@ -16,6 +18,20 @@ export type BookingListQuery = PageQuery & {
   customer_id?: string
   from?: string
   to?: string
+}
+
+export function getBookingQuote(
+  query: { service_amount: string; scenario?: PaymentType; currency?: string },
+  options?: RequestOptions,
+): Promise<PaymentBreakdown> {
+  return request<PaymentBreakdown>('GET', '/bookings/quote', {
+    ...options,
+    query: {
+      service_amount: query.service_amount,
+      scenario: query.scenario,
+      currency: query.currency,
+    },
+  })
 }
 
 export function createBooking(body: BookingCreateRequest, options?: RequestOptions): Promise<BookingCreated> {

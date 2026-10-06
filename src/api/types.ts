@@ -490,3 +490,79 @@ export type GenerationRequest = {
   source_storage_key?: string | null
   consent_photo_processing?: boolean
 }
+
+export type SplitReceiver = {
+  receiver_id: string
+  receiver_type: 'salon' | 'platform'
+  amount: Money
+  fee: Money
+  fee_payer: boolean
+  description: string
+}
+
+export type PaymentBreakdown = {
+  scenario: PaymentType
+  currency: string
+  service_amount: Money
+  platform_fee_amount: Money
+  total_online_amount: Money
+  on_site_amount: Money
+  acquiring_rate: Money
+  acquiring_fee_total: Money
+  platform_gross: Money
+  platform_net: Money
+  salon_online_amount: Money
+  salon_on_site_amount: Money
+  salon_total_received: Money
+  receivers: SplitReceiver[]
+  hold_description: string
+  capture_description: string
+  void_description: string
+}
+
+export type PricingManifest = {
+  organization: {
+    currency: string
+    base_amount: Money
+    personnel_unit_amount: Money
+    service_unit_amount: Money
+    trial_days: number
+    overdue_deletion_days: number
+  }
+  client: {
+    service_payment_scenarios: {
+      scenario_a: {
+        code: string
+        title: string
+        hold_online: string
+        charged_online: string
+        paid_at_salon: string
+        acquiring_rate: string
+      }
+      scenario_b: {
+        code: string
+        title: string
+        hold_online: string
+        charged_online: string
+        paid_at_salon: string
+        acquiring_rate: string
+        split_rules: {
+          receiver_salon: string
+          receiver_platform: string
+        }
+      }
+    }
+    platform_fee: {
+      currency: string
+      rate: string
+      floor: string
+    }
+    ai_result: {
+      currency: string
+      amount: Money
+      monthly_quota: number
+      daily_quota: number
+    }
+  }
+}
+
