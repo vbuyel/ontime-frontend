@@ -1,4 +1,4 @@
-export type AccountNotice = 'password' | 'password-email' | 'deleted' | 'disabled'
+export type AccountNotice = 'password' | 'password-email' | 'deleted' | 'disabled' | 'archived'
 
 const NOTICE_KEY = 'ontime.account-notice'
 
@@ -8,10 +8,11 @@ const notices: Record<AccountNotice, string> = {
     'Пароль изменён. Войдите со старой почтой и новым паролем. Новая почта заработает только после ссылки из письма и пока не действует.',
   deleted: 'Аккаунт удалён.',
   disabled: 'Вход отключён.',
+  archived: 'Организация архивирована. Входы отключены.',
 }
 
 function isNotice(value: string | null): value is AccountNotice {
-  return value === 'password' || value === 'password-email' || value === 'deleted' || value === 'disabled'
+  return value === 'password' || value === 'password-email' || value === 'deleted' || value === 'disabled' || value === 'archived'
 }
 
 export function rememberAccountNotice(notice: AccountNotice) {

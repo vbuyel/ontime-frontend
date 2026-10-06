@@ -118,6 +118,7 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
     case '/manage':
       return <OverviewPage />
     case '/settings':
+    case '/settings/integrations':
       return <SettingsPage />
     default:
       return <Screen title={title} />

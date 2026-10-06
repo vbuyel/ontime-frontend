@@ -56,7 +56,35 @@
 
 .settings .error-message,
 .settings .field,
-.settings .switch {
+.settings .switch,
+.settings .empty-state,
+.settings__list {
   width: 100%;
   max-width: none;
+}
+
+.settings__list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.settings .list-card {
+  align-items: flex-start;
+  width: 100%;
+}
+
+.settings .list-card__title,
+.settings__data {
+  overflow-wrap: anywhere;
+}
+
+.settings__data {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-line;
+  color: var(--text);
+  font-size: var(--size-14);
+  line-height: 20px;
 }
