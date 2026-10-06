@@ -27,8 +27,8 @@ import { BookingStatus, Status } from '@/ui/Status.tsx'
  * Confirm: admin, status held, and the confirmation window has not ended. One charge: the fee, or the service plus the fee. No funds cancels the booking. Staff and customer never.
  * Cancel: customer (own) or admin, status held or confirmed. Staff never.
  * Reschedule: customer (own) or admin, status held or confirmed. Staff never.
- * Complete: staff, own confirmed visit, after the start. Customer never. Admin gets this on the schedule step.
- * No-show: staff, own confirmed visit, after the start. Customer never. Admin gets this on the schedule step.
+ * Complete: staff on their own confirmed visit, or admin on any confirmed visit, after the start. Customer never.
+ * No-show: staff on their own confirmed visit, or admin on any confirmed visit, after the start. Customer never.
  * Review: customer, own booking, status completed, ended at most 2 days ago, no review yet.
  *   Admin hides an existing review. Staff never.
  */

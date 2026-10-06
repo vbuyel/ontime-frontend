@@ -5,7 +5,8 @@ import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
 import { ClientPage } from '@/features/clients/ClientPage.tsx'
 import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
-import { ManageBookingsPage } from '@/features/manage/ManageBookingsPage.tsx'
+import { OverviewPage } from '@/features/manage/OverviewPage.tsx'
+import { SchedulePage } from '@/features/manage/SchedulePage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
@@ -15,6 +16,7 @@ import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
 import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { SettingsPage } from '@/features/settings/SettingsPage.tsx'
+import { PortfolioPage } from '@/features/work/PortfolioPage.tsx'
 import { WorkPage } from '@/features/work/WorkPage.tsx'
 import { MasterPage } from '@/features/storefront/MasterPage.tsx'
 import { StorefrontPage } from '@/features/storefront/StorefrontPage.tsx'
@@ -84,14 +86,18 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <BookRoute />
     case '/ai':
       return <AiPage />
+    case '/work/portfolio':
+      return <PortfolioPage />
     case '/work':
       return <WorkPage />
     case '/clients/:id':
       return <ClientPage />
     case '/clients':
       return <ClientsPage />
+    case '/manage/schedule':
+      return <SchedulePage />
     case '/manage':
-      return <ManageBookingsPage />
+      return <OverviewPage />
     case '/settings':
       return <SettingsPage />
     default:

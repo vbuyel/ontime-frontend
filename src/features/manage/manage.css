@@ -1,0 +1,149 @@
+.manage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+}
+
+.manage .tabs,
+.manage__stats,
+.manage__banner,
+.manage__actions,
+.manage__links,
+.manage__filters,
+.manage__checks,
+.manage__list,
+.manage__note,
+.manage__master {
+  width: 100%;
+  max-width: 560px;
+}
+
+.manage__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.manage__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.manage__stat-value {
+  font-size: var(--size-20);
+  line-height: 28px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.manage__stat-label {
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.manage__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--status-pending-bg);
+  color: var(--status-pending);
+}
+
+.manage__actions,
+.manage__links,
+.manage__filters,
+.manage__day-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.manage__filters {
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.manage__filters .field {
+  width: min(100%, 220px);
+}
+
+.manage__checks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.manage__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--size-16);
+  line-height: 24px;
+}
+
+.manage__check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.manage__list,
+.manage__master {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.manage__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-16);
+  line-height: 24px;
+}
+
+.manage .list-card,
+.manage .empty-state,
+.manage .error-message {
+  width: 100%;
+  max-width: none;
+}
+
+.manage .list-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.manage .visit-row__line {
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.manage .visit-row__action {
+  padding-top: var(--space-2);
+}

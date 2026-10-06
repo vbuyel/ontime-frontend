@@ -113,7 +113,7 @@ function useRememberedReview(bookingId: string): RememberedReview | null {
 
 /**
  * Pay is never a separate button: the card is saved while booking.
- * Complete and no-show are only for the master on their own confirmed visit after it has started.
+ * Complete and no-show: the master on their own confirmed visit, or an admin on any confirmed visit, after it has started.
  */
 export function VisitActions({ booking, role }: { booking: Booking; role: Role | undefined }) {
   const auth = useAuth()
@@ -140,11 +140,11 @@ export function VisitActions({ booking, role }: { booking: Booking; role: Role |
   const showAgain = isExpiredHold(booking)
   const reviewedNote = role === 'customer' && remembered !== null
   const showFinish = canFinishVisit(role, booking, auth.user?.personnel_id, now)
+  const opensAt = finishOpensAt(booking)
   const finishLater =
-    role === 'staff' &&
-    isOwnStaffVisit(auth.user?.personnel_id, booking) &&
-    booking.status === 'confirmed' &&
-    !showFinish
+    opensAt !== null &&
+    opensAt > now &&
+    (role === 'admin' || (role === 'staff' && isOwnStaffVisit(auth.user?.personnel_id, booking)))
 
   if (!movable && !showConfirm && !showReview && !showHide && !showAgain && !reviewedNote && !notice && !showFinish && !finishLater) {
     return null

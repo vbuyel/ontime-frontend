@@ -34,16 +34,18 @@ export function isOwnStaffVisit(personnelId: string | null | undefined, booking:
   return Boolean(personnelId) && booking.personnel_id === personnelId
 }
 
-/** Staff only, on their own confirmed visit, after the start. Admin buttons stay off until the schedule step. */
+/** Staff on their own confirmed visit, or an admin on any confirmed visit of the organization, after the start. */
 export function canFinishVisit(
   role: Role | undefined,
   booking: Booking,
   personnelId: string | null | undefined,
   now: number,
 ): boolean {
-  if (role !== 'staff' || !isOwnStaffVisit(personnelId, booking) || booking.status !== 'confirmed') return false
+  if (booking.status !== 'confirmed') return false
   const start = Date.parse(booking.start)
-  return !Number.isNaN(start) && start <= now
+  if (Number.isNaN(start) || start > now) return false
+  if (role === 'admin') return true
+  return role === 'staff' && isOwnStaffVisit(personnelId, booking)
 }
 
 export function finishOpensAt(booking: Booking): number | null {
