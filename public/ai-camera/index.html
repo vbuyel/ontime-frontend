@@ -3,8 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a8f8a" />
+    <meta name="theme-color" content="#0b0f12" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>AI Камера</title>
+    <!--
+      Backend note: the AI stream currently burns a black HUD strip into returned JPEG
+      frames (title / mode / mini status). This page crops that strip when drawing.
+      Prefer fixing the backend so it stops drawing HUD into pixels; then lower
+      HUD_TOP_CROP_FRACTION to 0.
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,8 +22,6 @@
     />
     <style>
       :root {
-        --bg: #f7fafb;
-        --bg-deep: #ffffff;
         --surface: #ffffff;
         --turquoise: #1a8f8a;
         --turquoise-soft: #4aaba5;
@@ -24,10 +31,10 @@
         --text: #1a1f24;
         --text-muted: rgba(26, 31, 36, 0.58);
         --line: rgba(26, 31, 36, 0.1);
-        --glass: rgba(255, 255, 255, 0.86);
+        --glass: rgba(255, 255, 255, 0.9);
         --safe-bottom: env(safe-area-inset-bottom, 0px);
         --safe-top: env(safe-area-inset-top, 0px);
-        --control: 56px;
+        --control: 44px;
         font-family: 'Plus Jakarta Sans', 'Segoe UI', 'Helvetica Neue', sans-serif;
       }
 
@@ -40,164 +47,152 @@
       html,
       body {
         margin: 0;
+        width: 100%;
         height: 100%;
-        background: var(--bg);
+        background: #0b0f12;
         color: var(--text);
         overflow: hidden;
         -webkit-tap-highlight-color: transparent;
       }
 
-      body {
-        background:
-          radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 184, 200, 0.14), transparent 55%),
-          radial-gradient(ellipse 60% 40% at 100% 100%, rgba(255, 107, 107, 0.08), transparent 50%),
-          linear-gradient(180deg, #ffffff 0%, var(--bg) 48%, #eef6f8 100%);
-      }
-
       .app {
         position: relative;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        min-height: 100dvh;
-        padding: calc(12px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        background: #0b0f12;
       }
 
       .header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 3;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-shrink: 0;
-        z-index: 2;
-        padding: 4px 2px 12px;
+        align-items: flex-start;
+        padding: calc(10px + var(--safe-top)) 14px 0;
+        background: transparent;
+        pointer-events: none;
       }
 
       .title {
         margin: 0;
-        font-size: clamp(1.25rem, 4.5vw, 1.5rem);
+        font-size: clamp(1.1rem, 4vw, 1.35rem);
         font-weight: 700;
         letter-spacing: 0.02em;
         line-height: 1.2;
-        color: var(--text);
+        color: #f4f7f8;
+        text-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.65),
+          0 2px 10px rgba(0, 0, 0, 0.4);
       }
 
-      .status {
-        display: inline-flex;
+      .signal {
+        position: fixed;
+        top: calc(10px + var(--safe-top));
+        right: 14px;
+        z-index: 4;
+        display: flex;
+        justify-content: center;
         align-items: center;
-        gap: 8px;
-        margin: 0;
-        padding: 6px 12px;
-        border-radius: 999px;
+        gap: 3px;
+        height: 18px;
+        padding: 6px 8px;
+        border-radius: 10px;
         background: rgba(255, 255, 255, 0.88);
         border: 1px solid var(--line);
-        color: var(--text-muted);
-        font-size: 0.75rem;
-        line-height: 1;
-        white-space: nowrap;
-        box-shadow: 0 4px 14px rgba(26, 31, 36, 0.06);
+        box-shadow: 0 4px 14px rgba(26, 31, 36, 0.12);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        pointer-events: none;
       }
 
-      .status__dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
+      .signal__bar {
+        width: 3.5px;
+        border-radius: 1.5px;
+        background: rgba(26, 31, 36, 0.18);
+        transition: background 0.25s ease;
+      }
+
+      .signal__bar:nth-child(1) { height: 5px; }
+      .signal__bar:nth-child(2) { height: 8px; }
+      .signal__bar:nth-child(3) { height: 12px; }
+      .signal__bar:nth-child(4) { height: 16px; }
+
+      .signal[data-level='1'] .signal__bar:nth-child(-n + 1),
+      .signal[data-level='2'] .signal__bar:nth-child(-n + 2) {
         background: var(--coral);
-        box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.45);
-        animation: pulse-coral 1.6s ease-out infinite;
       }
 
-      .status.is-connected .status__dot {
+      .signal[data-level='3'] .signal__bar:nth-child(-n + 3),
+      .signal[data-level='4'] .signal__bar:nth-child(-n + 4) {
         background: var(--turquoise);
-        box-shadow: 0 0 0 0 rgba(0, 184, 200, 0.45);
-        animation: pulse-turquoise 1.6s ease-out infinite;
       }
 
-      .status.is-connected {
-        color: var(--turquoise-ink);
-        border-color: rgba(0, 184, 200, 0.35);
-        background: rgba(0, 184, 200, 0.1);
-      }
-
-      @keyframes pulse-coral {
-        0% {
-          box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.45);
-        }
-        70% {
-          box-shadow: 0 0 0 8px rgba(255, 107, 107, 0);
-        }
-        100% {
-          box-shadow: 0 0 0 0 rgba(255, 107, 107, 0);
-        }
-      }
-
-      @keyframes pulse-turquoise {
-        0% {
-          box-shadow: 0 0 0 0 rgba(0, 184, 200, 0.45);
-        }
-        70% {
-          box-shadow: 0 0 0 8px rgba(0, 184, 200, 0);
-        }
-        100% {
-          box-shadow: 0 0 0 0 rgba(0, 184, 200, 0);
-        }
-      }
-
-      .stage {
-        position: relative;
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
+      #viewport,
       .viewport {
-        position: relative;
-        width: min(100%, 560px);
-        height: min(100%, 78dvh);
-        aspect-ratio: 3 / 4;
-        max-height: 100%;
-        border-radius: 20px;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
         overflow: hidden;
-        background: #eef2f4;
-        border: 1px solid rgba(0, 184, 200, 0.35);
-        box-shadow:
-          0 12px 36px rgba(26, 31, 36, 0.08),
-          0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+        background: #0b0f12;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        z-index: 0;
       }
 
       .viewport video {
-        position: absolute;
+        position: fixed;
         width: 1px;
         height: 1px;
         opacity: 0;
         pointer-events: none;
       }
 
+      #frameCanvas,
       .viewport canvas {
+        position: fixed;
+        inset: 0;
         display: block;
-        width: 100%;
-        height: 100%;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
         object-fit: cover;
-        background: #eef2f4;
+        background: #0b0f12;
       }
 
       .viewport__placeholder {
-        position: absolute;
+        position: fixed;
         inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 6px;
         padding: 24px;
         text-align: center;
-        color: var(--text-muted);
-        font-size: 0.95rem;
+        color: rgba(244, 247, 248, 0.72);
+        font-size: 0.9rem;
         line-height: 1.4;
         pointer-events: none;
         transition: opacity 0.25s ease;
+        z-index: 1;
       }
 
       .viewport__placeholder[hidden] {
@@ -209,19 +204,22 @@
       }
 
       .error {
-        position: absolute;
+        position: fixed;
         left: 12px;
         right: 12px;
-        bottom: 12px;
+        bottom: calc(112px + var(--safe-bottom));
         margin: 0;
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: rgba(255, 107, 107, 0.12);
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.92);
         border: 1px solid rgba(255, 107, 107, 0.4);
         color: #c03939;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         line-height: 1.35;
-        z-index: 2;
+        z-index: 4;
+        box-shadow: 0 6px 18px rgba(26, 31, 36, 0.08);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
       }
 
       .error[hidden] {
@@ -229,20 +227,29 @@
       }
 
       .dock {
-        flex-shrink: 0;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-        padding-top: 14px;
-        z-index: 2;
+        gap: 8px;
+        padding: 12px 12px calc(8px + var(--safe-bottom));
+        background: linear-gradient(0deg, rgba(11, 15, 18, 0.78) 0%, rgba(11, 15, 18, 0) 100%);
+        pointer-events: none;
+      }
+
+      .dock > * {
+        pointer-events: auto;
       }
 
       .controls {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 28px;
+        gap: 16px;
       }
 
       .fab {
@@ -256,7 +263,7 @@
         color: var(--text);
         background: var(--surface);
         border: 1px solid var(--line);
-        box-shadow: 0 8px 22px rgba(26, 31, 36, 0.1);
+        box-shadow: 0 6px 16px rgba(26, 31, 36, 0.12);
         transition:
           transform 0.15s ease,
           background 0.2s ease,
@@ -269,20 +276,21 @@
 
       .fab:focus-visible {
         outline: 2px solid var(--turquoise);
-        outline-offset: 3px;
+        outline-offset: 2px;
       }
 
-      .fab--switch {
-        width: 48px;
-        height: 48px;
+      .fab--switch,
+      .fab--capture {
+        width: 40px;
+        height: 40px;
         color: var(--turquoise-ink);
-        background: rgba(0, 184, 200, 0.12);
-        border: 1px solid rgba(0, 184, 200, 0.4);
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(0, 184, 200, 0.35);
       }
 
       .fab--stream {
-        width: 68px;
-        height: 68px;
+        width: 52px;
+        height: 52px;
         background: var(--surface);
         border: 2px solid rgba(26, 31, 36, 0.14);
       }
@@ -291,14 +299,12 @@
         color: #fff;
         background: linear-gradient(145deg, var(--coral), var(--coral-soft));
         border-color: transparent;
-        box-shadow:
-          0 0 22px rgba(255, 107, 107, 0.35),
-          0 8px 24px rgba(26, 31, 36, 0.12);
+        box-shadow: 0 0 16px rgba(255, 107, 107, 0.3), 0 6px 16px rgba(26, 31, 36, 0.12);
       }
 
       .fab svg {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
         fill: none;
         stroke: currentColor;
         stroke-width: 1.8;
@@ -307,19 +313,19 @@
       }
 
       .fab--stream svg {
-        width: 26px;
-        height: 26px;
+        width: 22px;
+        height: 22px;
       }
 
       .prompt {
-        width: min(100%, 560px);
+        width: min(100%, 400px);
         display: flex;
-        gap: 8px;
-        padding: 8px;
-        border-radius: 18px;
+        gap: 6px;
+        padding: 5px;
+        border-radius: 14px;
         background: var(--glass);
         border: 1px solid var(--line);
-        box-shadow: 0 8px 24px rgba(26, 31, 36, 0.06);
+        box-shadow: 0 6px 18px rgba(26, 31, 36, 0.12);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
       }
@@ -331,8 +337,8 @@
         background: transparent;
         color: var(--text);
         font: inherit;
-        font-size: 0.95rem;
-        padding: 10px 12px;
+        font-size: 0.88rem;
+        padding: 7px 10px;
         outline: none;
       }
 
@@ -342,22 +348,32 @@
 
       .prompt button {
         flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        padding: 0;
         border: none;
-        border-radius: 14px;
-        padding: 0 16px;
-        min-height: 44px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
         cursor: pointer;
-        font: inherit;
-        font-weight: 600;
-        font-size: 0.9rem;
         color: #041016;
         background: linear-gradient(135deg, var(--turquoise), var(--turquoise-soft));
-        box-shadow: 0 6px 18px rgba(0, 184, 200, 0.28);
-        transition: transform 0.15s ease, filter 0.15s ease;
+        box-shadow: 0 4px 12px rgba(0, 184, 200, 0.28);
+        transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .prompt button svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
 
       .prompt button:active {
-        transform: scale(0.97);
+        transform: scale(0.94);
       }
 
       .prompt button:focus-visible {
@@ -371,20 +387,59 @@
         box-shadow: none;
       }
 
-      @media (min-width: 720px) {
-        .app {
-          padding-inline: 24px;
-        }
+      .prompt button.is-flash {
+        animation: send-flash 0.45s ease;
+      }
 
-        .viewport {
-          border-radius: 24px;
+      @keyframes send-flash {
+        0% {
+          transform: scale(1);
+          box-shadow: 0 4px 12px rgba(0, 184, 200, 0.28);
+          filter: brightness(1);
+        }
+        40% {
+          transform: scale(1.08);
+          box-shadow: 0 0 0 3px rgba(74, 171, 165, 0.45), 0 6px 16px rgba(0, 184, 200, 0.4);
+          filter: brightness(1.18);
+        }
+        100% {
+          transform: scale(1);
+          box-shadow: 0 4px 12px rgba(0, 184, 200, 0.28);
+          filter: brightness(1);
         }
       }
 
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(112px + var(--safe-bottom));
+        z-index: 5;
+        transform: translateX(-50%) translateY(8px);
+        max-width: min(90vw, 320px);
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 0.8rem;
+        line-height: 1.35;
+        box-shadow: 0 6px 18px rgba(26, 31, 36, 0.12);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .status__dot,
         .fab,
         .prompt button,
+        .prompt button.is-flash,
         .viewport__placeholder {
           animation: none !important;
           transition: none !important;
@@ -394,25 +449,35 @@
   </head>
   <body>
     <div class="app">
+      <div class="viewport" id="viewport">
+        <video id="rawVideo" playsinline muted autoplay></video>
+        <canvas id="frameCanvas" aria-label="Обработанный видеопоток"></canvas>
+        <div class="viewport__placeholder" id="placeholder">
+          <span>Камера выключена</span>
+          <span>Нажмите кнопку записи, чтобы начать поток</span>
+        </div>
+      </div>
+
       <header class="header">
         <h1 class="title">AI Камера</h1>
-        <p class="status" id="connectionStatus" role="status" aria-live="polite">
-          <span class="status__dot" aria-hidden="true"></span>
-          <span id="connectionLabel">Нет связи</span>
-        </p>
       </header>
 
-      <main class="stage">
-        <div class="viewport" id="viewport">
-          <video id="rawVideo" playsinline muted autoplay></video>
-          <canvas id="frameCanvas" aria-label="Обработанный видеопоток"></canvas>
-          <div class="viewport__placeholder" id="placeholder">
-            <span>Камера выключена</span>
-            <span>Нажмите кнопку записи, чтобы начать поток</span>
-          </div>
-          <p class="error" id="errorBanner" hidden role="alert"></p>
-        </div>
-      </main>
+      <div
+        class="signal"
+        id="signal"
+        role="status"
+        aria-label="Уровень сигнала"
+        data-level="0"
+        title="Уровень сигнала"
+      >
+        <span class="signal__bar" aria-hidden="true"></span>
+        <span class="signal__bar" aria-hidden="true"></span>
+        <span class="signal__bar" aria-hidden="true"></span>
+        <span class="signal__bar" aria-hidden="true"></span>
+      </div>
+
+      <p class="error" id="errorBanner" hidden role="alert"></p>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
       <footer class="dock">
         <div class="controls">
@@ -429,6 +494,12 @@
               <circle cx="12" cy="12" r="7" />
             </svg>
           </button>
+          <button type="button" class="fab fab--capture" id="captureBtn" aria-label="Снять результат" title="Снять AI-результат">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 8h3l1.5-2h7L17 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" />
+              <circle cx="12" cy="14" r="3.25" />
+            </svg>
+          </button>
         </div>
 
         <form class="prompt" id="promptForm" autocomplete="off">
@@ -440,7 +511,12 @@
             placeholder="Опишите фильтр или стиль…"
             aria-label="Промпт для AI"
           />
-          <button type="submit" id="sendBtn">Send</button>
+          <button type="submit" id="sendBtn" aria-label="Отправить" title="Отправить">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M22 2 11 13" />
+              <path d="M22 2 15 22 11 13 2 9l20-7z" />
+            </svg>
+          </button>
         </form>
       </footer>
     </div>
@@ -449,27 +525,59 @@
       (() => {
         'use strict'
 
-        const WS_URL = 'ws://localhost:8000/stream'
+        function resolveWsUrl() {
+          try {
+            const fromQuery = new URLSearchParams(window.location.search).get('ws')
+            if (fromQuery && /^wss?:\/\//i.test(fromQuery)) return fromQuery
+          } catch {
+            /* ignore bad search */
+          }
+          return 'ws://localhost:8000/stream'
+        }
+
+        const WS_URL = resolveWsUrl()
         const TARGET_FPS = 12
         const FRAME_INTERVAL_MS = 1000 / TARGET_FPS
-        const RECONNECT_BASE_MS = 1000
-        const RECONNECT_MAX_MS = 12000
+        const RECONNECT_BASE_MS = 2000
+        const RECONNECT_MAX_MS = 30000
+        const MAX_RECONNECT_ATTEMPTS = 5
         const JPEG_QUALITY = 0.72
+        const SIGNAL_FRESH_MS = 2500
+        const SIGNAL_STALE_MS = 8000
+        const SIGNAL_POLL_MS = 500
+        /**
+         * Backend burns a black HUD banner into each processed JPEG
+         * (e.g. «AI Камера», mode, «mini: waiting»). Crop that strip so
+         * video fills the viewport. Set to 0 once the backend stops drawing HUD.
+         * Override via ?hudCrop=0.1 (0–0.35).
+         */
+        const HUD_TOP_CROP_FRACTION = (() => {
+          try {
+            const raw = new URLSearchParams(window.location.search).get('hudCrop')
+            if (raw == null || raw === '') return 0.12
+            const n = Number(raw)
+            if (!Number.isFinite(n)) return 0.12
+            return Math.min(0.35, Math.max(0, n))
+          } catch {
+            return 0.12
+          }
+        })()
 
         const els = {
-          status: document.getElementById('connectionStatus'),
-          statusLabel: document.getElementById('connectionLabel'),
           viewport: document.getElementById('viewport'),
           video: document.getElementById('rawVideo'),
           canvas: document.getElementById('frameCanvas'),
           placeholder: document.getElementById('placeholder'),
           error: document.getElementById('errorBanner'),
+          signal: document.getElementById('signal'),
           switchBtn: document.getElementById('switchBtn'),
           streamBtn: document.getElementById('streamBtn'),
           streamIcon: document.getElementById('streamIcon'),
+          captureBtn: document.getElementById('captureBtn'),
           promptForm: document.getElementById('promptForm'),
           promptInput: document.getElementById('promptInput'),
           sendBtn: document.getElementById('sendBtn'),
+          toast: document.getElementById('toast'),
         }
 
         const ctx = els.canvas.getContext('2d', { alpha: false })
@@ -485,7 +593,11 @@
           shouldReconnect: true,
           rafId: null,
           lastFrameAt: 0,
+          lastReceivedAt: 0,
           hasProcessedFrame: false,
+          signalLevel: -1,
+          signalTimer: null,
+          toastTimer: null,
         }
 
         function requestDedicatedFullscreen() {
@@ -499,7 +611,7 @@
             const result = req.call(root)
             if (result && typeof result.catch === 'function') {
               result.catch(() => {
-                /* browser may require a gesture; maximize via window features instead */
+                /* browser may require a gesture */
               })
             }
           } catch {
@@ -517,11 +629,6 @@
           document.addEventListener('keydown', once, true)
         }
 
-        function setConnection(connected) {
-          els.status.classList.toggle('is-connected', connected)
-          els.statusLabel.textContent = connected ? 'На связи' : 'Нет связи'
-        }
-
         function showError(message) {
           if (!message) {
             els.error.hidden = true
@@ -530,6 +637,98 @@
           }
           els.error.hidden = false
           els.error.textContent = message
+        }
+
+        function showToast(message, durationMs = 2200) {
+          if (!message) return
+          if (state.toastTimer != null) {
+            clearTimeout(state.toastTimer)
+            state.toastTimer = null
+          }
+          els.toast.textContent = message
+          els.toast.classList.add('is-visible')
+          state.toastTimer = setTimeout(() => {
+            state.toastTimer = null
+            els.toast.classList.remove('is-visible')
+          }, durationMs)
+        }
+
+        function isWsOpen() {
+          return Boolean(state.ws && state.ws.readyState === WebSocket.OPEN)
+        }
+
+        function updateSendBtn() {
+          const open = isWsOpen()
+          els.sendBtn.disabled = !open
+          const title = open
+            ? state.streaming
+              ? 'Отправить'
+              : 'Отправить (затем запустите поток)'
+            : 'Подключаемся к серверу…'
+          els.sendBtn.title = title
+          els.sendBtn.setAttribute('aria-label', open ? 'Отправить' : title)
+          els.sendBtn.setAttribute('aria-disabled', open ? 'false' : 'true')
+        }
+
+        function flashSendBtn() {
+          els.sendBtn.classList.remove('is-flash')
+          // Force reflow so repeated clicks retrigger the animation.
+          void els.sendBtn.offsetWidth
+          els.sendBtn.classList.add('is-flash')
+        }
+
+        /**
+         * Signal bars (0–4) from WebSocket health:
+         * 4 — open + frame within SIGNAL_FRESH_MS
+         * 3 — open, frames a bit stale / waiting for first frame
+         * 2 — connecting or early reconnect
+         * 1 — late reconnect / open but very stale while streaming
+         * 0 — disconnected after failed attempts / reconnect disabled
+         */
+        function computeSignalLevel() {
+          const ws = state.ws
+          const ready = ws ? ws.readyState : null
+          const reconnecting = state.reconnectTimer != null
+          const gaveUp =
+            !state.shouldReconnect || state.reconnectAttempt >= MAX_RECONNECT_ATTEMPTS
+
+          if (ready === WebSocket.OPEN) {
+            const age =
+              state.lastReceivedAt > 0 ? Date.now() - state.lastReceivedAt : Infinity
+            if (age <= SIGNAL_FRESH_MS) return 4
+            if (age <= SIGNAL_STALE_MS) return 3
+            if (state.streaming && state.hasProcessedFrame) return 1
+            return 3
+          }
+
+          if (ready === WebSocket.CONNECTING) {
+            return state.reconnectAttempt >= 3 ? 1 : 2
+          }
+
+          if (reconnecting || (state.shouldReconnect && !gaveUp)) {
+            return state.reconnectAttempt >= 3 ? 1 : 2
+          }
+
+          return 0
+        }
+
+        function updateSignalUi() {
+          const level = computeSignalLevel()
+          if (level !== state.signalLevel) {
+            state.signalLevel = level
+            els.signal.dataset.level = String(level)
+            els.signal.setAttribute(
+              'aria-label',
+              `Уровень сигнала: ${level} из 4`,
+            )
+          }
+          updateSendBtn()
+        }
+
+        function startSignalPoll() {
+          if (state.signalTimer != null) return
+          updateSignalUi()
+          state.signalTimer = setInterval(updateSignalUi, SIGNAL_POLL_MS)
         }
 
         function setStreamingUi(active) {
@@ -560,8 +759,8 @@
             audio: false,
             video: {
               facingMode: { ideal: facingMode },
-              width: { ideal: 720 },
-              height: { ideal: 960 },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
             },
           }
 
@@ -583,38 +782,69 @@
           state.facingMode = facingMode
           els.video.srcObject = media
           await els.video.play().catch(() => {})
-          syncCanvasSize()
+          syncCanvasToWindow()
         }
 
-        function syncCanvasSize() {
-          const w = els.video.videoWidth || 720
-          const h = els.video.videoHeight || 960
+        function syncCanvasToWindow() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          const w = Math.max(1, Math.round(window.innerWidth * dpr))
+          const h = Math.max(1, Math.round(window.innerHeight * dpr))
           if (els.canvas.width !== w || els.canvas.height !== h) {
             els.canvas.width = w
             els.canvas.height = h
           }
         }
 
-        function drawLocalPreview() {
-          if (!state.streaming || els.video.readyState < 2) return
-          syncCanvasSize()
-          if (state.hasProcessedFrame) return
+        /**
+         * Cover-draw source into the canvas. Optional top crop (fraction of
+         * source height) hides a burned-in HUD strip in processed frames.
+         */
+        function drawCover(source, sw, sh, mirrorX, cropTopFraction = 0) {
+          const cw = els.canvas.width
+          const ch = els.canvas.height
+          if (!sw || !sh || !cw || !ch) return
+
+          const crop = Math.min(0.35, Math.max(0, cropTopFraction || 0))
+          const sy = Math.round(sh * crop)
+          const usableH = sh - sy
+          if (usableH <= 1) return
+
+          const scale = Math.max(cw / sw, ch / usableH)
+          const dw = sw * scale
+          const dh = usableH * scale
+          const dx = (cw - dw) / 2
+          const dy = (ch - dh) / 2
+
           ctx.save()
-          if (state.facingMode === 'user') {
-            ctx.translate(els.canvas.width, 0)
+          if (mirrorX) {
+            ctx.translate(cw, 0)
             ctx.scale(-1, 1)
           }
-          ctx.drawImage(els.video, 0, 0, els.canvas.width, els.canvas.height)
+          ctx.drawImage(source, 0, sy, sw, usableH, dx, dy, dw, dh)
           ctx.restore()
+        }
+
+        function drawLocalPreview() {
+          if (!state.streaming || els.video.readyState < 2) return
+          syncCanvasToWindow()
+          if (state.hasProcessedFrame) return
+          const vw = els.video.videoWidth
+          const vh = els.video.videoHeight
+          if (!vw || !vh) return
+          ctx.fillStyle = '#0b0f12'
+          ctx.fillRect(0, 0, els.canvas.width, els.canvas.height)
+          drawCover(els.video, vw, vh, state.facingMode === 'user')
         }
 
         function captureJpegBase64() {
           if (!state.streaming || els.video.readyState < 2) return null
-          syncCanvasSize()
+          const vw = els.video.videoWidth
+          const vh = els.video.videoHeight
+          if (!vw || !vh) return null
 
           const off = document.createElement('canvas')
-          off.width = els.canvas.width
-          off.height = els.canvas.height
+          off.width = vw
+          off.height = vh
           const offCtx = off.getContext('2d', { alpha: false })
           if (!offCtx) return null
 
@@ -622,15 +852,107 @@
             offCtx.translate(off.width, 0)
             offCtx.scale(-1, 1)
           }
-          offCtx.drawImage(els.video, 0, 0, off.width, off.height)
+          offCtx.drawImage(els.video, 0, 0, vw, vh)
 
           const dataUrl = off.toDataURL('image/jpeg', JPEG_QUALITY)
           const comma = dataUrl.indexOf(',')
           return comma >= 0 ? dataUrl.slice(comma + 1) : null
         }
 
+        /** Export the processed AI canvas only as PNG — never the hidden <video>. */
+        function canvasToPngBlob() {
+          return new Promise((resolve, reject) => {
+            try {
+              if (typeof els.canvas.toBlob === 'function') {
+                els.canvas.toBlob((blob) => {
+                  if (blob) resolve(blob)
+                  else reject(new Error('empty blob'))
+                }, 'image/png')
+                return
+              }
+              const dataUrl = els.canvas.toDataURL('image/png')
+              if (!dataUrl || dataUrl === 'data:,') {
+                reject(new Error('empty dataUrl'))
+                return
+              }
+              fetch(dataUrl)
+                .then((res) => res.blob())
+                .then(resolve)
+                .catch(reject)
+            } catch (err) {
+              reject(err)
+            }
+          })
+        }
+
+        function downloadPngBlob(blob, filename) {
+          const url = URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          link.download = filename
+          link.rel = 'noopener'
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 2500)
+        }
+
+        /** Share PNG to Photos when the OS share sheet allows; else download. */
+        async function captureResultPhoto() {
+          if (!state.hasProcessedFrame || !els.canvas.width || !els.canvas.height) {
+            showToast('Пока нет AI-результата')
+            return
+          }
+
+          let blob
+          try {
+            blob = await canvasToPngBlob()
+          } catch {
+            showToast('Не удалось сохранить кадр')
+            return
+          }
+          if (!blob || !blob.size) {
+            showToast('Не удалось сохранить кадр')
+            return
+          }
+
+          const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+          const filename = `ai-camera-${stamp}.png`
+          const file = new File([blob], filename, { type: 'image/png' })
+
+          const shareFiles = async () => {
+            await navigator.share({
+              files: [file],
+              title: 'AI Камера',
+              text: 'AI Камера',
+            })
+          }
+
+          if (typeof navigator.share === 'function') {
+            try {
+              const canFiles =
+                typeof navigator.canShare !== 'function' ||
+                navigator.canShare({ files: [file] })
+              if (canFiles) {
+                await shareFiles()
+                showToast('Меню «Поделиться» открыто — сохраните в Фото')
+                return
+              }
+            } catch (err) {
+              if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) {
+                showToast('Сохранение отменено')
+                return
+              }
+              /* fall through to download */
+            }
+          }
+
+          downloadPngBlob(blob, filename)
+          showToast('PNG сохранён')
+        }
+
         function sendFrame() {
-          if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return
+          if (!isWsOpen()) return
           const image = captureJpegBase64()
           if (!image) return
           try {
@@ -640,17 +962,74 @@
           }
         }
 
+        /**
+         * Immediate prompt flush (Send / Enter).
+         * Backend requires ``image`` — prompt-only JSON returns an error.
+         * Without a live frame, keep the prompt for the next frame loop tick.
+         * Feedback is light OpenCV-style apply, not generative edits.
+         */
+        function sendPromptNow() {
+          const nextPrompt = els.promptInput.value.trim()
+          const promptChanged = nextPrompt !== state.prompt
+
+          if (!isWsOpen()) {
+            updateSendBtn()
+            showToast('Подключаемся… попробуйте ещё раз')
+            if (state.shouldReconnect && !state.ws) connectWs()
+            return false
+          }
+
+          if (!promptChanged) {
+            flashSendBtn()
+            showToast('Промпт уже активен')
+            return true
+          }
+
+          state.prompt = nextPrompt
+
+          const image = captureJpegBase64()
+          if (!image) {
+            flashSendBtn()
+            showToast(
+              state.streaming
+                ? 'Промпт применён — ждём кадр'
+                : 'Промпт применён — запустите поток',
+            )
+            return true
+          }
+
+          try {
+            state.ws.send(JSON.stringify({ image, prompt: state.prompt }))
+            showError('')
+            flashSendBtn()
+            showToast(state.prompt ? 'Промпт применён' : 'Промпт сброшен')
+            return true
+          } catch {
+            updateSendBtn()
+            showToast('Соединение прервалось')
+            return false
+          }
+        }
+
         function drawProcessedBase64(payload) {
           if (!payload || typeof payload !== 'string') return
           const src = payload.startsWith('data:') ? payload : `data:image/jpeg;base64,${payload}`
           const img = new Image()
           img.onload = () => {
-            if (els.canvas.width !== img.naturalWidth || els.canvas.height !== img.naturalHeight) {
-              els.canvas.width = img.naturalWidth
-              els.canvas.height = img.naturalHeight
-            }
-            ctx.drawImage(img, 0, 0, els.canvas.width, els.canvas.height)
+            syncCanvasToWindow()
+            ctx.fillStyle = '#0b0f12'
+            ctx.fillRect(0, 0, els.canvas.width, els.canvas.height)
+            // Crop burned-in backend HUD; local preview (drawLocalPreview) is uncropped.
+            drawCover(
+              img,
+              img.naturalWidth,
+              img.naturalHeight,
+              false,
+              HUD_TOP_CROP_FRACTION,
+            )
             state.hasProcessedFrame = true
+            state.lastReceivedAt = Date.now()
+            updateSignalUi()
           }
           img.onerror = () => {
             /* ignore bad frames */
@@ -696,14 +1075,25 @@
           }
         }
 
+        function giveUpReconnect() {
+          state.shouldReconnect = false
+          clearReconnectTimer()
+          updateSignalUi()
+        }
+
         function scheduleReconnect() {
           if (!state.shouldReconnect) return
+          if (state.reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+            giveUpReconnect()
+            return
+          }
           clearReconnectTimer()
           const delay = Math.min(
             RECONNECT_MAX_MS,
             RECONNECT_BASE_MS * Math.pow(2, state.reconnectAttempt),
           )
           state.reconnectAttempt += 1
+          updateSignalUi()
           state.reconnectTimer = setTimeout(() => {
             state.reconnectTimer = null
             connectWs()
@@ -728,33 +1118,31 @@
           let socket
           try {
             socket = new WebSocket(WS_URL)
-          } catch (error) {
-            setConnection(false)
-            showError('Не удалось открыть WebSocket.')
+          } catch {
             scheduleReconnect()
             return
           }
 
           state.ws = socket
+          updateSignalUi()
 
           socket.onopen = () => {
             state.reconnectAttempt = 0
-            setConnection(true)
+            state.shouldReconnect = true
             showError('')
+            updateSignalUi()
           }
 
           socket.onmessage = handleWsMessage
 
           socket.onerror = () => {
-            setConnection(false)
-            showError('Ошибка соединения с ws://localhost:8000/stream')
+            /* quiet — reconnect on close */
           }
 
           socket.onclose = () => {
-            setConnection(false)
             state.ws = null
+            updateSignalUi()
             if (state.shouldReconnect) {
-              showError('Соединение разорвано. Переподключение…')
               scheduleReconnect()
             }
           }
@@ -806,7 +1194,8 @@
           setStreamingUi(true)
           startFrameLoop()
           state.shouldReconnect = true
-          if (!state.ws || state.ws.readyState === WebSocket.CLOSED) {
+          state.reconnectAttempt = 0
+          if (!state.ws || state.ws.readyState === WebSocket.CLOSED || state.ws.readyState === WebSocket.CLOSING) {
             connectWs()
           }
         }
@@ -817,7 +1206,8 @@
           stopFrameLoop()
           stopMediaTracks()
           state.hasProcessedFrame = false
-          ctx.fillStyle = '#eef2f4'
+          syncCanvasToWindow()
+          ctx.fillStyle = '#0b0f12'
           ctx.fillRect(0, 0, els.canvas.width || 1, els.canvas.height || 1)
         }
 
@@ -849,17 +1239,25 @@
           void switchCamera()
         })
 
-        els.promptForm.addEventListener('submit', (event) => {
-          event.preventDefault()
-          state.prompt = els.promptInput.value.trim()
-          if (state.ws?.readyState === WebSocket.OPEN && state.streaming) {
-            sendFrame()
-          }
+        els.captureBtn.addEventListener('click', () => {
+          void captureResultPhoto()
         })
 
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden && state.streaming) {
-            /* keep stream; browser may throttle rAF */
+        els.promptForm.addEventListener('submit', (event) => {
+          event.preventDefault()
+          sendPromptNow()
+        })
+
+        els.promptInput.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          sendPromptNow()
+        })
+
+        window.addEventListener('resize', () => {
+          syncCanvasToWindow()
+          if (state.streaming && !state.hasProcessedFrame) {
+            drawLocalPreview()
           }
         })
 
@@ -876,12 +1274,14 @@
           }
         })
 
-        setConnection(false)
+        syncCanvasToWindow()
         setStreamingUi(false)
         requestDedicatedFullscreen()
         armFullscreenOnGesture()
+        state.shouldReconnect = true
         connectWs()
         startFrameLoop()
+        startSignalPoll()
       })()
     </script>
   </body>

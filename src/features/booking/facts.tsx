@@ -7,15 +7,15 @@ export function MoneyFacts({ booking, currency }: { booking: Booking; currency: 
   const isPrepaid = booking.payment_type === 'prepaid'
   return (
     <dl className="book-facts">
-      <dt>Сценарий оплаты</dt>
-      <dd>{isPrepaid ? 'Сценарий Б (онлайн со сплитом)' : 'Сценарий А (комиссия онлайн, услуга на месте)'}</dd>
-      <dt>Стоимость услуги</dt>
+      <dt>Оплата</dt>
+      <dd>{isPrepaid ? 'Онлайн со сплитом' : 'Комиссия онлайн, услуга в организации'}</dd>
+      <dt>Услуга</dt>
       <dd>{formatMoney(booking.service_amount, currency)}</dd>
-      <dt>Комиссия платформы</dt>
+      <dt>Комиссия</dt>
       <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
-      <dt>Холдируется онлайн</dt>
+      <dt>Холд онлайн</dt>
       <dd><strong>{formatMoney(booking.total_amount, currency)}</strong></dd>
-      <dt>Оплата в салоне</dt>
+      <dt>В организации</dt>
       <dd>{isPrepaid ? '0.00 BYN' : formatMoney(booking.service_amount, currency)}</dd>
     </dl>
   )

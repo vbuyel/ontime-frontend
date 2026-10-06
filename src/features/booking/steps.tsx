@@ -1,15 +1,16 @@
-import { useInfiniteQuery, type UseInfiniteQueryResult, type InfiniteData } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, type UseInfiniteQueryResult, type InfiniteData } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
+import { getBookingQuote } from '@/api/bookings.ts'
 import type { Page } from '@/api/http.ts'
 import { listCustomers } from '@/api/customers.ts'
 import { listServices } from '@/api/services.ts'
-import type { Customer, PaymentType, Personnel, Service, Slot } from '@/api/types.ts'
-import { missingStripeKey, paymentOptions } from '@/features/booking/copy.ts'
+import type { Customer, PaymentBreakdown, PaymentType, Personnel, Service, Slot } from '@/api/types.ts'
+import { missingStripeKey, paymentDisclaimer, paymentOptions } from '@/features/booking/copy.ts'
 import { customerSearch } from '@/features/booking/query.ts'
 import { stripePublishableKey } from '@/features/booking/stripe.ts'
 import { addDays, formatClock, formatDayLabel, mondayOf } from '@/features/booking/time.ts'
 import { ClientDialog } from '@/features/clients/ClientDialog.tsx'
-import { customerName } from '@/features/visits/format.ts'
+import { customerName, formatMoney } from '@/features/visits/format.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
 import { ServiceFindBar } from '@/features/storefront/ServiceFindBar.tsx'
 import { findServices, type ServiceSort } from '@/features/storefront/serviceFind.ts'
@@ -459,8 +460,60 @@ export function SlotStep({
   )
 }
 
+export type PaySummary = {
+  service: string | null
+  day: string | null
+  time: string | null
+  master: string | null
+  price: string | null
+}
+
+function useBookingQuote(serviceAmount: string | null, currency: string | null, scenario: PaymentType) {
+  return useQuery({
+    queryKey: ['booking-quote', serviceAmount, currency, scenario],
+    enabled: serviceAmount !== null && serviceAmount !== '',
+    retry: false,
+    staleTime: 60_000,
+    queryFn: ({ signal }) =>
+      getBookingQuote(
+        {
+          service_amount: serviceAmount!,
+          scenario,
+          currency: currency || undefined,
+        },
+        { auth: true, signal },
+      ),
+  })
+}
+
+function QuoteAmounts({ quote }: { quote: PaymentBreakdown }) {
+  const currency = quote.currency
+  const onSite = Number.parseFloat(quote.on_site_amount)
+  const showOnSite = Number.isFinite(onSite) && onSite > 0
+  return (
+    <dl className="book-paydue">
+      <div className="book-paydue__row book-paydue__row--accent">
+        <dt>Комиссия</dt>
+        <dd>{formatMoney(quote.platform_fee_amount, currency)}</dd>
+      </div>
+      <div className="book-paydue__row">
+        <dt>Онлайн сейчас</dt>
+        <dd>{formatMoney(quote.total_online_amount, currency)}</dd>
+      </div>
+      {showOnSite ? (
+        <div className="book-paydue__row">
+          <dt>В организации</dt>
+          <dd>{formatMoney(quote.on_site_amount, currency)}</dd>
+        </div>
+      ) : null}
+    </dl>
+  )
+}
+
 export function PayStep({
-  price,
+  summary,
+  serviceAmount,
+  currency,
   priceError,
   onRetryPrice,
   paymentType,
@@ -468,7 +521,9 @@ export function PayStep({
   onSelect,
   onSubmit,
 }: {
-  price: string | null
+  summary: PaySummary
+  serviceAmount: string | null
+  currency: string | null
   priceError: string | null
   onRetryPrice: () => void
   paymentType: PaymentType | null
@@ -478,9 +533,18 @@ export function PayStep({
 }) {
   const blocked = paymentType !== null && stripePublishableKey() === ''
   const label = pending ? 'Записываем…' : 'Перейти к карте'
+  const selected = paymentOptions.find((option) => option.type === paymentType)
+  const quoteOnSite = useBookingQuote(serviceAmount, currency, 'on_site')
+  const quotePrepaid = useBookingQuote(serviceAmount, currency, 'prepaid')
+  const quoteByType = { on_site: quoteOnSite, prepaid: quotePrepaid } as const
+  const selectedQuote = paymentType ? quoteByType[paymentType] : null
+  const quoteBusy = Boolean(serviceAmount) && (quoteOnSite.isLoading || quotePrepaid.isLoading)
+  const quoteFailed =
+    selectedQuote?.error ??
+    (quoteOnSite.isError && quotePrepaid.isError ? (quoteOnSite.error ?? quotePrepaid.error) : null)
 
   return (
-    <div className="book__stack">
+    <div className="book__stack book__pay">
       {priceError ? (
         <div className="book__list">
           <ErrorMessage>{priceError}</ErrorMessage>
@@ -488,33 +552,104 @@ export function PayStep({
             Повторить
           </Button>
         </div>
-      ) : price ? (
-        <p className="book__note">Цена услуги: {price}</p>
       ) : (
-        <Skeleton height={24} />
+        <div className="book-summary">
+          {summary.service ? (
+            <div className="book-summary__head">
+              <p className="book-summary__service">{summary.service}</p>
+              {summary.price ? <p className="book-summary__price">{summary.price}</p> : <Skeleton height={20} width={120} />}
+            </div>
+          ) : (
+            <Skeleton height={48} />
+          )}
+          <dl className="book-summary__meta">
+            {summary.day ? (
+              <>
+                <dt>День</dt>
+                <dd>{summary.day}</dd>
+              </>
+            ) : null}
+            {summary.time ? (
+              <>
+                <dt>Время</dt>
+                <dd>{summary.time}</dd>
+              </>
+            ) : null}
+            {summary.master ? (
+              <>
+                <dt>Мастер</dt>
+                <dd>{summary.master}</dd>
+              </>
+            ) : null}
+          </dl>
+        </div>
       )}
-      <p className="book__note">
-        Комиссия и сумма к списанию придут от организации, здесь они не пересчитываются. Срок подтверждения тоже считает организация.
-      </p>
+
       {blocked ? <ErrorMessage>{missingStripeKey}</ErrorMessage> : null}
+
       <fieldset className="book__stack">
-        <legend className="book__legend">Как оплатить</legend>
-        {paymentOptions.map((option) => (
-          <label key={option.type} className={paymentType === option.type ? 'choice choice--selected' : 'choice'}>
-            <input
-              type="radio"
-              name="payment_type"
-              value={option.type}
-              checked={paymentType === option.type}
-              onChange={() => onSelect(option.type)}
-            />
-            <span className="choice__body">
-              <span className="choice__title">{option.title}</span>
-              <span className="choice__text">{option.text}</span>
-            </span>
-          </label>
-        ))}
+        <legend className="book__legend">Способ оплаты</legend>
+        {paymentOptions.map((option) => {
+          const quote = quoteByType[option.type]
+          const fee =
+            quote.isSuccess && quote.data
+              ? `Комиссия ${formatMoney(quote.data.platform_fee_amount, quote.data.currency)}`
+              : null
+          return (
+            <label key={option.type} className={paymentType === option.type ? 'choice choice--selected' : 'choice'}>
+              <input
+                type="radio"
+                name="payment_type"
+                value={option.type}
+                checked={paymentType === option.type}
+                onChange={() => onSelect(option.type)}
+              />
+              <span className="choice__body">
+                <span className="choice__title">{option.title}</span>
+                <span className="choice__text">{option.subtitle}</span>
+                {fee ? <span className="choice__amount">{fee}</span> : quote.isLoading ? <Skeleton height={16} width={140} /> : null}
+              </span>
+            </label>
+          )
+        })}
       </fieldset>
+
+      {quoteFailed ? (
+        <div className="book__list">
+          <ErrorMessage>{errorText(quoteFailed)}</ErrorMessage>
+          <Button
+            variant="normal"
+            onClick={() => {
+              void quoteOnSite.refetch()
+              void quotePrepaid.refetch()
+            }}
+          >
+            Повторить расчёт
+          </Button>
+        </div>
+      ) : null}
+
+      {selectedQuote?.isSuccess && selectedQuote.data ? (
+        <div className="book-paydue-card">
+          <p className="book-paydue-card__label">К холду по выбранному способу</p>
+          <QuoteAmounts quote={selectedQuote.data} />
+        </div>
+      ) : paymentType && quoteBusy ? (
+        <Skeleton height={72} />
+      ) : null}
+
+      {selected ? (
+        <details className="book__details">
+          <summary>Как это работает</summary>
+          <p>{selected.detail}</p>
+        </details>
+      ) : null}
+
+      <details className="book__details">
+        <summary>О сроках</summary>
+        <p>{paymentDisclaimer}</p>
+      </details>
+
       <Button type="button" variant="primary" disabled={pending || blocked || paymentType === null} onClick={onSubmit}>
         {label}
       </Button>

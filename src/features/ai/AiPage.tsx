@@ -15,6 +15,28 @@ function wantsOpenStudio(params: URLSearchParams): boolean {
   return params.get('open') === '1' || params.get('try') === '1'
 }
 
+/**
+ * WebSocket URL for the live AI camera page (static HTML cannot read Vite env).
+ * Backend health: GET /camera/health → { ws_url: "/stream", mode, … }.
+ */
+function resolveAiCameraWsUrl(): string {
+  const explicit = import.meta.env.VITE_AI_CAMERA_WS_URL
+  if (typeof explicit === 'string' && explicit.trim()) return explicit.trim()
+
+  const api = import.meta.env.VITE_API_URL
+  if (typeof api === 'string' && api.trim()) {
+    try {
+      const url = new URL(api)
+      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+      return `${protocol}//${url.host}/stream`
+    } catch {
+      /* fall through */
+    }
+  }
+
+  return 'ws://localhost:8000/stream'
+}
+
 export function AiPage() {
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
@@ -54,23 +76,22 @@ export function AiPage() {
   }
 
   function openAiCameraWindow() {
-    const width = Math.min(screen.availWidth || 1280, 1280)
-    const height = Math.min(screen.availHeight || 900, 900)
-    const left = Math.max(0, Math.floor(((screen.availWidth || width) - width) / 2))
-    const top = Math.max(0, Math.floor(((screen.availHeight || height) - height) / 2))
+    const width = screen.availWidth || window.innerWidth || 1280
+    const height = screen.availHeight || window.innerHeight || 900
     const features = [
       'popup=yes',
       `width=${width}`,
       `height=${height}`,
-      `left=${left}`,
-      `top=${top}`,
+      'left=0',
+      'top=0',
     ].join(',')
-    const win = window.open('/ai-camera/index.html', 'ontime-ai-camera', features)
+    const cameraUrl = `/ai-camera/index.html?v=hud-crop-png-1&ws=${encodeURIComponent(resolveAiCameraWsUrl())}`
+    const win = window.open(cameraUrl, 'ontime-ai-camera', features)
     if (!win) return
     try {
       win.focus()
       win.moveTo?.(0, 0)
-      win.resizeTo?.(screen.availWidth || width, screen.availHeight || height)
+      win.resizeTo?.(width, height)
     } catch {
       /* popup APIs may be restricted */
     }
@@ -127,7 +148,7 @@ export function AiPage() {
               <p>Опишите стиль в промпте — обработанный кадр приходит по WebSocket на живой превью.</p>
             </li>
             <li>
-              <h3>Без привязки к салону</h3>
+              <h3>Без привязки к организации</h3>
               <p>Подписка на AI Камеру личная: пользуйтесь ею в любом контексте OnTime.</p>
             </li>
             <li>

@@ -178,6 +178,162 @@
   line-height: 20px;
 }
 
+.choice__amount {
+  color: var(--accent-ink);
+  font-size: var(--size-14);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.book-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.book-summary__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+
+.book-summary__service {
+  margin: 0;
+  font-size: var(--size-16);
+  line-height: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.book-summary__price {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.book-summary__meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.book-summary__meta dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.book-summary__meta dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--size-14);
+  line-height: 20px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.book-paydue-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+}
+
+.book-paydue-card__label {
+  margin: 0;
+  color: var(--accent-ink);
+  font-size: var(--size-14);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.book-paydue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+}
+
+.book-paydue__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.book-paydue__row dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.book-paydue__row dd {
+  margin: 0;
+  font-size: var(--size-16);
+  line-height: 24px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.book-paydue__row--accent dt,
+.book-paydue__row--accent dd {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.book__details {
+  width: 100%;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.book__details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-ink);
+  list-style: none;
+}
+
+.book__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.book__details summary::after {
+  content: ' ▾';
+  font-weight: 500;
+}
+
+.book__details[open] summary::after {
+  content: ' ▴';
+}
+
+.book__details p {
+  margin: var(--space-2) 0 0;
+}
+
 .book-facts {
   display: grid;
   grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr);

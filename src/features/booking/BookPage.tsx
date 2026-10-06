@@ -674,7 +674,6 @@ export function BookPage() {
         wizard={current}
         service={selectedService.data}
         people={people.data}
-        timeZone={timeZone}
         onService={() => patchWizard((wizardState) => ({ ...wizardState, step: 'service', slot: null, notice: null }))}
         onMaster={
           role === 'staff'
@@ -801,11 +800,21 @@ export function BookPage() {
       ) : null}
       {current.step === 'pay' ? (
         <PayStep
-          price={
-            selectedService.data
+          summary={{
+            service: selectedService.data?.name ?? null,
+            day: current.day ? (formatDayLabel(current.day) ?? current.day) : null,
+            time: current.slot ? formatClock(current.slot.start, timeZone) : null,
+            master:
+              (current.slot?.personnel_id ?? current.personnelId)
+                ? people.data?.find((person) => person.id === (current.slot?.personnel_id ?? current.personnelId))?.name.trim() ||
+                  null
+                : null,
+            price: selectedService.data
               ? `${formatDuration(selectedService.data.duration_minutes)} · ${formatPrice(selectedService.data.cost, selectedService.data.currency)}`
-              : null
-          }
+              : null,
+          }}
+          serviceAmount={selectedService.data ? String(selectedService.data.cost) : null}
+          currency={selectedService.data?.currency ?? null}
           priceError={selectedService.isError ? errorText(selectedService.error) : null}
           onRetryPrice={() => void selectedService.refetch()}
           paymentType={current.paymentType}
@@ -827,7 +836,6 @@ function Context({
   wizard,
   service,
   people,
-  timeZone,
   onService,
   onMaster,
   onDay,
@@ -835,19 +843,16 @@ function Context({
   wizard: Wizard
   service: Service | undefined
   people: Personnel[] | undefined
-  timeZone: string
   onService: () => void
   onMaster?: () => void
   onDay: () => void
 }) {
-  if (wizard.step === 'customer' || wizard.step === 'path') return null
+  if (wizard.step === 'customer' || wizard.step === 'path' || wizard.step === 'pay') return null
   const masterId = wizard.slot?.personnel_id ?? wizard.personnelId
   const master = masterId ? people?.find((person) => person.id === masterId)?.name.trim() : ''
-  const clock = wizard.slot ? formatClock(wizard.slot.start, timeZone) : null
   const showMaster =
     Boolean(master) &&
     wizard.step !== 'master' &&
-    wizard.step !== 'pay' &&
     (wizard.order === 'master' || wizard.step !== 'service')
   if (wizard.step === 'service' && !showMaster) return null
   return (
@@ -865,11 +870,9 @@ function Context({
       {service && wizard.step !== 'service' ? (
         <div className="book__note">
           Услуга: {service.name}
-          {wizard.step !== 'pay' ? (
-            <Button variant="quiet" onClick={onService}>
-              Изменить
-            </Button>
-          ) : null}
+          <Button variant="quiet" onClick={onService}>
+            Изменить
+          </Button>
         </div>
       ) : null}
       {wizard.day && wizard.step !== 'day' ? (
@@ -881,12 +884,6 @@ function Context({
             </Button>
           ) : null}
         </div>
-      ) : null}
-      {wizard.step === 'pay' && clock ? (
-        <p className="book__note">
-          Время: {clock}
-          {master ? ` · ${master}` : ''}
-        </p>
       ) : null}
     </div>
   )

@@ -111,7 +111,7 @@ export function SideAside() {
           </div>
 
           <p className="side-aside__org-name">
-            {organization.data?.name || 'Витрина салона'}
+            {organization.data?.name || 'Витрина организации'}
           </p>
 
           <div className="side-aside__link-row">
