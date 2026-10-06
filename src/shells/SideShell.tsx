@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { NavList } from '@/shells/NavList.tsx'
+import { SideAside } from '@/shells/SideAside.tsx'
 import { navItemIsActive, type NavItem } from '@/shells/nav.ts'
 import { Button } from '@/ui/Button.tsx'
 
@@ -99,8 +100,11 @@ export function SideShell({
           {moreItems.length > 0 ? <MoreGroup items={moreItems} /> : null}
         </nav>
         <main id="content" className="side-main">
-          {children}
+          <div className="side-content">
+            {children}
+          </div>
         </main>
+        <SideAside />
       </div>
     </div>
   )
