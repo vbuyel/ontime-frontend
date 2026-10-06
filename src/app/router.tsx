@@ -8,6 +8,8 @@ import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
 import { OverviewPage } from '@/features/manage/OverviewPage.tsx'
 import { SchedulePage } from '@/features/manage/SchedulePage.tsx'
 import { ServicesPage } from '@/features/manage/ServicesPage.tsx'
+import { TeamMemberPage } from '@/features/manage/TeamMemberPage.tsx'
+import { TeamPage } from '@/features/manage/TeamPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
@@ -99,6 +101,10 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <SchedulePage />
     case '/manage/services':
       return <ServicesPage />
+    case '/manage/team/:id':
+      return <TeamMemberPage />
+    case '/manage/team':
+      return <TeamPage />
     case '/manage':
       return <OverviewPage />
     case '/settings':

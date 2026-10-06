@@ -55,7 +55,15 @@ export function PortfolioPage() {
   return <PortfolioEditor personnelId={personnelId} organizationId={organizationId} />
 }
 
-function PortfolioEditor({ personnelId, organizationId }: { personnelId: string; organizationId: string }) {
+export function PortfolioEditor({
+  personnelId,
+  organizationId,
+  headingLevel = 1,
+}: {
+  personnelId: string
+  organizationId: string
+  headingLevel?: 1 | 2
+}) {
   const queryClient = useQueryClient()
   const portfolio = useQuery({
     queryKey: ['portfolio', personnelId],
@@ -99,9 +107,11 @@ function PortfolioEditor({ personnelId, organizationId }: { personnelId: string;
 
   const items = portfolio.isSuccess && Array.isArray(portfolio.data) ? ordered(portfolio.data) : null
 
+  const Title = headingLevel === 1 ? 'h1' : 'h2'
+
   return (
     <div className="portfolio-page">
-      <h1>Портфолио</h1>
+      <Title>Портфолио</Title>
       <p className="portfolio-page__note">На витрине работы идут в том же порядке.</p>
       {organizationId ? (
         <Link className="text-link" to={`/b/${organizationId}/masters/${personnelId}`}>
