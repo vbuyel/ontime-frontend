@@ -122,7 +122,14 @@ function BookingList({ query, noSalonYet }: { query: BookingPages; noSalonYet: b
     return (
       <EmptyState
         title="Пока нет визитов"
-        text={noSalonYet ? 'Запись открывается по ссылке организации' : undefined}
+        text={noSalonYet ? 'Выберите услугу в каталоге и запишитесь.' : undefined}
+        action={
+          noSalonYet ? (
+            <Link className="button button--primary" to="/catalog">
+              Открыть каталог
+            </Link>
+          ) : undefined
+        }
       />
     )
   }

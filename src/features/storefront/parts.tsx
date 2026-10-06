@@ -102,11 +102,14 @@ export function CursorList<T extends { id: string }>({
   emptyTitle,
   emptyText,
   renderItem,
+  transform,
 }: {
   query: CursorQuery<T>
   emptyTitle: string
   emptyText?: string
   renderItem: (item: T) => ReactNode
+  /** Optional filter/sort on pages already loaded from the API. */
+  transform?: (items: T[]) => T[]
 }) {
   if (query.isLoading) {
     return (
@@ -121,7 +124,8 @@ export function CursorList<T extends { id: string }>({
     return <QueryAlert error={query.error} onRetry={() => void query.refetch()} />
   }
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  const loaded = query.data?.pages.flatMap((page) => page.items) ?? []
+  const items = transform ? transform(loaded) : loaded
   if (items.length === 0) {
     return <EmptyState title={emptyTitle} text={emptyText} />
   }

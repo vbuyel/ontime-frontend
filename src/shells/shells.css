@@ -150,6 +150,11 @@
   padding: var(--space-6) var(--space-4) calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom));
 }
 
+/* AI marketing surface: drop the narrow client column without affecting other pages. */
+.client-main:has(.ai) {
+  width: 100%;
+}
+
 .client-nav--bar {
   display: none;
 }

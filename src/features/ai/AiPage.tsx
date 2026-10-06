@@ -31,10 +31,16 @@ type QuotaHold = {
   until: number | null
 }
 
+function wantsOpenStudio(params: URLSearchParams): boolean {
+  return params.get('open') === '1' || params.get('try') === '1'
+}
+
 export function AiPage() {
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const [awaitingPayment] = useState(() => params.get('subscribed') === '1')
+  const [studioOpen, setStudioOpen] = useState(() => wantsOpenStudio(params))
+  const studioRef = useRef<HTMLElement | null>(null)
   const subscription = useQuery({
     queryKey: ['ai', 'subscription'],
     retry: false,
@@ -49,37 +55,151 @@ export function AiPage() {
     setParams(next, { replace: true })
   }, [params, queryClient, setParams])
 
+  useEffect(() => {
+    if (!wantsOpenStudio(params)) return
+    setStudioOpen(true)
+    const next = new URLSearchParams(params)
+    next.delete('open')
+    next.delete('try')
+    setParams(next, { replace: true })
+  }, [params, setParams])
+
+  useEffect(() => {
+    if (!studioOpen || !studioRef.current) return
+    studioRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [studioOpen])
+
+  function openStudio() {
+    setStudioOpen(true)
+  }
+
+  const active = subscription.data?.active === true
+  const price = subscription.data ? moneyText(subscription.data.price_amount) : null
+
   return (
     <div className="ai">
-      <h1>Примерка</h1>
-      <p className="ai__note">Подписка на примерку не привязана к организации.</p>
-      {subscription.isPending ? (
-        <div className="ai__panel" aria-busy="true">
-          <Skeleton height={20} />
-          <Skeleton height={20} width="70%" />
-          <Skeleton height={44} width={220} />
+      <section className="ai__hero" aria-labelledby="ai-brand">
+        <div className="ai__hero-plane" aria-hidden="true">
+          <span className="ai__orb ai__orb--a" />
+          <span className="ai__orb ai__orb--b" />
+          <span className="ai__orb ai__orb--c" />
+          <span className="ai__grid" />
         </div>
-      ) : subscription.isError || !subscription.data ? (
-        <div className="ai__panel">
-          <ErrorMessage>{errorText(subscription.error)}</ErrorMessage>
-          <Button variant="normal" onClick={() => void subscription.refetch()}>
-            Повторить
-          </Button>
+        <div className="ai__hero-body">
+          <p className="ai__product">OnTime</p>
+          <h1 id="ai-brand" className="ai__brand">
+            AI Камера
+          </h1>
+          <p className="ai__headline">Увидьте образ до визита</p>
+          <p className="ai__support">
+            Загрузите фото и получите виртуальную примерку — подписка не привязана к организации.
+          </p>
+          <div className="ai__cta">
+            <Button
+              variant="primary"
+              className="ai__cta-primary"
+              onClick={openStudio}
+              disabled={subscription.isPending && !studioOpen}
+            >
+              {active ? 'Открыть AI Камеру' : 'Попробовать без подписки'}
+            </Button>
+            {!active && !subscription.isPending && subscription.data ? (
+              <CheckoutButton returnedFromCheckout={awaitingPayment} />
+            ) : null}
+          </div>
+          {!active && !subscription.isPending ? (
+            <p className="ai__fineprint">Можно открыть камеру сразу — оплата не нужна для этой сессии.</p>
+          ) : null}
         </div>
-      ) : (
-        <Fitting
-          subscription={subscription.data}
-          returnedFromCheckout={awaitingPayment}
-          onInactive={() => {
-            queryClient.setQueryData<AiSubscription>(['ai', 'subscription'], (current) =>
-              current ? { ...current, active: false } : current,
-            )
-            void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })
-          }}
-          onSpent={() => void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })}
-        />
-      )}
-      <SessionResults />
+      </section>
+
+      {!studioOpen ? (
+        <section className="ai__discover" aria-labelledby="ai-discover-title">
+          <h2 id="ai-discover-title" className="ai__discover-title">
+            Возможности <em>AI Камеры</em>
+          </h2>
+          <ul className="ai__beats">
+            <li>
+              <h3>Примерка по фото</h3>
+              <p>Опишите пожелание или выберите услугу из записей — модель подготовит изображение.</p>
+            </li>
+            <li>
+              <h3>Без привязки к салону</h3>
+              <p>Подписка на примерку личная: пользуйтесь ею в любом контексте OnTime.</p>
+            </li>
+            <li>
+              <h3>Результат в пару минут</h3>
+              <p>Запрос уходит в очередь, статус обновляется на экране, прошлый результат сохраняется в сессии.</p>
+            </li>
+          </ul>
+          {subscription.data && !active && price ? (
+            <div className="ai__plan">
+              <p className="ai__plan-label">Подписка</p>
+              <p className="ai__plan-price">
+                {formatMoney(price, subscription.data.currency || null)}
+                <span> / месяц</span>
+              </p>
+              <p className="ai__plan-quota">До {subscription.data.monthly_quota} примерок в месяц</p>
+              <CheckoutButton returnedFromCheckout={awaitingPayment} />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {studioOpen ? (
+        <section className="ai__studio" ref={studioRef} aria-labelledby="ai-studio-title">
+          <div className="ai__studio-head">
+            <h2 id="ai-studio-title">Студия примерки</h2>
+            <p className="ai__note">
+              {active
+                ? 'Подписка активна. Загрузите фото или опишите образ.'
+                : 'Режим без подписки. Если сервер ограничит доступ, оформите подписку ниже.'}
+            </p>
+          </div>
+          {subscription.isPending ? (
+            <div className="ai__panel" aria-busy="true">
+              <Skeleton height={20} />
+              <Skeleton height={20} width="70%" />
+              <Skeleton height={44} width={220} />
+            </div>
+          ) : subscription.isError || !subscription.data ? (
+            <>
+              <div className="ai__panel">
+                <ErrorMessage>{errorText(subscription.error)}</ErrorMessage>
+                <Button variant="normal" onClick={() => void subscription.refetch()}>
+                  Повторить
+                </Button>
+              </div>
+              <Generator
+                hideGenerate={false}
+                onInactive={() => {
+                  queryClient.setQueryData<AiSubscription>(['ai', 'subscription'], (current) =>
+                    current ? { ...current, active: false } : current,
+                  )
+                  void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })
+                }}
+                onQuota={() => {
+                  void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })
+                }}
+              />
+            </>
+          ) : (
+            <Fitting
+              subscription={subscription.data}
+              returnedFromCheckout={awaitingPayment}
+              freeEntry={!subscription.data.active}
+              onInactive={() => {
+                queryClient.setQueryData<AiSubscription>(['ai', 'subscription'], (current) =>
+                  current ? { ...current, active: false } : current,
+                )
+                void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })
+              }}
+              onSpent={() => void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })}
+            />
+          )}
+          <SessionResults />
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -87,17 +207,19 @@ export function AiPage() {
 function Fitting({
   subscription,
   returnedFromCheckout,
+  freeEntry,
   onInactive,
   onSpent,
 }: {
   subscription: AiSubscription
   returnedFromCheckout: boolean
+  freeEntry: boolean
   onInactive: () => void
   onSpent: () => void
 }) {
   const price = moneyText(subscription.price_amount)
   const left = quotaLeft(subscription.used_this_month, subscription.monthly_quota)
-  const monthlySpent = left <= 0
+  const monthlySpent = subscription.active && left <= 0
   const [hold, setHold] = useState<QuotaHold | null>(null)
   const wait = useCountdown(hold?.until ?? null)
   const expired = hold?.until != null && wait === 0
@@ -120,45 +242,50 @@ function Fitting({
 
   return (
     <>
-      <dl className="ai__facts">
-        <dt>Доступ</dt>
-        <dd>{subscription.active ? 'Есть' : 'Нет'}</dd>
-        {price ? (
-          <>
-            <dt>Цена</dt>
-            <dd>{formatMoney(price, subscription.currency || null)}</dd>
-          </>
-        ) : null}
-        <dt>Осталось в этом месяце</dt>
-        <dd>
-          {left} из {subscription.monthly_quota}
-        </dd>
-      </dl>
       {subscription.active ? (
-        <>
-          {quotaText ? (
-            <p className="ai__note" role="status">
-              {quotaText}
-              {untilText}
-            </p>
+        <dl className="ai__facts">
+          <dt>Доступ</dt>
+          <dd>Есть</dd>
+          {price ? (
+            <>
+              <dt>Цена</dt>
+              <dd>{formatMoney(price, subscription.currency || null)}</dd>
+            </>
           ) : null}
-          <Generator
-            hideGenerate={hideGenerate}
-            onInactive={onInactive}
-            onQuota={(next) => {
-              setHold(next)
-              onSpent()
-            }}
-          />
-        </>
+          <dt>Осталось в этом месяце</dt>
+          <dd>
+            {left} из {subscription.monthly_quota}
+          </dd>
+        </dl>
       ) : (
-        <Checkout returnedFromCheckout={returnedFromCheckout} />
+        <p className="ai__badge" role="status">
+          Без подписки
+        </p>
       )}
+      {quotaText ? (
+        <p className="ai__note" role="status">
+          {quotaText}
+          {untilText}
+        </p>
+      ) : null}
+      <Generator
+        hideGenerate={hideGenerate}
+        onInactive={onInactive}
+        onQuota={(next) => {
+          setHold(next)
+          onSpent()
+        }}
+      />
+      {freeEntry || !subscription.active ? (
+        <div className="ai__subscribe-row">
+          <CheckoutButton returnedFromCheckout={returnedFromCheckout} />
+        </div>
+      ) : null}
     </>
   )
 }
 
-function Checkout({ returnedFromCheckout }: { returnedFromCheckout: boolean }) {
+function CheckoutButton({ returnedFromCheckout }: { returnedFromCheckout: boolean }) {
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -181,14 +308,14 @@ function Checkout({ returnedFromCheckout }: { returnedFromCheckout: boolean }) {
   }
 
   return (
-    <div className="ai__panel">
+    <div className="ai__checkout">
       {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
       {returnedFromCheckout && !failure ? (
         <p className="ai__note" role="status">
           Оплата ещё не подтверждена. Доступ появится, когда она пройдёт.
         </p>
       ) : null}
-      <Button variant="primary" disabled={pending} aria-busy={pending || undefined} onClick={() => void openCheckout()}>
+      <Button variant="normal" disabled={pending} aria-busy={pending || undefined} onClick={() => void openCheckout()}>
         {pending ? 'Открываем оплату…' : 'Оформить подписку'}
       </Button>
     </div>
@@ -414,7 +541,7 @@ function ServiceOptions({ disabled, ...selectProps }: { disabled: boolean } & Co
 
   const options = services.data ?? []
   if (options.length === 0 && !bookings.hasNextPage) {
-    return <EmptyState title="Нет услуг из записей" text="Примерку можно сделать без услуги." />
+    return <EmptyState title="Нет услуг из записей" text="AI Камеру можно сделать без услуги." />
   }
 
   return (
@@ -429,7 +556,7 @@ function ServiceOptions({ disabled, ...selectProps }: { disabled: boolean } & Co
           {...selectProps}
         />
       ) : (
-        <EmptyState title="Нет услуг из записей" text="Примерку можно сделать без услуги." />
+        <EmptyState title="Нет услуг из записей" text="AI Камеру можно сделать без услуги." />
       )}
       {bookings.isFetchNextPageError ? <ErrorMessage>{errorText(bookings.error)}</ErrorMessage> : null}
       {bookings.hasNextPage ? (
@@ -526,7 +653,7 @@ function GenerationView({
 
   return (
     <p className="ai__wait" role="status" aria-live="polite" aria-busy="true">
-      {generation.status === 'running' ? 'Готовим изображение' : 'Примерка в очереди'}
+      {generation.status === 'running' ? 'Готовим изображение' : 'AI Камера в очереди'}
     </p>
   )
 }

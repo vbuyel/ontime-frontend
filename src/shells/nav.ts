@@ -9,8 +9,8 @@ export type NavItem = {
 
 export const clientNav = [
   { to: '/visits', label: 'Визиты', shell: 'client' },
-  { to: '/book', label: 'Запись', end: true, shell: 'client' },
-  { to: '/ai', label: 'Примерка', end: true, shell: 'client' },
+  { to: '/catalog', label: 'Каталог', end: true, shell: 'client' },
+  { to: '/ai', label: 'AI Камера', end: true, shell: 'client' },
   { to: '/settings', label: 'Настройки', shell: 'client' },
 ] as const satisfies readonly NavItem[]
 

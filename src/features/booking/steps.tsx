@@ -11,6 +11,8 @@ import { addDays, formatClock, formatDayLabel, mondayOf } from '@/features/booki
 import { ClientDialog } from '@/features/clients/ClientDialog.tsx'
 import { customerName } from '@/features/visits/format.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
+import { ServiceFindBar } from '@/features/storefront/ServiceFindBar.tsx'
+import { findServices, type ServiceSort } from '@/features/storefront/serviceFind.ts'
 import { Button } from '@/ui/Button.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
@@ -104,34 +106,93 @@ export function ServiceStep({
   onlyIds: string[] | null
   onPick: (service: Service) => void
 }) {
+  const [draft, setDraft] = useState('')
+  const [durationMax, setDurationMax] = useState<number | null>(null)
+  const [priceMax, setPriceMax] = useState<number | null>(null)
+  const [sort, setSort] = useState<ServiceSort>('price')
+  const debounced = useDebounced(draft)
+  const q = debounced.trim()
+  const waiting = draft.trim() !== q
+
   const services = useInfiniteQuery({
-    queryKey: ['booking', 'services', orgId],
+    queryKey: ['booking', 'services', orgId, q],
     enabled: orgId !== '',
     initialPageParam: null as string | null,
     retry: false,
     queryFn: ({ pageParam, signal }) =>
       listServices(
-        { organization_id: orgId, active: true, cursor: pageParam, limit: 50 },
+        { organization_id: orgId, active: true, q: q || undefined, cursor: pageParam, limit: 50 },
         { auth: true, signal },
       ),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
 
+  const loaded = services.data?.pages.flatMap((page) => page.items) ?? []
+  const items = findServices(loaded, {
+    durationMax,
+    priceMax,
+    sort,
+    accept: onlyIds ? (service) => onlyIds.includes(service.id) : undefined,
+  })
+  const filtered = Boolean(q) || durationMax != null || priceMax != null || Boolean(onlyIds)
+
   return (
-    <PageBody
-      query={services}
-      emptyTitle="Пока нет услуг"
-      emptyText={onlyIds ? 'У вас пока нет своих услуг.' : 'Организация ещё не добавила услуги.'}
-      accept={onlyIds ? (service) => onlyIds.includes(service.id) : undefined}
-      renderItem={(service) => (
-        <button key={service.id} type="button" className="pick" onClick={() => onPick(service)}>
-          <span className="pick__title">{service.name}</span>
-          <span className="pick__meta">
-            {formatDuration(service.duration_minutes)} · {formatPrice(service.cost, service.currency)}
-          </span>
-        </button>
+    <div className="book__stack">
+      <ServiceFindBar
+        className="book__find"
+        query={draft}
+        onQuery={setDraft}
+        durationMax={durationMax}
+        priceMax={priceMax}
+        sort={sort}
+        onApply={({ durationMax: nextDuration, priceMax: nextPrice, sort: nextSort }) => {
+          setDurationMax(nextDuration)
+          setPriceMax(nextPrice)
+          setSort(nextSort)
+        }}
+      />
+      {waiting || services.isLoading ? (
+        <div className="book__list" aria-busy="true" aria-label="Загружаем">
+          <Skeleton height={72} />
+          <Skeleton height={72} />
+        </div>
+      ) : services.isError && !services.data ? (
+        <div className="book__list">
+          <ErrorMessage>{errorText(services.error)}</ErrorMessage>
+          <Button variant="normal" onClick={() => void services.refetch()}>
+            Повторить
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState
+          title={filtered ? 'Ничего не найдено' : 'Пока нет услуг'}
+          text={
+            filtered
+              ? onlyIds && !q && durationMax == null && priceMax == null
+                ? 'У вас пока нет своих услуг.'
+                : 'Нет услуг с таким названием, длительностью или ценой. Смените поиск или фильтр.'
+              : 'Организация ещё не добавила услуги.'
+          }
+        />
+      ) : (
+        <div className="book__list">
+          {items.map((service) => (
+            <button key={service.id} type="button" className="pick" onClick={() => onPick(service)}>
+              <span className="pick__title">{service.name}</span>
+              <span className="pick__meta">
+                {formatDuration(service.duration_minutes)} · {formatPrice(service.cost, service.currency)}
+              </span>
+            </button>
+          ))}
+          {services.isFetchNextPageError ? <ErrorMessage>{errorText(services.error)}</ErrorMessage> : null}
+          {services.hasNextPage ? (
+            <Button variant="normal" disabled={services.isFetchingNextPage} onClick={() => void services.fetchNextPage()}>
+              {services.isFetchingNextPage ? 'Загружаем…' : 'Показать ещё'}
+            </Button>
+          ) : null}
+        </div>
       )}
-    />
+    </div>
   )
 }
 

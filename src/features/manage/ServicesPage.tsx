@@ -11,6 +11,8 @@ import {
   serviceListError,
 } from '@/features/manage/serviceForm.ts'
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
+import { ServiceFindBar } from '@/features/storefront/ServiceFindBar.tsx'
+import { findServices, type ServiceSort } from '@/features/storefront/serviceFind.ts'
 import { Button } from '@/ui/Button.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
@@ -18,7 +20,6 @@ import { ListCard } from '@/ui/ListCard.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 import { Status } from '@/ui/Status.tsx'
 import { Switch } from '@/ui/Switch.tsx'
-import { TextField } from '@/ui/TextField.tsx'
 import './manage.css'
 
 const pageLimit = 50
@@ -51,6 +52,9 @@ export function ServicesPage() {
   const organizationId = auth.user?.organization_id ?? ''
   const [draft, setDraft] = useState('')
   const [onlyActive, setOnlyActive] = useState(true)
+  const [durationMax, setDurationMax] = useState<number | null>(null)
+  const [priceMax, setPriceMax] = useState<number | null>(null)
+  const [sort, setSort] = useState<ServiceSort>('price')
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Service | null>(null)
   const [removing, setRemoving] = useState<Service | null>(null)
@@ -82,9 +86,11 @@ export function ServicesPage() {
     queryFn: ({ signal }) => loadOrganizationPersonnel(signal),
   })
 
-  const items = pageItems(services)
-  const broken = items === null
-  const loadedEmpty = !waiting && services.isSuccess && !broken && items.length === 0
+  const rawItems = pageItems(services)
+  const broken = rawItems === null
+  const items = broken ? null : findServices(rawItems, { durationMax, priceMax, sort })
+  const filtered = Boolean(q) || durationMax != null || priceMax != null
+  const loadedEmpty = !waiting && services.isSuccess && !broken && items !== null && items.length === 0
   const people = personnel.data ?? []
   const peopleError = personnel.isError
     ? serviceListError(personnel.error, 'Не удалось загрузить мастеров')
@@ -95,13 +101,18 @@ export function ServicesPage() {
       <h1>Услуги</h1>
       {organizationId ? null : <ErrorMessage>Организация не найдена</ErrorMessage>}
       <div className="manage__toolbar">
-        <TextField
-          label="Название"
-          type="search"
-          value={draft}
-          maxLength={100}
-          autoComplete="off"
-          onChange={(event) => setDraft(event.target.value)}
+        <ServiceFindBar
+          className="manage__find"
+          query={draft}
+          onQuery={setDraft}
+          durationMax={durationMax}
+          priceMax={priceMax}
+          sort={sort}
+          onApply={({ durationMax: nextDuration, priceMax: nextPrice, sort: nextSort }) => {
+            setDurationMax(nextDuration)
+            setPriceMax(nextPrice)
+            setSort(nextSort)
+          }}
         />
         <Switch label="Только активные" checked={onlyActive} onCheckedChange={setOnlyActive} />
         {loadedEmpty ? null : (
@@ -130,7 +141,7 @@ export function ServicesPage() {
             Повторить
           </Button>
         </div>
-      ) : broken ? (
+      ) : broken || items === null ? (
         <div className="manage__list">
           <ErrorMessage>Сервер вернул непонятный ответ</ErrorMessage>
           <Button variant="normal" onClick={() => void services.refetch()}>
@@ -139,10 +150,10 @@ export function ServicesPage() {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          title={q ? 'Ничего не найдено' : onlyActive ? 'Нет активных услуг' : 'Пока нет услуг'}
+          title={filtered ? 'Ничего не найдено' : onlyActive ? 'Нет активных услуг' : 'Пока нет услуг'}
           text={
-            q
-              ? 'Нет услуг с таким названием.'
+            filtered
+              ? 'Нет услуг с таким названием, длительностью или ценой. Смените поиск или фильтр.'
               : onlyActive
                 ? 'Снимите «Только активные», чтобы увидеть выключенные.'
                 : 'Добавьте услугу в прайс.'
@@ -204,6 +215,7 @@ export function ServicesPage() {
     </div>
   )
 }
+
 
 function ServiceRow({
   service,

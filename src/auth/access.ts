@@ -22,7 +22,9 @@ function normalize(pathname: string): string {
 export function accessForPath(pathname: string): RouteAccess {
   const path = normalize(pathname)
 
-  if (path === '/' || path === '/confirm-email' || path.startsWith('/b/')) return { kind: 'public' }
+  if (path === '/' || path === '/catalog' || path === '/confirm-email' || path.startsWith('/b/')) {
+    return { kind: 'public' }
+  }
   if (GUEST_PATHS.has(path)) return { kind: 'guest' }
 
   if (path === '/settings/integrations' || path.startsWith('/settings/integrations/')) {
@@ -83,7 +85,7 @@ export function destinationAfterLogin(role: Role, from: string | null): string {
     if (safe) {
       const path = pathnameOf(safe)
       const access = accessForPath(path)
-      if (access.kind === 'public' && path.startsWith('/b/')) return safe
+      if (access.kind === 'public' && (path.startsWith('/b/') || path === '/catalog')) return safe
       if (access.kind === 'private' && access.roles.includes(role)) return safe
     }
   }

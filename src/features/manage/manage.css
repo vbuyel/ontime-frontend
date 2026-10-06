@@ -94,6 +94,16 @@
   max-width: none;
 }
 
+.manage__find {
+  width: 100%;
+  min-width: 0;
+}
+
+.manage__find .field {
+  width: 100%;
+  max-width: none;
+}
+
 .manage__filters {
   align-items: flex-end;
   gap: var(--space-3);

@@ -28,6 +28,16 @@
   min-width: 0;
 }
 
+.book__find {
+  width: 100%;
+  min-width: 0;
+}
+
+.book__find .field {
+  width: 100%;
+  max-width: none;
+}
+
 .book__week {
   flex-direction: row;
   flex-wrap: wrap;

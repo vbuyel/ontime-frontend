@@ -1,8 +1,10 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
+import { Screen } from '@/app/Screen.tsx'
 import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
+import { CatalogPage } from '@/features/catalog/CatalogPage.tsx'
 import { ClientPage } from '@/features/clients/ClientPage.tsx'
 import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
 import { AnalyticsPage } from '@/features/manage/AnalyticsPage.tsx'
@@ -12,7 +14,6 @@ import { SchedulePage } from '@/features/manage/SchedulePage.tsx'
 import { ServicesPage } from '@/features/manage/ServicesPage.tsx'
 import { TeamMemberPage } from '@/features/manage/TeamMemberPage.tsx'
 import { TeamPage } from '@/features/manage/TeamPage.tsx'
-import { Screen } from '@/app/Screen.tsx'
 import { AcceptInvitationPage } from '@/features/entry/AcceptInvitationPage.tsx'
 import { BusinessRegisterPage } from '@/features/entry/BusinessRegisterPage.tsx'
 import { ConfirmEmailPage } from '@/features/entry/ConfirmEmailPage.tsx'
@@ -32,6 +33,7 @@ import { Shell } from '@/shells/Shell.tsx'
 
 const screens = [
   { path: '/', title: 'Главная' },
+  { path: '/catalog', title: 'Каталог услуг' },
   { path: '/login', title: 'Вход' },
   { path: '/register', title: 'Регистрация клиента' },
   { path: '/register/business', title: 'Регистрация организации' },
@@ -45,7 +47,7 @@ const screens = [
   { path: '/visits/:id', title: 'Визит' },
   { path: '/visits', title: 'Мои визиты' },
   { path: '/book', title: 'Запись' },
-  { path: '/ai', title: 'Примерка' },
+  { path: '/ai', title: 'AI Камера' },
   { path: '/work/portfolio', title: 'Портфолио' },
   { path: '/work', title: 'Сегодня' },
   { path: '/clients/:id', title: 'Карточка клиента' },
@@ -65,6 +67,10 @@ const screens = [
 
 function elementFor(path: (typeof screens)[number]['path'], title: string) {
   switch (path) {
+    case '/':
+      return <Navigate to="/catalog" replace />
+    case '/catalog':
+      return <CatalogPage />
     case '/login':
       return <LoginPage />
     case '/register':

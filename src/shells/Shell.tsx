@@ -46,6 +46,18 @@ export function Shell() {
     if (!auth.user && loginRedirectPending() && location.pathname !== '/login') {
       return <LoginRedirect location={location} />
     }
+    if (auth.user?.role === 'customer' && isClientPublicPath(location.pathname)) {
+      return (
+        <RoleShell
+          role={auth.user.role}
+          email={auth.user.email}
+          logoutPending={auth.logoutPending}
+          onLogout={() => void auth.logout()}
+        >
+          <Outlet />
+        </RoleShell>
+      )
+    }
     return (
       <GuestShell>
         <Outlet />
@@ -69,6 +81,11 @@ export function Shell() {
       <Outlet />
     </RoleShell>
   )
+}
+
+function isClientPublicPath(pathname: string): boolean {
+  const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return path === '/catalog'
 }
 
 function LoginRedirect({ location }: { location: { pathname: string; search: string; hash: string } }) {

@@ -1,7 +1,7 @@
 import { Elements } from '@stripe/react-stripe-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { listSlots } from '@/api/availability.ts'
 import { createBooking, getBooking } from '@/api/bookings.ts'
 import { getCustomer } from '@/api/customers.ts'
@@ -46,7 +46,6 @@ import { formatClock, formatDayLabel, salonDay } from '@/features/booking/time.t
 import { formatDuration, formatPrice } from '@/features/storefront/format.ts'
 import { formatVisitMoment, isBookingStatus, moscowTimeZone, visitCurrency } from '@/features/visits/format.ts'
 import { Button } from '@/ui/Button.tsx'
-import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 import { BookingStatus, Status } from '@/ui/Status.tsx'
@@ -480,11 +479,7 @@ export function BookPage() {
   if (!user || !role) return null
 
   if (role === 'customer' && query.org === '') {
-    return (
-      <BookFrame>
-        <EmptyState title="Запись открывается по ссылке организации" text="Общего каталога организаций нет." />
-      </BookFrame>
-    )
+    return <Navigate to="/catalog" replace />
   }
 
   if (orgMismatch || orgId === '') {

@@ -5,15 +5,44 @@ import { getOrganization } from '@/api/organizations.ts'
 import { listPersonnel } from '@/api/personnel.ts'
 import { listServices } from '@/api/services.ts'
 import type { Personnel, Service } from '@/api/types.ts'
-import { formatDuration, formatPrice, formatRating, serviceBookingPath } from '@/features/storefront/format.ts'
+import { formatRating, serviceBookingPath } from '@/features/storefront/format.ts'
 import { CursorList, QueryAlert, SalonMissing, StorefrontFrame, isMissing, useCursorQuery } from '@/features/storefront/parts.tsx'
+import { ServiceCard, ServiceCardLink } from '@/features/storefront/ServiceCard.tsx'
+import { ServiceFindBar } from '@/features/storefront/ServiceFindBar.tsx'
+import {
+  DURATION_SLIDER_MAX,
+  DURATION_SLIDER_MIN,
+  DURATION_SLIDER_STEP,
+  PRICE_SLIDER_MAX,
+  PRICE_SLIDER_MIN,
+  PRICE_SLIDER_STEP,
+  findServices,
+  isServiceSort,
+  parseMaxParam,
+  type ServiceSort,
+} from '@/features/storefront/serviceFind.ts'
 import { ListCard } from '@/ui/ListCard.tsx'
-import { TextField } from '@/ui/TextField.tsx'
+
+function readDurationMax(params: URLSearchParams): number | null {
+  return parseMaxParam(params.get('duration'), DURATION_SLIDER_MIN, DURATION_SLIDER_MAX, DURATION_SLIDER_STEP)
+}
+
+function readPriceMax(params: URLSearchParams): number | null {
+  return parseMaxParam(params.get('price'), PRICE_SLIDER_MIN, PRICE_SLIDER_MAX, PRICE_SLIDER_STEP)
+}
+
+function readSort(params: URLSearchParams): ServiceSort {
+  const value = params.get('sort') ?? ''
+  return isServiceSort(value) ? value : 'price'
+}
 
 export function StorefrontPage() {
   const { orgId = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const q = params.get('q')?.trim() ?? ''
+  const durationMax = readDurationMax(params)
+  const priceMax = readPriceMax(params)
+  const sort = readSort(params)
   const [draft, setDraft] = useState(q)
 
   useEffect(() => {
@@ -36,6 +65,26 @@ export function StorefrontPage() {
     }, 300)
     return () => window.clearTimeout(timer)
   }, [draft, q, setParams])
+
+  function patchParams(patch: {
+    durationMax: number | null
+    priceMax: number | null
+    sort: ServiceSort
+  }) {
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current)
+        if (patch.durationMax == null) updated.delete('duration')
+        else updated.set('duration', String(patch.durationMax))
+        if (patch.priceMax == null) updated.delete('price')
+        else updated.set('price', String(patch.priceMax))
+        if (patch.sort === 'price') updated.delete('sort')
+        else updated.set('sort', patch.sort)
+        return updated
+      },
+      { replace: true },
+    )
+  }
 
   const organization = useQuery({
     queryKey: ['storefront', 'organization', orgId],
@@ -73,36 +122,41 @@ export function StorefrontPage() {
   }
 
   const salon = organization.data
+  const filtered = Boolean(q) || durationMax != null || priceMax != null
+  const emptyTitle = filtered ? 'Ничего не найдено' : 'Пока нет услуг'
+  const emptyText = filtered
+    ? 'Нет услуг с таким названием, длительностью или ценой. Смените поиск или фильтр.'
+    : 'Организация ещё не добавила услуги.'
 
   return (
     <StorefrontFrame title={salon.name}>
-      <form className="storefront__section" role="search" onSubmit={(event) => event.preventDefault()}>
-        <TextField
-          label="Поиск услуги"
-          type="search"
-          value={draft}
-          autoComplete="off"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-      </form>
+      <ServiceFindBar
+        className="storefront__find"
+        query={draft}
+        onQuery={setDraft}
+        durationMax={durationMax}
+        priceMax={priceMax}
+        sort={sort}
+        onApply={patchParams}
+      />
       <section className="storefront__section" aria-label="Услуги">
         <h2>Услуги</h2>
         <CursorList
           query={services}
-          emptyTitle={q ? 'Ничего не найдено' : 'Пока нет услуг'}
-          emptyText={q ? 'Нет услуг с таким названием.' : 'Организация ещё не добавила услуги.'}
+          emptyTitle={emptyTitle}
+          emptyText={emptyText}
+          transform={(items) => findServices(items, { durationMax, priceMax, sort })}
           renderItem={(service) => (
-            <ListCard
+            <ServiceCard
               key={service.id}
-              title={service.name}
-              meta={`${formatDuration(service.duration_minutes)} · ${formatPrice(service.cost, service.currency)}`}
-            >
-              <div className="storefront-card__action">
-                <Link className="button button--primary" to={serviceBookingPath(orgId, service.id)}>
-                  Записаться
-                </Link>
-              </div>
-            </ListCard>
+              name={service.name}
+              durationMinutes={service.duration_minutes}
+              cost={service.cost}
+              currency={service.currency}
+              action={
+                <ServiceCardLink to={serviceBookingPath(orgId, service.id)}>Записаться</ServiceCardLink>
+              }
+            />
           )}
         />
       </section>
