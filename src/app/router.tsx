@@ -5,6 +5,8 @@ import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
 import { ClientPage } from '@/features/clients/ClientPage.tsx'
 import { ClientsPage } from '@/features/clients/ClientsPage.tsx'
+import { AnalyticsPage } from '@/features/manage/AnalyticsPage.tsx'
+import { BillingPage } from '@/features/manage/BillingPage.tsx'
 import { OverviewPage } from '@/features/manage/OverviewPage.tsx'
 import { SchedulePage } from '@/features/manage/SchedulePage.tsx'
 import { ServicesPage } from '@/features/manage/ServicesPage.tsx'
@@ -54,6 +56,8 @@ const screens = [
   { path: '/manage/team', title: 'Команда' },
   { path: '/manage/analytics', title: 'Аналитика' },
   { path: '/manage/billing', title: 'Подписка и выплаты' },
+  { path: '/billing/connect', title: 'Подписка и выплаты' },
+  { path: '/billing', title: 'Подписка и выплаты' },
   { path: '/manage', title: 'Обзор' },
   { path: '/settings/integrations', title: 'Настройки, вкладка календаря' },
   { path: '/settings', title: 'Настройки' },
@@ -97,6 +101,12 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <ClientPage />
     case '/clients':
       return <ClientsPage />
+    case '/manage/analytics':
+      return <AnalyticsPage />
+    case '/manage/billing':
+    case '/billing':
+    case '/billing/connect':
+      return <BillingPage />
     case '/manage/schedule':
       return <SchedulePage />
     case '/manage/services':

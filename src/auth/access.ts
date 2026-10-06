@@ -43,6 +43,7 @@ export function accessForPath(pathname: string): RouteAccess {
   if (path === '/work' || path.startsWith('/work/')) return { kind: 'private', roles: ['staff'] }
   if (path === '/clients' || path.startsWith('/clients/')) return { kind: 'private', roles: ['staff', 'admin'] }
   if (path === '/manage' || path.startsWith('/manage/')) return { kind: 'private', roles: ['admin'] }
+  if (path === '/billing' || path === '/billing/connect') return { kind: 'private', roles: ['admin'] }
 
   return { kind: 'public' }
 }

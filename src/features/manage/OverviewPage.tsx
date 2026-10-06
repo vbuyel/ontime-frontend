@@ -158,7 +158,7 @@ function BillingNotices({
       {subscriptionText ? (
         <p className="manage__banner">
           <span>{subscriptionText}</span>
-          <Link className="text-link" to="/manage/billing">
+          <Link className="text-link" to="/manage/billing#subscription">
             Подписка и выплаты
           </Link>
         </p>
@@ -178,7 +178,7 @@ function BillingNotices({
       {chargesOff ? (
         <p className="manage__banner">
           <span>Организация не принимает онлайн-оплату.</span>
-          <Link className="text-link" to="/manage/billing">
+          <Link className="text-link" to="/manage/billing#connect">
             Подписка и выплаты
           </Link>
         </p>

@@ -1,6 +1,6 @@
 import type { Ref } from 'react'
-import { NavLink } from 'react-router'
-import type { NavItem } from '@/shells/nav.ts'
+import { Link, useLocation } from 'react-router'
+import { navItemIsActive, type NavItem } from '@/shells/nav.ts'
 
 type NavListProps = {
   items: readonly NavItem[]
@@ -9,18 +9,20 @@ type NavListProps = {
 }
 
 export function NavList({ items, linkClassName = 'nav-link', firstRef }: NavListProps) {
+  const { pathname } = useLocation()
+
   return (
     <>
       {items.map((item, index) => (
-        <NavLink
+        <Link
           key={item.to}
           to={item.to}
-          end={item.end ?? false}
           className={linkClassName}
+          aria-current={navItemIsActive(pathname, item) ? 'page' : undefined}
           ref={index === 0 ? firstRef : undefined}
         >
           {item.label}
-        </NavLink>
+        </Link>
       ))}
     </>
   )

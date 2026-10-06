@@ -35,7 +35,10 @@ export const adminMoreNav = [
   { to: '/settings', label: 'Настройки', shell: 'admin' },
 ] as const satisfies readonly NavItem[]
 
+const billingAliases = ['/billing', '/billing/connect']
+
 export function navItemIsActive(pathname: string, item: NavItem): boolean {
+  if (item.to === '/manage/billing' && billingAliases.includes(pathname)) return true
   if (item.end) return pathname === item.to
   return pathname === item.to || pathname.startsWith(`${item.to}/`)
 }

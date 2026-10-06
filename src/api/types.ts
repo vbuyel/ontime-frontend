@@ -430,6 +430,18 @@ export type Subscription = {
   penalty_amount: Money
   total_due_amount: Money
   days_until_data_deletion: number | null
+  /**
+   * Monthly quote from `GET /billing/subscription`. Shown only when the response includes them.
+   * The screen does not multiply rates or fill these in.
+   */
+  currency?: string
+  base_amount?: Money
+  personnel_unit_amount?: Money
+  personnel_amount?: Money
+  service_count?: number
+  service_unit_amount?: Money
+  service_amount?: Money
+  monthly_amount?: Money
 }
 
 export type Invoice = {
