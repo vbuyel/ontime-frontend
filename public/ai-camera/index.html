@@ -532,7 +532,9 @@
           } catch {
             /* ignore bad search */
           }
-          return 'ws://localhost:8000/stream'
+          // Same-origin /stream (Vite proxy) so ngrok HTTPS uses wss on this host.
+          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+          return `${protocol}//${window.location.host}/stream`
         }
 
         const WS_URL = resolveWsUrl()

@@ -102,11 +102,18 @@ function applyQuery(url: URL, query: Query | undefined): void {
   }
 }
 
+/** Absolute HTTP(S) base, or a same-origin path like `/api/v1` (Vite proxy / ngrok). */
+function resolveApiUrl(base: string, suffix: string): URL {
+  const joined = `${base}${suffix}`
+  if (/^https?:\/\//i.test(base)) return new URL(joined)
+  return new URL(joined, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+}
+
 function buildUrl(path: string, query: Query | undefined): string {
   const suffix = path.startsWith('/') ? path : `/${path}`
   let url: URL
   try {
-    url = new URL(`${readBaseUrl()}${suffix}`)
+    url = resolveApiUrl(readBaseUrl(), suffix)
   } catch {
     throw new ApiError({
       status: 0,

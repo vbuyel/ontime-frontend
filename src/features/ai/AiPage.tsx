@@ -25,16 +25,24 @@ function resolveAiCameraWsUrl(): string {
 
   const api = import.meta.env.VITE_API_URL
   if (typeof api === 'string' && api.trim()) {
-    try {
-      const url = new URL(api)
-      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-      return `${protocol}//${url.host}/stream`
-    } catch {
-      /* fall through */
+    const trimmed = api.trim()
+    if (/^https?:\/\//i.test(trimmed)) {
+      try {
+        const url = new URL(trimmed)
+        const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+        return `${protocol}//${url.host}/stream`
+      } catch {
+        /* fall through */
+      }
+    } else {
+      // Same-origin path (Vite proxy): use the page host so ngrok HTTPS → wss works.
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      return `${protocol}//${window.location.host}/stream`
     }
   }
 
-  return 'ws://localhost:8000/stream'
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/stream`
 }
 
 export function AiPage() {
