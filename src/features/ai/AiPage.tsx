@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { checkoutAiSubscription, getAiSubscription } from '@/api/ai.ts'
 import { isApiError } from '@/api/http.ts'
@@ -107,18 +107,61 @@ export function AiPage() {
 
   const active = subscription.data?.active === true
   const price = subscription.data ? moneyText(subscription.data.price_amount) : null
+  const heroRef = useRef<HTMLElement>(null)
+  const [orbStyle, setOrbStyle] = useState<CSSProperties>({
+    '--orb-x': '0px',
+    '--orb-y': '0px',
+    '--orb-rx': '-15deg',
+    '--orb-ry': '0deg',
+    '--orb-scale': '1',
+  } as CSSProperties)
+  const reduceMotion = useRef(
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion:reduce)').matches,
+  )
+
+  const onHeroPointer = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+    if (reduceMotion.current) return
+    const el = heroRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    setOrbStyle({
+      '--orb-x': `${nx * 36}px`,
+      '--orb-y': `${ny * 28}px`,
+      '--orb-rx': `${-15 + ny * -12}deg`,
+      '--orb-ry': `${nx * 18}deg`,
+      '--orb-scale': `${1 + Math.min(0.08, Math.hypot(nx, ny) * 0.12)}`,
+    } as CSSProperties)
+  }, [])
+
+  const onHeroLeave = useCallback(() => {
+    setOrbStyle({
+      '--orb-x': '0px',
+      '--orb-y': '0px',
+      '--orb-rx': '-15deg',
+      '--orb-ry': '0deg',
+      '--orb-scale': '1',
+    } as CSSProperties)
+  }, [])
 
   return (
     <div className="ai">
-      <section className="ai__hero" aria-labelledby="ai-brand">
-        <div className="ai__hero-plane" aria-hidden="true">
+      <section
+        className="ai__hero"
+        aria-labelledby="ai-brand"
+        ref={heroRef}
+        onPointerMove={onHeroPointer}
+        onPointerLeave={onHeroLeave}
+      >
+        <div className="ai__hero-plane" aria-hidden="true" style={orbStyle}>
           <span className="ai__orb ai__orb--a" />
           <span className="ai__orb ai__orb--b" />
-          <span className="ai__orb ai__orb--c" />
-          <span className="ai__grid" />
         </div>
         <div className="ai__hero-body">
-          <p className="ai__product">OnTime</p>
+          <p className="ai__product">
+            On<b>Time</b>
+          </p>
           <h1 id="ai-brand" className="ai__brand">
             AI Камера
           </h1>
@@ -128,7 +171,7 @@ export function AiPage() {
           </p>
           <div className="ai__cta">
             <Button
-              variant="cta"
+              variant="primary"
               className="ai__cta-primary"
               onClick={openStudio}
               disabled={subscription.isPending && !studioOpen}
@@ -205,24 +248,29 @@ export function AiPage() {
                 </div>
               ) : null}
               {subscription.data?.active ? (
-                <dl className="ai__facts">
-                  <dt>Доступ</dt>
-                  <dd>Есть</dd>
-                  {price ? (
-                    <>
-                      <dt>Цена</dt>
-                      <dd>{formatMoney(price, subscription.data.currency || null)}</dd>
-                    </>
-                  ) : null}
-                  <dt>Осталось в этом месяце</dt>
-                  <dd>
-                    {quotaLeft(subscription.data.used_this_month, subscription.data.monthly_quota)} из{' '}
-                    {subscription.data.monthly_quota}
-                  </dd>
-                </dl>
+                <>
+                  <p className="ai__badge ai__badge--ok" role="status">
+                    ● Подписка активна
+                  </p>
+                  <dl className="ai__facts">
+                    <dt>Доступ</dt>
+                    <dd>Есть</dd>
+                    {price ? (
+                      <>
+                        <dt>Цена</dt>
+                        <dd>{formatMoney(price, subscription.data.currency || null)}</dd>
+                      </>
+                    ) : null}
+                    <dt>Осталось в этом месяце</dt>
+                    <dd>
+                      {quotaLeft(subscription.data.used_this_month, subscription.data.monthly_quota)} из{' '}
+                      {subscription.data.monthly_quota}
+                    </dd>
+                  </dl>
+                </>
               ) : subscription.data ? (
                 <p className="ai__badge" role="status">
-                  Без подписки
+                  ● Без подписки
                 </p>
               ) : null}
               <div className="ai__camera-panel">
@@ -231,7 +279,7 @@ export function AiPage() {
                   превью и доступа к камере.
                 </p>
                 <Button
-                  variant="cta"
+                  variant="primary"
                   className="ai__cta-primary"
                   onClick={openAiCameraWindow}
                 >
