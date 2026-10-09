@@ -327,7 +327,7 @@ export function LandingPage() {
           </div>
           <div className="landing-tm">
             <div>
-              <div className="ph">{copy.ph3}</div>
+              <img className="ph" src="/team/vladislav.jpg" alt={copy.t1} width={300} height={300} />
               <h3>{copy.t1}</h3>
               <p>{copy.tr}</p>
             </div>
