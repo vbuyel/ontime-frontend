@@ -121,16 +121,16 @@ export function LandingPage() {
       {!introGone ? (
         <div className={`landing-intro${introGo ? ' go' : ''}`} aria-hidden="true">
           <div className="p" style={{ '--i': 0 } as CSSProperties}>
-            <span>Фото 1</span>
+            <span />
           </div>
           <div className="p" style={{ '--i': 1 } as CSSProperties}>
-            <span>Фото 2</span>
+            <span />
           </div>
           <div className="p" style={{ '--i': 2 } as CSSProperties}>
-            <span>Фото 3</span>
+            <span />
           </div>
           <div className="p" style={{ '--i': 3 } as CSSProperties}>
-            <span>Фото 4</span>
+            <span />
           </div>
           <div className="lg">
             <div className="landing-logo">
