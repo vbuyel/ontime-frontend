@@ -46,6 +46,9 @@ export function Shell() {
     if (!auth.user && loginRedirectPending() && location.pathname !== '/login') {
       return <LoginRedirect location={location} />
     }
+    if (isMarketingHome(location.pathname)) {
+      return <Outlet />
+    }
     if (auth.user?.role === 'customer' && isClientPublicPath(location.pathname)) {
       return (
         <RoleShell
@@ -81,6 +84,11 @@ export function Shell() {
       <Outlet />
     </RoleShell>
   )
+}
+
+function isMarketingHome(pathname: string): boolean {
+  const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return path === '/'
 }
 
 function isClientPublicPath(pathname: string): boolean {

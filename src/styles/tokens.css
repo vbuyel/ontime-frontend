@@ -1,51 +1,53 @@
 :root {
-  /* Surfaces — cool near-white, not cream */
-  --bg: #f7fafb;
+  /* Surfaces — warm brandbook canvas */
+  --bg: #fdfcfc;
+  --tp: #f5f3f1;
   --surface: #ffffff;
   --surface-raised: #ffffff;
 
-  /* Ink — near-black */
-  --text: #1a1f24;
-  --text-secondary: #5f6b76;
-  --line: #e2e8ed;
-  --hover: #eef3f5;
+  /* Ink */
+  --text: #000000;
+  --text-secondary: #777169;
+  --line: #ebe8e4;
+  --hover: #f5f3f1;
 
-  /* Turquoise — muted teal-leaning (not neon) */
-  --accent: #1a8f8a;
-  --accent-hover: #167a76;
-  --accent-pressed: #126660;
-  --accent-soft: #e8f2f1;
-  --accent-ink: #0f6e6b;
+  /* Teal — brand accent */
+  --accent: #3a9ba0;
+  --accent-hover: #2f858a;
+  --accent-pressed: #1f6b71;
+  --accent-soft: #dcefef;
+  --accent-ink: #1f6b71;
   --on-accent: #ffffff;
 
-  /* Coral — softened CTA / danger */
-  --cta: #d9776f;
-  --cta-hover: #c86860;
-  --cta-pressed: #b55a53;
-  --cta-soft: #f6ebe9;
-  --danger: #d9776f;
-  --danger-hover: #c86860;
+  /* Coral — warm accent / danger */
+  --cta: #e0856a;
+  --cta-hover: #d0745a;
+  --cta-pressed: #b5674f;
+  --cta-soft: #f7e3dc;
+  --danger: #c45c55;
+  --danger-hover: #b55a53;
   --on-cta: #ffffff;
 
   /* Status */
-  --status-success: #0f7a5c;
-  --status-success-bg: #e3f6ef;
-  --status-pending: #b86e00;
-  --status-pending-bg: #fff4e0;
+  --status-success: #1f6b71;
+  --status-success-bg: #dcefef;
+  --status-pending: #a4482c;
+  --status-pending-bg: #f7e3dc;
   --status-error: #c45c55;
-  --status-error-bg: #f6ebe9;
+  --status-error-bg: #f7e3dc;
 
-  /* Elevation (Material-soft) */
-  --shadow-xs: 0 1px 2px rgba(26, 31, 36, 0.04);
-  --shadow-sm: 0 2px 8px rgba(26, 31, 36, 0.06);
-  --shadow-md: 0 8px 24px rgba(26, 31, 36, 0.08);
+  /* Elevation — brandbook soft card shadow */
+  --shadow-xs: 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
   --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
 
-  /* Type — geometric sans, Google One–adjacent (not Inter/system) */
-  --font: 'Plus Jakarta Sans', 'Segoe UI', 'Helvetica Neue', sans-serif;
-  --font-weight-body: 500;
-  --font-weight-label: 600;
-  --font-weight-title: 700;
+  /* Type — Inter per brandbook */
+  --font: Inter, system-ui, sans-serif;
+  --font-weight-display: 300;
+  --font-weight-body: 400;
+  --font-weight-label: 500;
+  --font-weight-title: 500;
   --size-14: 14px;
   --size-16: 16px;
   --size-20: 20px;
@@ -62,10 +64,9 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Material 3–leaning radii */
-  --radius: 10px;
-  --radius-card: 16px;
-  --radius-pill: 999px;
+  --radius: 4px;
+  --radius-card: 24px;
+  --radius-pill: 9999px;
 
   --header-height: 64px;
   --nav-height: 64px;

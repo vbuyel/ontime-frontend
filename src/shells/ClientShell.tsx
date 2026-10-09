@@ -18,7 +18,13 @@ export function ClientShell({ salonName, email, logoutPending = false, onLogout,
         К содержанию
       </a>
       <header className="client-header">
-        <p className="client-header__brand">{salonName ?? 'OnTime'}</p>
+        <p className={`client-header__brand${salonName ? '' : ' brand-mark'}`}>
+          {salonName ?? (
+            <>
+              On<b>Time</b>
+            </>
+          )}
+        </p>
         {email ? <p className="client-header__email">{email}</p> : null}
         <nav className="client-nav client-nav--bar" aria-label="Разделы">
           <NavList items={clientNav} linkClassName="client-tab" />

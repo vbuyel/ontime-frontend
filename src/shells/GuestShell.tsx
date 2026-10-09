@@ -17,8 +17,8 @@ export function GuestShell({ children }: { children: ReactNode }) {
         К содержанию
       </a>
       <main id="content" className="guest__main">
-        <Link to="/" className="guest__mark">
-          OnTime
+        <Link to="/" className="guest__mark brand-mark">
+          On<b>Time</b>
         </Link>
         {width === 'wide' ? children : <div className="guest__panel">{children}</div>}
       </main>

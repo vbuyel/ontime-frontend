@@ -80,8 +80,8 @@ export function SideShell({
           >
             Ещё
           </Button>
-          <Link to={homeTo} className="side-header__brand">
-            OnTime
+          <Link to={homeTo} className="side-header__brand brand-mark">
+            On<b>Time</b>
           </Link>
         </div>
         <div className="side-header__end">

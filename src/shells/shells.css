@@ -75,14 +75,30 @@
   width: min(100%, 960px);
 }
 
+.brand-mark {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark b {
+  color: var(--text);
+  font-weight: inherit;
+}
+
 .guest__mark {
-  color: var(--accent-ink);
   font-size: clamp(1.5rem, 4vw, 1.75rem);
   line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.03em;
   text-decoration: none;
   transition: color var(--duration-fast) var(--ease-out);
+}
+
+.guest__mark:hover {
+  color: var(--accent-hover);
+}
+
+.guest__mark:hover b {
+  color: var(--text);
 }
 
 .client-header,
@@ -118,8 +134,8 @@
   text-decoration: none;
 }
 
-.side-header__brand {
-  color: var(--accent-ink);
+.side-header__brand.brand-mark {
+  color: var(--accent);
 }
 
 .client-header__brand {
@@ -426,7 +442,12 @@
 @media (hover: hover) {
   .guest__mark:hover,
   .side-header__brand:hover {
-    color: var(--accent);
+    color: var(--accent-hover);
+  }
+
+  .guest__mark:hover b,
+  .side-header__brand:hover b {
+    color: var(--text);
   }
 
   .client-tab:hover {

@@ -7,13 +7,13 @@
   max-width: 100%;
   align-self: flex-start;
   min-height: 44px;
-  padding: var(--space-2) var(--space-5);
+  padding: 11px 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: var(--size-16);
-  line-height: 24px;
+  border-radius: var(--radius-pill);
+  font-size: var(--size-14);
+  line-height: 20px;
   font-weight: var(--font-weight-label);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -25,33 +25,33 @@
 }
 
 .button:disabled {
-  opacity: 0.45;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .button--primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--text);
+  color: #fff;
+  border-color: var(--text);
 }
 
 .button--primary:focus-visible,
 .button--cta:focus-visible,
-.button--danger:focus-visible {
-  outline-color: var(--text);
+.button--danger:focus-visible,
+.button--normal:focus-visible {
+  outline-color: var(--accent);
 }
 
 .button--cta {
   background: var(--cta);
   color: var(--on-cta);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--cta) 35%, transparent);
+  border-color: var(--cta);
 }
 
 .button--normal {
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
   border-color: var(--line);
-  box-shadow: var(--shadow-xs);
 }
 
 .button--quiet {
@@ -62,7 +62,7 @@
 .button--danger {
   background: var(--danger);
   color: var(--on-cta);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--danger) 30%, transparent);
+  border-color: var(--danger);
 }
 
 /* Primary action fills the narrow booking column. Other buttons stay as wide as their text. */
@@ -73,15 +73,17 @@
 
 @media (hover: hover) {
   .button--primary:hover {
-    background: var(--accent-hover);
+    background: #222;
+    border-color: #222;
   }
 
   .button--cta:hover {
     background: var(--cta-hover);
+    border-color: var(--cta-hover);
   }
 
   .button--normal:hover {
-    background: var(--hover);
+    background: var(--tp);
   }
 
   .button--quiet:hover {
@@ -90,6 +92,7 @@
 
   .button--danger:hover {
     background: var(--danger-hover);
+    border-color: var(--danger-hover);
   }
 }
 
@@ -102,10 +105,10 @@
 }
 
 .field__label {
-  font-size: var(--size-14);
+  font-size: 13px;
   line-height: 20px;
-  font-weight: var(--font-weight-label);
-  color: var(--text);
+  font-weight: var(--font-weight-body);
+  color: var(--text-secondary);
 }
 
 .field__control-wrap {
@@ -116,13 +119,13 @@
 .field__control {
   width: 100%;
   min-height: 44px;
-  padding: var(--space-2) var(--space-3);
+  padding: 13px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
-  font-size: var(--size-16);
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 

@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
@@ -20,6 +20,7 @@ import { ConfirmEmailPage } from '@/features/entry/ConfirmEmailPage.tsx'
 import { CustomerRegisterPage } from '@/features/entry/CustomerRegisterPage.tsx'
 import { ForgotPasswordPage } from '@/features/entry/ForgotPasswordPage.tsx'
 import { ResetPasswordPage } from '@/features/entry/ResetPasswordPage.tsx'
+import { LandingPage } from '@/features/landing/LandingPage.tsx'
 import { LoginPage } from '@/features/login/LoginPage.tsx'
 import { SettingsPage } from '@/features/settings/SettingsPage.tsx'
 import { PortfolioPage } from '@/features/work/PortfolioPage.tsx'
@@ -68,7 +69,7 @@ const screens = [
 function elementFor(path: (typeof screens)[number]['path'], title: string) {
   switch (path) {
     case '/':
-      return <Navigate to="/catalog" replace />
+      return <LandingPage />
     case '/catalog':
       return <CatalogPage />
     case '/login':
