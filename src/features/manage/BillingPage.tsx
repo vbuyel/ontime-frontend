@@ -15,6 +15,7 @@ import { useAuth } from '@/auth/AuthProvider.tsx'
 import {
   billingFailure,
   formatBillingMoment,
+  formatBillingMoney,
   overdueDeletion,
   overdueScale,
   readInvoices,
@@ -25,7 +26,6 @@ import {
   type MonthQuote,
   type SubscriptionView,
 } from '@/features/manage/billingView.ts'
-import { formatMoney } from '@/features/visits/format.ts'
 import { errorText } from '@/features/visits/useVisitFacts.ts'
 import { Button } from '@/ui/Button.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
@@ -231,7 +231,9 @@ function SubscriptionFacts({
   zonePending: boolean
 }) {
   const status = subscriptionStatusView[view.status]
-  const penaltyMoney = view.penaltyAmount ? formatMoney(view.penaltyAmount, quote?.currency ?? null) : null
+  const penaltyMoney = view.penaltyAmount
+    ? formatBillingMoney(view.penaltyAmount, quote?.sourceCurrency ?? 'USD')
+    : null
 
   return (
     <>

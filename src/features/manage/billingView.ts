@@ -47,7 +47,10 @@ export type MonthLine = {
 }
 
 export type MonthQuote = {
+  /** Currency shown on screen (BYN when API sent USD). */
   currency: string
+  /** Currency from the API response, before display conversion. */
+  sourceCurrency: string
   lines: readonly MonthLine[]
   total: string
 }
@@ -75,6 +78,27 @@ function moneyText(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   return text === '' ? null : text
+}
+
+/** Organization subscription is priced in BYN on screen (15 / 3 / 0.5 USD → 45 / 9 / 1.5 BYN). */
+const USD_TO_BYN = 3
+
+function toDisplayCurrency(amount: string, currency: string): { amount: string; currency: string } {
+  const code = currency.trim().toUpperCase()
+  if (code !== 'USD') return { amount, currency: currency.trim() }
+  const n = Number(amount.replace(',', '.'))
+  if (!Number.isFinite(n)) return { amount, currency: currency.trim() }
+  const converted = Math.round(n * USD_TO_BYN * 100) / 100
+  const text = Number.isInteger(converted) ? String(converted) : String(converted)
+  return { amount: text, currency: 'BYN' }
+}
+
+/** Format billing money for the subscription screen; USD amounts are shown as BYN ×3. */
+export function formatBillingMoney(amount: string | null, currency: string | null): string {
+  if (!amount) return formatMoney(null, currency)
+  if (!currency) return formatMoney(amount, null)
+  const shown = toDisplayCurrency(amount, currency)
+  return formatMoney(shown.amount, shown.currency)
 }
 
 export function readSubscription(subscription: Subscription): SubscriptionView | null {
@@ -113,17 +137,18 @@ export function readMonthQuote(subscription: Subscription): MonthQuote | null {
   }
   if (!isWhole(subscription.personnel_count) || !isWhole(subscription.service_count)) return null
   return {
-    currency,
-    total: formatMoney(monthly, currency),
+    currency: toDisplayCurrency(base, currency).currency,
+    sourceCurrency: currency,
+    total: formatBillingMoney(monthly, currency),
     lines: [
-      { label: 'База администратора', text: formatMoney(base, currency) },
+      { label: 'База администратора', text: formatBillingMoney(base, currency) },
       {
         label: 'Мастера',
-        text: `${subscription.personnel_count} по ${formatMoney(personnelUnit, currency)}, сумма ${formatMoney(personnelAmount, currency)}`,
+        text: `${subscription.personnel_count} по ${formatBillingMoney(personnelUnit, currency)}, сумма ${formatBillingMoney(personnelAmount, currency)}`,
       },
       {
         label: 'Услуги',
-        text: `${subscription.service_count} по ${formatMoney(serviceUnit, currency)}, сумма ${formatMoney(serviceAmount, currency)}`,
+        text: `${subscription.service_count} по ${formatBillingMoney(serviceUnit, currency)}, сумма ${formatBillingMoney(serviceAmount, currency)}`,
       },
     ],
   }
@@ -164,8 +189,8 @@ function readInvoice(value: unknown): InvoiceView | null {
   return {
     id: invoice.id,
     period: invoicePeriodLabel(invoice.billing_period),
-    total: formatMoney(total, currency || null),
-    currency: currency || null,
+    total: formatBillingMoney(total, currency || null),
+    currency: currency ? toDisplayCurrency(total, currency).currency : null,
     status: invoice.status,
     statusLabel: known?.label ?? 'Неизвестный статус',
     statusTone: known?.tone ?? 'pending',
