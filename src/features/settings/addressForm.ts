@@ -107,6 +107,97 @@ export function formatAddressLine(address: Address | null | undefined): string |
   return parts.length > 0 ? parts.join(', ') : null
 }
 
+export type GeoPoint = {
+  lon: number
+  lat: number
+}
+
+/** Full Yandex Maps search for the address. */
+export function yandexMapsSearchUrl(addressLine: string, point?: GeoPoint | null): string {
+  if (point) {
+    return `https://yandex.ru/maps/?pt=${point.lon},${point.lat}&z=17&l=map&text=${encodeURIComponent(addressLine)}`
+  }
+  return `https://yandex.ru/maps/?text=${encodeURIComponent(addressLine)}`
+}
+
+/**
+ * Embedded Yandex map-widget. With coordinates, `pt` places a red pin at the org.
+ * Without coordinates, falls back to address search.
+ */
+export function yandexMapsWidgetUrl(addressLine: string, point?: GeoPoint | null): string {
+  if (point) {
+    const coords = `${point.lon},${point.lat}`
+    return `https://yandex.ru/map-widget/v1/?ll=${coords}&pt=${coords},pm2rdm&z=17&l=map`
+  }
+  return `https://yandex.ru/map-widget/v1/?text=${encodeURIComponent(addressLine)}&z=17`
+}
+
+const geoCache = new Map<string, GeoPoint | null>()
+const geoInflight = new Map<string, Promise<GeoPoint | null>>()
+
+/** Resolve lon/lat for an address (Photon / OSM, no API key). Cached by address line. */
+export async function geocodeAddressLine(
+  addressLine: string,
+  signal?: AbortSignal,
+): Promise<GeoPoint | null> {
+  const query = addressLine.trim()
+  if (!query) return null
+  if (geoCache.has(query)) return geoCache.get(query) ?? null
+
+  let pending = geoInflight.get(query)
+  if (!pending) {
+    pending = (async () => {
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`
+      try {
+        const response = await fetch(url, { headers: { Accept: 'application/json' } })
+        if (!response.ok) {
+          geoCache.set(query, null)
+          return null
+        }
+        const data = (await response.json()) as {
+          features?: Array<{ geometry?: { coordinates?: unknown } }>
+        }
+        const coordinates = data.features?.[0]?.geometry?.coordinates
+        if (!Array.isArray(coordinates) || coordinates.length < 2) {
+          geoCache.set(query, null)
+          return null
+        }
+        const lon = Number(coordinates[0])
+        const lat = Number(coordinates[1])
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+          geoCache.set(query, null)
+          return null
+        }
+        const point = { lon, lat }
+        geoCache.set(query, point)
+        return point
+      } catch {
+        geoCache.set(query, null)
+        return null
+      } finally {
+        geoInflight.delete(query)
+      }
+    })()
+    geoInflight.set(query, pending)
+  }
+
+  if (signal?.aborted) return null
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(null)
+    signal?.addEventListener('abort', onAbort, { once: true })
+    pending!.then(
+      (point) => {
+        signal?.removeEventListener('abort', onAbort)
+        resolve(signal?.aborted ? null : point)
+      },
+      (error) => {
+        signal?.removeEventListener('abort', onAbort)
+        reject(error)
+      },
+    )
+  })
+}
+
 export const addressFieldsObject = z.object({
   country: z.string().max(2, 'Код страны — 2 латинские буквы'),
   city: z.string().max(120, 'Город не длиннее 120 символов'),

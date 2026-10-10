@@ -9,25 +9,30 @@ type ServiceCardProps = {
   cost: number
   currency: string
   salon?: ReactNode
+  /** Map sits on the right on wide screens. */
+  map?: ReactNode
   action: ReactNode
 }
 
-export function ServiceCard({ name, durationMinutes, cost, currency, salon, action }: ServiceCardProps) {
+export function ServiceCard({ name, durationMinutes, cost, currency, salon, map, action }: ServiceCardProps) {
   return (
     <article className="service-card">
-      <div className="service-card__main">
-        <h3 className="service-card__title">{name}</h3>
-        {salon ? <div className="service-card__salon">{salon}</div> : null}
-        <dl className="service-card__facts">
-          <div>
-            <dt>Длительность</dt>
-            <dd>{formatDuration(durationMinutes)}</dd>
-          </div>
-          <div>
-            <dt>Цена</dt>
-            <dd>{formatPrice(cost, currency)}</dd>
-          </div>
-        </dl>
+      <div className="service-card__body">
+        <div className="service-card__main">
+          <h3 className="service-card__title">{name}</h3>
+          {salon ? <div className="service-card__salon">{salon}</div> : null}
+          <dl className="service-card__facts">
+            <div>
+              <dt>Длительность</dt>
+              <dd>{formatDuration(durationMinutes)}</dd>
+            </div>
+            <div>
+              <dt>Цена</dt>
+              <dd>{formatPrice(cost, currency)}</dd>
+            </div>
+          </dl>
+        </div>
+        {map ? <div className="service-card__map-side">{map}</div> : null}
       </div>
       <div className="service-card__action">{action}</div>
     </article>

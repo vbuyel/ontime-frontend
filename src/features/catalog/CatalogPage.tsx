@@ -7,6 +7,7 @@ import type { Service } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { formatAddressLine } from '@/features/settings/addressForm.ts'
 import { serviceBookingPath } from '@/features/storefront/format.ts'
+import { OrgAddressMap, OrgAddressText, useOrgGeoPoint } from '@/features/storefront/OrgAddressMap.tsx'
 import { AccountLink, CursorList, useCursorQuery } from '@/features/storefront/parts.tsx'
 import { ServiceCard, ServiceCardLink } from '@/features/storefront/ServiceCard.tsx'
 import { ServiceFindBar } from '@/features/storefront/ServiceFindBar.tsx'
@@ -48,6 +49,45 @@ function uniqueOrgIds(services: readonly Service[]): string[] {
     ids.push(id)
   }
   return ids
+}
+
+function CatalogServiceCard({
+  service,
+  salon,
+}: {
+  service: Service
+  salon: { name: string; address: string | null } | undefined
+}) {
+  const point = useOrgGeoPoint(salon?.address ?? null)
+
+  return (
+    <ServiceCard
+      name={service.name}
+      durationMinutes={service.duration_minutes}
+      cost={service.cost}
+      currency={service.currency}
+      salon={
+        salon ? (
+          <div className="service-card__salon-block">
+            <Link className="text-link" to={`/b/${service.organization_id}`}>
+              {salon.name}
+            </Link>
+            {salon.address ? <OrgAddressText addressLine={salon.address} point={point} /> : null}
+          </div>
+        ) : (
+          <Skeleton width={160} height={20} />
+        )
+      }
+      map={
+        salon?.address ? (
+          <OrgAddressMap addressLine={salon.address} organizationName={salon.name} point={point} />
+        ) : undefined
+      }
+      action={
+        <ServiceCardLink to={serviceBookingPath(service.organization_id, service.id)}>Записаться</ServiceCardLink>
+      }
+    />
+  )
 }
 
 export function CatalogPage() {
@@ -169,37 +209,13 @@ export function CatalogPage() {
           emptyTitle={emptyTitle}
           emptyText={emptyText}
           transform={(items) => findServices(items, { durationMax, priceMax, sort })}
-          renderItem={(service) => {
-            const salon = orgLabels.get(service.organization_id)
-            return (
-              <ServiceCard
-                key={service.id}
-                name={service.name}
-                durationMinutes={service.duration_minutes}
-                cost={service.cost}
-                currency={service.currency}
-                salon={
-                  salon ? (
-                    <span className="service-card__salon-line">
-                      <Link className="text-link" to={`/b/${service.organization_id}`}>
-                        {salon.name}
-                      </Link>
-                      {salon.address ? (
-                        <span className="service-card__address">{salon.address}</span>
-                      ) : null}
-                    </span>
-                  ) : (
-                    <Skeleton width={160} height={20} />
-                  )
-                }
-                action={
-                  <ServiceCardLink to={serviceBookingPath(service.organization_id, service.id)}>
-                    Записаться
-                  </ServiceCardLink>
-                }
-              />
-            )
-          }}
+          renderItem={(service) => (
+            <CatalogServiceCard
+              key={service.id}
+              service={service}
+              salon={orgLabels.get(service.organization_id)}
+            />
+          )}
         />
       </section>
     </div>
