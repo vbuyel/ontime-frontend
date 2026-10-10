@@ -6,12 +6,14 @@ import {
   PRICE_SLIDER_MAX,
   PRICE_SLIDER_MIN,
   PRICE_SLIDER_STEP,
+  emptyAddressFilter,
   filterIsActive,
   formatDurationMax,
   formatPriceMax,
   maxFromSlider,
   serviceSortOptions,
   sliderValue,
+  type AddressFilter,
   type ServiceSort,
 } from '@/features/storefront/serviceFind.ts'
 import { Button } from '@/ui/Button.tsx'
@@ -22,6 +24,9 @@ export type ServiceFindFilters = {
   durationMax: number | null
   priceMax: number | null
   sort: ServiceSort
+  city: string
+  street: string
+  building: string
 }
 
 type ServiceFindBarProps = {
@@ -32,6 +37,11 @@ type ServiceFindBarProps = {
   sort: ServiceSort
   /** Apply all filter values in one call so URL/`setSearchParams` updates are not lost. */
   onApply: (filters: ServiceFindFilters) => void
+  /** Show city / street / building fields (catalog). */
+  addressFilters?: boolean
+  city?: string
+  street?: string
+  building?: string
   className?: string
 }
 
@@ -42,27 +52,44 @@ export function ServiceFindBar({
   priceMax,
   sort,
   onApply,
+  addressFilters = false,
+  city = '',
+  street = '',
+  building = '',
   className,
 }: ServiceFindBarProps) {
+  const address: AddressFilter = { city, street, building }
   const [open, setOpen] = useState(false)
   const [draftDuration, setDraftDuration] = useState(durationMax)
   const [draftPrice, setDraftPrice] = useState(priceMax)
   const [draftSort, setDraftSort] = useState(sort)
+  const [draftAddress, setDraftAddress] = useState(address)
   const searchId = useId()
   const durationId = useId()
   const priceId = useId()
   const sortId = useId()
-  const active = filterIsActive(durationMax, priceMax, sort)
+  const cityId = useId()
+  const streetId = useId()
+  const buildingId = useId()
+  const active = filterIsActive(durationMax, priceMax, sort, addressFilters ? address : emptyAddressFilter())
 
   function openFilters() {
     setDraftDuration(durationMax)
     setDraftPrice(priceMax)
     setDraftSort(sort)
+    setDraftAddress({ city, street, building })
     setOpen(true)
   }
 
   function applyFilters() {
-    onApply({ durationMax: draftDuration, priceMax: draftPrice, sort: draftSort })
+    onApply({
+      durationMax: draftDuration,
+      priceMax: draftPrice,
+      sort: draftSort,
+      city: addressFilters ? draftAddress.city.trim() : '',
+      street: addressFilters ? draftAddress.street.trim() : '',
+      building: addressFilters ? draftAddress.building.trim() : '',
+    })
     setOpen(false)
   }
 
@@ -70,6 +97,7 @@ export function ServiceFindBar({
     setDraftDuration(null)
     setDraftPrice(null)
     setDraftSort('price')
+    setDraftAddress(emptyAddressFilter())
   }
 
   return (
@@ -110,6 +138,53 @@ export function ServiceFindBar({
       {open ? (
         <Dialog title="Фильтр услуг" onClose={() => setOpen(false)}>
           <div className="service-find__panel">
+            {addressFilters ? (
+              <div className="service-find__address">
+                <div className="field">
+                  <label className="field__label" htmlFor={cityId}>
+                    Город
+                  </label>
+                  <input
+                    id={cityId}
+                    className="field__control"
+                    type="text"
+                    value={draftAddress.city}
+                    autoComplete="address-level2"
+                    maxLength={120}
+                    onChange={(event) => setDraftAddress((current) => ({ ...current, city: event.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label className="field__label" htmlFor={streetId}>
+                    Улица / Проспект
+                  </label>
+                  <input
+                    id={streetId}
+                    className="field__control"
+                    type="text"
+                    value={draftAddress.street}
+                    autoComplete="street-address"
+                    maxLength={200}
+                    onChange={(event) => setDraftAddress((current) => ({ ...current, street: event.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label className="field__label" htmlFor={buildingId}>
+                    Дом
+                  </label>
+                  <input
+                    id={buildingId}
+                    className="field__control"
+                    type="text"
+                    value={draftAddress.building}
+                    autoComplete="off"
+                    maxLength={40}
+                    onChange={(event) => setDraftAddress((current) => ({ ...current, building: event.target.value }))}
+                  />
+                </div>
+              </div>
+            ) : null}
+
             <div className="service-find__slider">
               <div className="service-find__slider-head">
                 <label htmlFor={durationId}>Длительность</label>

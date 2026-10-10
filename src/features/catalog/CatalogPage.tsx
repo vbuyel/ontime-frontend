@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getOrganization } from '@/api/organizations.ts'
 import { listServices } from '@/api/services.ts'
-import type { Service } from '@/api/types.ts'
+import type { Address, Organization, Service } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { formatAddressLine } from '@/features/settings/addressForm.ts'
 import { serviceBookingPath } from '@/features/storefront/format.ts'
@@ -18,9 +18,12 @@ import {
   PRICE_SLIDER_MAX,
   PRICE_SLIDER_MIN,
   PRICE_SLIDER_STEP,
+  addressFilterActive,
   findServices,
   isServiceSort,
+  matchesAddressFilter,
   parseMaxParam,
+  type AddressFilter,
   type ServiceSort,
 } from '@/features/storefront/serviceFind.ts'
 import { Skeleton } from '@/ui/Skeleton.tsx'
@@ -37,6 +40,18 @@ function readPriceMax(params: URLSearchParams): number | null {
 function readSort(params: URLSearchParams): ServiceSort {
   const value = params.get('sort') ?? ''
   return isServiceSort(value) ? value : 'price'
+}
+
+function readAddressPart(params: URLSearchParams, key: 'city' | 'street' | 'building'): string {
+  return params.get(key)?.trim() ?? ''
+}
+
+function readAddressFilter(params: URLSearchParams): AddressFilter {
+  return {
+    city: readAddressPart(params, 'city'),
+    street: readAddressPart(params, 'street'),
+    building: readAddressPart(params, 'building'),
+  }
 }
 
 function uniqueOrgIds(services: readonly Service[]): string[] {
@@ -98,6 +113,7 @@ export function CatalogPage() {
   const durationMax = readDurationMax(params)
   const priceMax = readPriceMax(params)
   const sort = readSort(params)
+  const address = readAddressFilter(params)
   const [draft, setDraft] = useState(q)
 
   useEffect(() => {
@@ -125,6 +141,9 @@ export function CatalogPage() {
     durationMax: number | null
     priceMax: number | null
     sort: ServiceSort
+    city: string
+    street: string
+    building: string
   }) {
     setParams(
       (current) => {
@@ -135,6 +154,12 @@ export function CatalogPage() {
         else updated.set('price', String(patch.priceMax))
         if (patch.sort === 'price') updated.delete('sort')
         else updated.set('sort', patch.sort)
+        if (patch.city) updated.set('city', patch.city)
+        else updated.delete('city')
+        if (patch.street) updated.set('street', patch.street)
+        else updated.delete('street')
+        if (patch.building) updated.set('building', patch.building)
+        else updated.delete('building')
         return updated
       },
       { replace: true },
@@ -156,14 +181,10 @@ export function CatalogPage() {
     () => services.data?.pages.flatMap((page) => page.items) ?? [],
     [services.data],
   )
-  const visible = useMemo(
-    () => findServices(loaded, { durationMax, priceMax, sort }),
-    [loaded, durationMax, priceMax, sort],
-  )
-  const orgIds = useMemo(() => uniqueOrgIds(visible), [visible])
+  const loadedOrgIds = useMemo(() => uniqueOrgIds(loaded), [loaded])
 
   const organizations = useQueries({
-    queries: orgIds.map((id) => ({
+    queries: loadedOrgIds.map((id) => ({
       queryKey: ['organization', id],
       queryFn: ({ signal }: { signal: AbortSignal }) => getOrganization(id, { signal }),
       staleTime: 60_000,
@@ -171,20 +192,59 @@ export function CatalogPage() {
     })),
   })
 
+  const orgById = useMemo(() => {
+    const map = new Map<string, Organization>()
+    loadedOrgIds.forEach((id, index) => {
+      const row = organizations[index]
+      if (row?.isSuccess) map.set(id, row.data)
+    })
+    return map
+  }, [loadedOrgIds, organizations])
+
+  const addressByOrg = useMemo(() => {
+    const map = new Map<string, Address | null>()
+    for (const [id, organization] of orgById) {
+      map.set(id, organization.address)
+    }
+    return map
+  }, [orgById])
+
+  const orgsReady = organizations.every((row) => !row.isPending)
+  const needsAddressFilter = addressFilterActive(address)
+
+  const findOptions = useMemo(
+    () => ({
+      durationMax,
+      priceMax,
+      sort,
+      accept: (service: Service) => {
+        if (!needsAddressFilter) return true
+        if (!orgsReady) return true
+        return matchesAddressFilter(addressByOrg.get(service.organization_id), address)
+      },
+    }),
+    [durationMax, priceMax, sort, needsAddressFilter, orgsReady, addressByOrg, address],
+  )
+
+  const visible = useMemo(() => findServices(loaded, findOptions), [loaded, findOptions])
+
   const orgLabels = useMemo(() => {
     const labels = new Map<string, { name: string; address: string | null }>()
-    orgIds.forEach((id, index) => {
-      const row = organizations[index]
-      if (!row?.isSuccess) return
-      labels.set(id, { name: row.data.name, address: formatAddressLine(row.data.address) })
-    })
+    for (const service of visible) {
+      const organization = orgById.get(service.organization_id)
+      if (!organization || labels.has(organization.id)) continue
+      labels.set(organization.id, {
+        name: organization.name,
+        address: formatAddressLine(organization.address),
+      })
+    }
     return labels
-  }, [orgIds, organizations])
+  }, [visible, orgById])
 
-  const filtered = Boolean(q) || durationMax != null || priceMax != null
+  const filtered = Boolean(q) || durationMax != null || priceMax != null || needsAddressFilter
   const emptyTitle = filtered ? 'Ничего не найдено' : 'Пока нет услуг'
   const emptyText = filtered
-    ? 'Нет услуг с таким названием, длительностью или ценой. Смените поиск или фильтр.'
+    ? 'Нет услуг с таким названием, адресом, длительностью или ценой. Смените поиск или фильтр.'
     : 'Организации ещё не добавили услуги в каталог.'
 
   return (
@@ -201,6 +261,10 @@ export function CatalogPage() {
         durationMax={durationMax}
         priceMax={priceMax}
         sort={sort}
+        addressFilters
+        city={address.city}
+        street={address.street}
+        building={address.building}
         onApply={patchParams}
       />
       <section className="storefront__section" aria-label="Услуги">
@@ -208,7 +272,7 @@ export function CatalogPage() {
           query={services}
           emptyTitle={emptyTitle}
           emptyText={emptyText}
-          transform={(items) => findServices(items, { durationMax, priceMax, sort })}
+          transform={(items) => findServices(items, findOptions)}
           renderItem={(service) => (
             <CatalogServiceCard
               key={service.id}

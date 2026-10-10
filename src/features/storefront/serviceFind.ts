@@ -1,4 +1,4 @@
-import type { Service } from '@/api/types.ts'
+import type { Address, Service } from '@/api/types.ts'
 
 /** Slider max before the open-ended “60+” / “200+” step. */
 export const DURATION_SLIDER_MIN = 5
@@ -75,6 +75,41 @@ export function sortServices(services: readonly Service[], sort: ServiceSort): S
   return items
 }
 
+export type AddressFilter = {
+  city: string
+  street: string
+  building: string
+}
+
+export function emptyAddressFilter(): AddressFilter {
+  return { city: '', street: '', building: '' }
+}
+
+function normalizeAddressPart(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+export function addressFilterActive(filter: AddressFilter): boolean {
+  return (
+    normalizeAddressPart(filter.city) !== '' ||
+    normalizeAddressPart(filter.street) !== '' ||
+    normalizeAddressPart(filter.building) !== ''
+  )
+}
+
+/** Substring match on org address parts; empty filter parts are ignored. */
+export function matchesAddressFilter(address: Address | null | undefined, filter: AddressFilter): boolean {
+  if (!addressFilterActive(filter)) return true
+  if (!address) return false
+  const city = normalizeAddressPart(filter.city)
+  const street = normalizeAddressPart(filter.street)
+  const building = normalizeAddressPart(filter.building)
+  if (city && !normalizeAddressPart(address.city ?? '').includes(city)) return false
+  if (street && !normalizeAddressPart(address.street ?? '').includes(street)) return false
+  if (building && !normalizeAddressPart(address.building ?? '').includes(building)) return false
+  return true
+}
+
 export function findServices(
   services: readonly Service[],
   options: {
@@ -93,6 +128,11 @@ export function findServices(
   return sortServices(accepted, options.sort)
 }
 
-export function filterIsActive(durationMax: number | null, priceMax: number | null, sort: ServiceSort): boolean {
-  return durationMax != null || priceMax != null || sort !== 'price'
+export function filterIsActive(
+  durationMax: number | null,
+  priceMax: number | null,
+  sort: ServiceSort,
+  address: AddressFilter = emptyAddressFilter(),
+): boolean {
+  return durationMax != null || priceMax != null || sort !== 'price' || addressFilterActive(address)
 }
