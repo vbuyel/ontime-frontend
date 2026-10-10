@@ -372,6 +372,8 @@ export type CalendarEvent = {
 }
 
 export type GoogleCalendarStatus = {
+  /** False when GOOGLE_CLIENT_ID / SECRET / TOKEN_ENCRYPTION_KEY are missing on the API. */
+  configured?: boolean
   connected: boolean
   scope: 'business' | 'personal'
 }

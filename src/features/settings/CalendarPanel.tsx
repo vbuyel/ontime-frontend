@@ -18,10 +18,16 @@ function readGoogleReturn(params: URLSearchParams): GoogleReturn | null {
   return null
 }
 
+const GOOGLE_CALENDAR_URL = 'https://calendar.google.com'
+
 function readStatus(value: GoogleCalendarStatus): GoogleCalendarStatus | null {
   if (typeof value.connected !== 'boolean') return null
   if (value.scope !== 'business' && value.scope !== 'personal') return null
-  return { connected: value.connected, scope: value.scope }
+  return {
+    configured: typeof value.configured === 'boolean' ? value.configured : undefined,
+    connected: value.connected,
+    scope: value.scope,
+  }
 }
 
 function calendarFailure(error: unknown): string {
@@ -152,15 +158,25 @@ export function CalendarPanel({ role }: { role: Extract<Role, 'admin' | 'staff'>
           <p className="settings__note" role="status">
             {statusText(role, view)}
           </p>
-          {view.connected ? (
-            <Button variant="danger" disabled={busy} onClick={() => setConfirmDisconnect(true)}>
-              Отключить
-            </Button>
-          ) : (
-            <Button variant="primary" disabled={busy} aria-busy={connectPending || undefined} onClick={() => void onConnect()}>
-              {connectPending ? 'Открываем Google…' : 'Подключить Google'}
-            </Button>
-          )}
+          <p className="settings__note">
+            {role === 'admin'
+              ? 'После подключения подтверждённые записи клиентов появятся в Google Календаре организации. Мастер увидит свои записи, если подключит свой календарь.'
+              : 'После подключения ваши подтверждённые записи появятся в вашем Google Календаре. Админ видит все записи в календаре организации.'}
+          </p>
+          <div className="settings__actions">
+            <a className="button button--normal" href={GOOGLE_CALENDAR_URL} target="_blank" rel="noreferrer">
+              Открыть Google Календарь
+            </a>
+            {view.connected ? (
+              <Button variant="danger" disabled={busy} onClick={() => setConfirmDisconnect(true)}>
+                Отключить
+              </Button>
+            ) : (
+              <Button variant="primary" disabled={busy} aria-busy={connectPending || undefined} onClick={() => void onConnect()}>
+                {connectPending ? 'Открываем Google…' : 'Подключить Google'}
+              </Button>
+            )}
+          </div>
         </>
       ) : null}
       {confirmDisconnect ? (
