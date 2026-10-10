@@ -2,24 +2,34 @@ import { z } from 'zod'
 import { changedFields, isApiError } from '@/api/http.ts'
 import type { Organization, OrganizationPatch } from '@/api/types.ts'
 import { readFormFailure, type FormFailure } from '@/features/entry/form.ts'
+import {
+  addressFieldsObject,
+  addressPatch,
+  addressValuesFrom,
+  isAddress,
+  refineAddressFields,
+} from '@/features/settings/addressForm.ts'
 import { isSlotStep, slotSteps } from '@/features/settings/copy.ts'
 
 const slotStepValues = slotSteps.map(String)
 
-export const organizationSchema = z.object({
-  name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
-  timezone: z.string().min(1, 'Выберите часовой пояс'),
-  slot_step_minutes: z.string().refine((value) => slotStepValues.includes(value), 'Выберите шаг слота из списка'),
-  min_lead_minutes: z.string().trim().superRefine((value, ctx) => {
-    if (!/^(0|[1-9]\d*)$/.test(value)) {
-      ctx.addIssue({ code: 'custom', message: 'Укажите целое число минут от 0' })
-      return
-    }
-    if (Number(value) > 43_200) {
-      ctx.addIssue({ code: 'custom', message: 'Зазор не больше 43200 минут' })
-    }
-  }),
-})
+export const organizationSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
+    timezone: z.string().min(1, 'Выберите часовой пояс'),
+    slot_step_minutes: z.string().refine((value) => slotStepValues.includes(value), 'Выберите шаг слота из списка'),
+    min_lead_minutes: z.string().trim().superRefine((value, ctx) => {
+      if (!/^(0|[1-9]\d*)$/.test(value)) {
+        ctx.addIssue({ code: 'custom', message: 'Укажите целое число минут от 0' })
+        return
+      }
+      if (Number(value) > 43_200) {
+        ctx.addIssue({ code: 'custom', message: 'Зазор не больше 43200 минут' })
+      }
+    }),
+  })
+  .merge(addressFieldsObject)
+  .superRefine(refineAddressFields)
 
 export type OrganizationValues = z.infer<typeof organizationSchema>
 
@@ -29,6 +39,7 @@ export function organizationValues(organization: Organization): OrganizationValu
     timezone: organization.timezone,
     slot_step_minutes: String(organization.slot_step_minutes),
     min_lead_minutes: String(organization.min_lead_minutes),
+    ...addressValuesFrom(organization.address),
   }
 }
 
@@ -38,7 +49,8 @@ export function organizationReady(organization: Organization): boolean {
     organization.timezone.trim() !== '' &&
     isSlotStep(organization.slot_step_minutes) &&
     Number.isInteger(organization.min_lead_minutes) &&
-    organization.min_lead_minutes >= 0
+    organization.min_lead_minutes >= 0 &&
+    (organization.address == null || isAddress(organization.address))
   )
 }
 
@@ -51,7 +63,7 @@ export function organizationChanges(current: Organization, values: OrganizationV
     slot_step_minutes: step,
     min_lead_minutes: Number(values.min_lead_minutes),
   }
-  const changes = changedFields(
+  const changes: OrganizationPatch = changedFields(
     {
       name: current.name,
       timezone: current.timezone,
@@ -60,6 +72,8 @@ export function organizationChanges(current: Organization, values: OrganizationV
     },
     next,
   )
+  const addressChange = addressPatch(current.address, values)
+  if (addressChange !== undefined) changes.address = addressChange
   return Object.keys(changes).length === 0 ? null : changes
 }
 
@@ -71,6 +85,7 @@ const fieldCopy: Record<string, string> = {
   'Input should be greater than or equal to 0': 'Укажите целое число минут от 0',
   'Input should be less than or equal to 43200': 'Зазор не больше 43200 минут',
   'Input should be 5, 10, 15, 20, 30 or 60': 'Выберите шаг слота из списка',
+  'country must be an ISO 3166-1 alpha-2 code': 'Укажите код страны (например BY)',
 }
 
 function localizeOrg(message: string): string {

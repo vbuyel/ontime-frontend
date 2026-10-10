@@ -1,0 +1,138 @@
+import { z } from 'zod'
+import type { Address } from '@/api/types.ts'
+
+export type AddressValues = {
+  country: string
+  city: string
+  street: string
+  building: string
+}
+
+const COUNTRY = /^[A-Z]{2}$/
+
+export function emptyAddressValues(): AddressValues {
+  return {
+    country: 'BY',
+    city: '',
+    street: '',
+    building: '',
+  }
+}
+
+export function addressValuesFrom(address: Address | null | undefined): AddressValues {
+  if (!address) return emptyAddressValues()
+  return {
+    country: address.country || 'BY',
+    city: address.city ?? '',
+    street: address.street ?? '',
+    building: address.building ?? '',
+  }
+}
+
+function blank(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
+
+/** True when the user filled any location part (country alone does not count). */
+export function hasAddressParts(values: AddressValues): boolean {
+  return values.city.trim() !== '' || values.street.trim() !== '' || values.building.trim() !== ''
+}
+
+export function isAddress(value: unknown): value is Address {
+  if (typeof value !== 'object' || value === null) return false
+  const row = value as Record<string, unknown>
+  if (typeof row.country !== 'string' || !COUNTRY.test(row.country)) return false
+  if (row.formatted !== undefined && typeof row.formatted !== 'string') return false
+  for (const key of ['region', 'city', 'street', 'building', 'apartment', 'postal_code'] as const) {
+    const part = row[key]
+    if (part == null) continue
+    if (typeof part !== 'string') return false
+  }
+  return true
+}
+
+function samePart(a: string | null | undefined, b: string | null | undefined): boolean {
+  return (a ?? null) === (b ?? null)
+}
+
+/** Compare the fields we edit in the UI (country, city, street, building). */
+export function addressesEqual(a: Address | null | undefined, b: Address | null | undefined): boolean {
+  if (a == null && b == null) return true
+  if (a == null || b == null) return false
+  return (
+    a.country === b.country &&
+    samePart(a.city, b.city) &&
+    samePart(a.street, b.street) &&
+    samePart(a.building, b.building)
+  )
+}
+
+/** Build API address from form values, or `undefined` when the form is empty. */
+export function buildAddress(values: AddressValues): Address | undefined {
+  if (!hasAddressParts(values)) return undefined
+  return {
+    country: values.country.trim().toUpperCase(),
+    region: null,
+    city: blank(values.city),
+    street: blank(values.street),
+    building: blank(values.building),
+    apartment: null,
+    postal_code: null,
+  }
+}
+
+/**
+ * Settings patch: `undefined` = no change, `null` = clear, object = set.
+ * `formatted` is omitted so the server builds it.
+ */
+export function addressPatch(
+  current: Address | null | undefined,
+  values: AddressValues,
+): Address | null | undefined {
+  const next = buildAddress(values)
+  if (next === undefined) {
+    return current ? null : undefined
+  }
+  if (addressesEqual(current, next)) return undefined
+  return next
+}
+
+/** Catalog / display line: country, city, street, building only. */
+export function formatAddressLine(address: Address | null | undefined): string | null {
+  if (!address) return null
+  const parts = [address.country, address.city, address.street, address.building]
+    .map((part) => part?.trim() || '')
+    .filter((part) => part !== '')
+  return parts.length > 0 ? parts.join(', ') : null
+}
+
+export const addressFieldsObject = z.object({
+  country: z.string().max(2, 'Код страны — 2 латинские буквы'),
+  city: z.string().max(120, 'Город не длиннее 120 символов'),
+  street: z.string().max(200, 'Улица не длиннее 200 символов'),
+  building: z.string().max(40, 'Дом не длиннее 40 символов'),
+})
+
+export function refineAddressFields(values: AddressValues, ctx: z.RefinementCtx) {
+  if (!hasAddressParts(values)) return
+  const country = values.country.trim().toUpperCase()
+  if (!COUNTRY.test(country)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['country'],
+      message: 'Укажите код страны (например BY)',
+    })
+  }
+}
+
+export const addressFieldsSchema = addressFieldsObject.superRefine(refineAddressFields)
+
+/** Map nested API validation paths onto flat form fields. */
+export const addressFieldAliases: Record<string, string> = {
+  'address.country': 'country',
+  'address.city': 'city',
+  'address.street': 'street',
+  'address.building': 'building',
+  'address.formatted': 'street',
+}

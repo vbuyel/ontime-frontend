@@ -21,11 +21,24 @@ export type DetailMessage = {
   detail: string
 }
 
+export type Address = {
+  country: string
+  region: string | null
+  city: string | null
+  street: string | null
+  building: string | null
+  apartment: string | null
+  postal_code: string | null
+  /** Present on responses; omit on write so the server builds it. */
+  formatted?: string
+}
+
 export type BusinessRegisterRequest = {
   organization_name: string
   timezone: string
   email: string
   password: string
+  address?: Address
 }
 
 export type CustomerRegisterRequest = {
@@ -77,6 +90,7 @@ export type Organization = {
   timezone: string
   slot_step_minutes: SlotStep
   min_lead_minutes: number
+  address: Address | null
 }
 
 export type OrganizationPatch = {
@@ -84,6 +98,7 @@ export type OrganizationPatch = {
   timezone?: string
   slot_step_minutes?: SlotStep
   min_lead_minutes?: number
+  address?: Address | null
 }
 
 export type OrganizationSettingsPatch = {

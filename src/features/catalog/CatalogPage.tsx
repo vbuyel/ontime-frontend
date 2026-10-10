@@ -5,6 +5,7 @@ import { getOrganization } from '@/api/organizations.ts'
 import { listServices } from '@/api/services.ts'
 import type { Service } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
+import { formatAddressLine } from '@/features/settings/addressForm.ts'
 import { serviceBookingPath } from '@/features/storefront/format.ts'
 import { AccountLink, CursorList, useCursorQuery } from '@/features/storefront/parts.tsx'
 import { ServiceCard, ServiceCardLink } from '@/features/storefront/ServiceCard.tsx'
@@ -130,13 +131,14 @@ export function CatalogPage() {
     })),
   })
 
-  const orgNames = useMemo(() => {
-    const names = new Map<string, string>()
+  const orgLabels = useMemo(() => {
+    const labels = new Map<string, { name: string; address: string | null }>()
     orgIds.forEach((id, index) => {
       const row = organizations[index]
-      if (row?.isSuccess) names.set(id, row.data.name)
+      if (!row?.isSuccess) return
+      labels.set(id, { name: row.data.name, address: formatAddressLine(row.data.address) })
     })
-    return names
+    return labels
   }, [orgIds, organizations])
 
   const filtered = Boolean(q) || durationMax != null || priceMax != null
@@ -168,7 +170,7 @@ export function CatalogPage() {
           emptyText={emptyText}
           transform={(items) => findServices(items, { durationMax, priceMax, sort })}
           renderItem={(service) => {
-            const salon = orgNames.get(service.organization_id)
+            const salon = orgLabels.get(service.organization_id)
             return (
               <ServiceCard
                 key={service.id}
@@ -178,9 +180,14 @@ export function CatalogPage() {
                 currency={service.currency}
                 salon={
                   salon ? (
-                    <Link className="text-link" to={`/b/${service.organization_id}`}>
-                      {salon}
-                    </Link>
+                    <span className="service-card__salon-line">
+                      <Link className="text-link" to={`/b/${service.organization_id}`}>
+                        {salon.name}
+                      </Link>
+                      {salon.address ? (
+                        <span className="service-card__address">{salon.address}</span>
+                      ) : null}
+                    </span>
                   ) : (
                     <Skeleton width={160} height={20} />
                   )

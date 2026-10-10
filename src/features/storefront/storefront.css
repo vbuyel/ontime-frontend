@@ -160,6 +160,18 @@
   color: var(--accent);
 }
 
+.service-card__salon-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em 0.5em;
+}
+
+.service-card__address {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .service-card__facts {
   display: flex;
   flex-wrap: wrap;

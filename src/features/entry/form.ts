@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { confirmEmail } from '@/api/auth.ts'
 import { isApiError } from '@/api/http.ts'
 import type { User } from '@/api/types.ts'
+import { addressFieldsObject, refineAddressFields } from '@/features/settings/addressForm.ts'
 
 const passwordEncoder = new TextEncoder()
 
@@ -64,7 +65,9 @@ export const businessSchema = z
     password: passwordSchema,
     password_confirmation: z.string(),
   })
+  .merge(addressFieldsObject)
   .superRefine(confirmPassword)
+  .superRefine(refineAddressFields)
 
 export const forgotSchema = z.object({
   email: emailSchema,

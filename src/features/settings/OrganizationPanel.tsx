@@ -10,6 +10,7 @@ import { zodResolver } from '@/auth/zodResolver.ts'
 import { applyFieldNotice, bannerFrom, timeZoneOptions, useCountdown, type Banner } from '@/features/entry/form.ts'
 import { slotStepOptions } from '@/features/settings/copy.ts'
 import { rememberAccountNotice } from '@/features/settings/notice.ts'
+import { addressFieldAliases } from '@/features/settings/addressForm.ts'
 import {
   archiveFailure,
   organizationChanges,
@@ -128,7 +129,7 @@ function OrganizationForm({ organization }: { organization: Organization }) {
     } catch (error) {
       const failure = organizationFailure(error)
       if (failure.kind === 'fields') {
-        const assigned = applyFieldNotice(form, failure.fields)
+        const assigned = applyFieldNotice(form, failure.fields, addressFieldAliases)
         if (!assigned) setBanner({ kind: 'text', text: 'Запрос не выполнен' })
         return
       }
@@ -197,6 +198,37 @@ function OrganizationForm({ organization }: { organization: Organization }) {
           disabled={busy}
           error={form.formState.errors.min_lead_minutes?.message}
           {...form.register('min_lead_minutes')}
+        />
+        <TextField
+          label="Страна"
+          autoComplete="country"
+          autoCapitalize="characters"
+          spellCheck={false}
+          hint="Адрес необязателен: страна, город, улица / проспект, дом. Очистите поля, чтобы удалить адрес"
+          disabled={busy}
+          error={form.formState.errors.country?.message}
+          {...form.register('country')}
+        />
+        <TextField
+          label="Город"
+          autoComplete="address-level2"
+          disabled={busy}
+          error={form.formState.errors.city?.message}
+          {...form.register('city')}
+        />
+        <TextField
+          label="Улица / Проспект"
+          autoComplete="street-address"
+          disabled={busy}
+          error={form.formState.errors.street?.message}
+          {...form.register('street')}
+        />
+        <TextField
+          label="Дом"
+          autoComplete="off"
+          disabled={busy}
+          error={form.formState.errors.building?.message}
+          {...form.register('building')}
         />
         <Button type="submit" variant="primary" disabled={busy || paused} aria-busy={pending || undefined}>
           {pending ? 'Сохраняем…' : 'Сохранить'}
