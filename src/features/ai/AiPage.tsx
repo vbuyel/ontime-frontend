@@ -234,9 +234,8 @@ export function AiPage() {
               <p className="ai__plan-label">Подписка</p>
               <p className="ai__plan-price">
                 {formatMoney(price, subscription.data.currency || null)}
-                <span> / месяц</span>
+                <span>/мес</span>
               </p>
-              <p className="ai__plan-quota">До {subscription.data.monthly_quota} сессий в месяц</p>
               <CheckoutButton returnedFromCheckout={awaitingPayment} />
             </div>
           ) : null}
@@ -280,7 +279,7 @@ export function AiPage() {
                     {price ? (
                       <>
                         <dt>Цена</dt>
-                        <dd>{formatMoney(price, subscription.data.currency || null)}</dd>
+                        <dd>{formatMoney(price, subscription.data.currency || null)}/мес</dd>
                       </>
                     ) : null}
                     <dt>Осталось в этом месяце</dt>

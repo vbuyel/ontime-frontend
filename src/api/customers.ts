@@ -38,6 +38,19 @@ export function updateCustomer(
   return patch<Customer>(`/customers/${encodeURIComponent(id)}`, changes, options)
 }
 
+/** The signed-in customer's own profile. */
+export function getMyProfile(options?: RequestOptions): Promise<Customer> {
+  return request<Customer>('GET', '/customers/me', { auth: true, ...options })
+}
+
+/** A customer changes their own first / last name. */
+export function updateMyProfile(
+  changes: Pick<CustomerPatch, 'first_name' | 'last_name'>,
+  options?: RequestOptions,
+): Promise<Customer | undefined> {
+  return patch<Customer>('/customers/me', changes, { auth: true, ...options })
+}
+
 export function deleteCustomer(id: string, options?: RequestOptions): Promise<void> {
   return request<void>('DELETE', `/customers/${encodeURIComponent(id)}`, options)
 }

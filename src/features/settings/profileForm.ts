@@ -63,3 +63,10 @@ export function deleteRefusal(error: unknown): { lastAdmin: boolean; text: strin
   if (error.status === 429) return { lastAdmin: false, text: 'Слишком много попыток.' }
   return { lastAdmin: false, text: error.detail || 'Аккаунт не удалён' }
 }
+
+export const nameSchema = z.object({
+  first_name: z.string().trim().min(1, 'Укажите имя').max(100, 'Имя не длиннее 100 символов'),
+  last_name: z.string().trim().min(1, 'Укажите фамилию').max(100, 'Фамилия не длиннее 100 символов'),
+})
+
+export type NameValues = z.infer<typeof nameSchema>

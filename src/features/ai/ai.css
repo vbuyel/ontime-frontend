@@ -274,13 +274,6 @@
   font-weight: var(--font-weight-body);
 }
 
-.ai__plan-quota {
-  margin: 0 0 var(--space-2);
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 /* —— Studio —— */
 .ai__studio {
   display: flex;

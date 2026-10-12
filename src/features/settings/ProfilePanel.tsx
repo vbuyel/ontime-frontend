@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider.tsx'
 import { forgetLocalSession, omitNextReturn } from '@/auth/session.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { applyFieldNotice, bannerFrom, passwordHint, useCountdown, type Banner } from '@/features/entry/form.ts'
+import { NamePanel } from '@/features/settings/NamePanel.tsx'
 import { rememberAccountNotice, type AccountNotice } from '@/features/settings/notice.ts'
 import {
   deleteRefusal,
@@ -126,6 +127,7 @@ export function ProfilePanel() {
 
   return (
     <div className="settings__panel">
+      {user.role === 'customer' ? <NamePanel /> : null}
       <form className="settings__form" noValidate onSubmit={form.handleSubmit(onSubmit)}>
         {banner ? <FormNotice banner={banner} wait={wait} /> : null}
         {pendingEmail ? (
