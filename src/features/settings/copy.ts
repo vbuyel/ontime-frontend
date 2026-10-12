@@ -33,7 +33,6 @@ const events: Record<string, string> = {
 const channels: Record<string, string> = {
   internal: 'В приложении',
   email: 'Письмо',
-  viber: 'Viber',
   telegram: 'Telegram',
 }
 

@@ -28,10 +28,10 @@ export function SettingsPage() {
 
   if (!user) return null
 
-  const tabs = [{ id: 'profile', label: 'Профиль', content: <ProfilePanel /> }]
-  if (user.role === 'customer') {
-    tabs.push({ id: 'notifications', label: 'Уведомления', content: <NotificationsPanel /> })
-  }
+  const tabs = [
+    { id: 'profile', label: 'Профиль', content: <ProfilePanel /> },
+    { id: 'notifications', label: 'Уведомления', content: <NotificationsPanel role={user.role} /> },
+  ]
   if (user.role === 'staff' || user.role === 'admin') {
     tabs.push({ id: 'calendar', label: 'Календарь', content: <CalendarPanel role={user.role} /> })
   }

@@ -4,7 +4,7 @@ import type {
   Notification,
   NotificationPreferences,
   NotificationPreferencesRequest,
-  ViberLink,
+  TelegramLink,
 } from '@/api/types.ts'
 
 export function listNotifications(
@@ -28,6 +28,10 @@ export function updateNotificationPreferences(
   return request<NotificationPreferences>('PUT', '/notifications/preferences', { ...options, body })
 }
 
-export function linkViber(options?: RequestOptions): Promise<ViberLink> {
-  return request<ViberLink>('POST', '/notifications/viber/link', options)
+export function linkTelegram(options?: RequestOptions): Promise<TelegramLink> {
+  return request<TelegramLink>('POST', '/notifications/telegram/link', options)
+}
+
+export function unlinkTelegram(options?: RequestOptions): Promise<void> {
+  return request<void>('DELETE', '/notifications/telegram/link', options)
 }

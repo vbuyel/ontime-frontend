@@ -349,16 +349,16 @@ export type Notification = {
 
 export type NotificationPreferences = {
   email_enabled: boolean
-  viber_enabled: boolean
-  viber_linked: boolean
+  telegram_enabled: boolean
+  telegram_linked: boolean
 }
 
 export type NotificationPreferencesRequest = {
   email_enabled: boolean
-  viber_enabled: boolean
+  telegram_enabled: boolean
 }
 
-export type ViberLink = {
+export type TelegramLink = {
   deep_link: string
   expires_in: string
 }
