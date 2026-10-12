@@ -525,19 +525,75 @@
       (() => {
         'use strict'
 
-        function resolveWsUrl() {
+        /** True only when this window was opened by a page of our own origin. */
+        function openedByApp() {
           try {
-            const fromQuery = new URLSearchParams(window.location.search).get('ws')
-            if (fromQuery && /^wss?:\/\//i.test(fromQuery)) return fromQuery
+            return Boolean(window.opener) && window.opener.location.origin === window.location.origin
           } catch {
-            /* ignore bad search */
+            return false // cross-origin opener: reading its location throws
           }
-          // Same-origin /stream (Vite proxy) so ngrok HTTPS uses wss on this host.
-          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-          return `${protocol}//${window.location.host}/stream`
         }
 
-        const WS_URL = resolveWsUrl()
+        /** Camera ticket handed over in the fragment by the app; removed from the address bar. */
+        function takeTicket() {
+          const ticket = new URLSearchParams(window.location.hash.slice(1)).get('ticket') || ''
+          if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search)
+          }
+          return ticket
+        }
+
+        function resolveWsBase() {
+          // A ?ws= override decides where the camera frames go, so it is honoured only
+          // when the app itself opened this window — never from a link someone sent.
+          let base = null
+          if (openedByApp()) {
+            try {
+              const fromQuery = new URLSearchParams(window.location.search).get('ws')
+              if (fromQuery && /^wss?:\/\//i.test(fromQuery)) base = fromQuery
+            } catch {
+              /* ignore bad search */
+            }
+          }
+          if (!base) {
+            // Same-origin /stream (Vite proxy) so ngrok HTTPS uses wss on this host.
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+            base = `${protocol}//${window.location.host}/stream`
+          }
+          return base
+        }
+
+        const WS_BASE = resolveWsBase()
+        const TICKET_REFRESH_AFTER_MS = 5 * 60 * 1000
+        let cameraTicket = takeTicket()
+        let cameraTicketAt = Date.now()
+
+        /** A fresh ticket from the app window that opened this one (null if unavailable). */
+        async function requestFreshTicket() {
+          try {
+            if (openedByApp() && typeof window.opener.__ontimeCameraTicket === 'function') {
+              const value = await window.opener.__ontimeCameraTicket()
+              return typeof value === 'string' && value ? value : null
+            }
+          } catch {
+            /* opener closed or signed out: keep the old ticket */
+          }
+          return null
+        }
+
+        /** The socket URL; the short-lived ticket is renewed once it is old or was refused. */
+        async function currentWsUrl(forceRefresh) {
+          if (forceRefresh || Date.now() - cameraTicketAt > TICKET_REFRESH_AFTER_MS) {
+            const fresh = await requestFreshTicket()
+            if (fresh) {
+              cameraTicket = fresh
+              cameraTicketAt = Date.now()
+            }
+          }
+          const url = new URL(WS_BASE)
+          if (cameraTicket) url.searchParams.set('ticket', cameraTicket)
+          return url.toString()
+        }
         const TARGET_FPS = 12
         const FRAME_INTERVAL_MS = 1000 / TARGET_FPS
         const RECONNECT_BASE_MS = 2000
@@ -1102,7 +1158,7 @@
           }, delay)
         }
 
-        function connectWs() {
+        async function connectWs() {
           clearReconnectTimer()
           if (state.ws) {
             try {
@@ -1117,9 +1173,13 @@
             state.ws = null
           }
 
+          // After a failed attempt the ticket may have been refused: ask for a new one.
+          const wsUrl = await currentWsUrl(state.reconnectAttempt > 0)
+          if (state.ws) return // another connect finished while the ticket was fetched
+
           let socket
           try {
-            socket = new WebSocket(WS_URL)
+            socket = new WebSocket(wsUrl)
           } catch {
             scheduleReconnect()
             return

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { checkoutAiSubscription, getAiSubscription } from '@/api/ai.ts'
+import { checkoutAiSubscription, createCameraTicket, getAiSubscription } from '@/api/ai.ts'
 import { isApiError } from '@/api/http.ts'
 import type { AiSubscription } from '@/api/types.ts'
 import { formatMoney } from '@/features/visits/format.ts'
@@ -10,6 +10,14 @@ import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 import './ai.css'
+
+/**
+ * The camera window is a static page with no session of its own. It asks this window
+ * (same origin, checked on its side) for a fresh WebSocket ticket when it reconnects
+ * after the previous one expired.
+ */
+;(window as unknown as { __ontimeCameraTicket?: () => Promise<string> }).__ontimeCameraTicket =
+  async () => (await createCameraTicket({ auth: true })).ticket
 
 function wantsOpenStudio(params: URLSearchParams): boolean {
   return params.get('open') === '1' || params.get('try') === '1'
@@ -50,6 +58,7 @@ export function AiPage() {
   const [params, setParams] = useSearchParams()
   const [awaitingPayment] = useState(() => params.get('subscribed') === '1')
   const [studioOpen, setStudioOpen] = useState(() => wantsOpenStudio(params))
+  const [cameraFailure, setCameraFailure] = useState<string | null>(null)
   const studioRef = useRef<HTMLElement | null>(null)
   const subscription = useQuery({
     queryKey: ['ai', 'subscription'],
@@ -83,7 +92,8 @@ export function AiPage() {
     setStudioOpen(true)
   }
 
-  function openAiCameraWindow() {
+  async function openAiCameraWindow() {
+    setCameraFailure(null)
     const width = screen.availWidth || window.innerWidth || 1280
     const height = screen.availHeight || window.innerHeight || 900
     const features = [
@@ -93,9 +103,21 @@ export function AiPage() {
       'left=0',
       'top=0',
     ].join(',')
-    const cameraUrl = `/ai-camera/index.html?v=hud-crop-png-1&ws=${encodeURIComponent(resolveAiCameraWsUrl())}`
-    const win = window.open(cameraUrl, 'ontime-ai-camera', features)
+    // Open synchronously (inside the click) so popup blockers allow it; navigate once
+    // the ticket is here. The ticket rides in the fragment, which never reaches a server.
+    const win = window.open('about:blank', 'ontime-ai-camera', features)
     if (!win) return
+    let ticket: string
+    try {
+      ticket = (await createCameraTicket({ auth: true })).ticket
+    } catch (error) {
+      win.close()
+      setCameraFailure(isApiError(error) ? error.detail || 'Не удалось открыть AI Камеру' : 'Нет соединения с сервером')
+      return
+    }
+    win.location.href =
+      `/ai-camera/index.html?v=hud-crop-png-1&ws=${encodeURIComponent(resolveAiCameraWsUrl())}` +
+      `#ticket=${encodeURIComponent(ticket)}`
     try {
       win.focus()
       win.moveTo?.(0, 0)
@@ -281,10 +303,11 @@ export function AiPage() {
                 <Button
                   variant="primary"
                   className="ai__cta-primary"
-                  onClick={openAiCameraWindow}
+                  onClick={() => void openAiCameraWindow()}
                 >
                   Открыть AI Камеру
                 </Button>
+                {cameraFailure ? <ErrorMessage>{cameraFailure}</ErrorMessage> : null}
               </div>
               {subscription.data && !subscription.data.active ? (
                 <div className="ai__subscribe-row">

@@ -2,6 +2,7 @@ import { request } from '@/api/http.ts'
 import type { RequestOptions } from '@/api/http.ts'
 import type {
   AiSubscription,
+  CameraTicket,
   Generation,
   GenerationRequest,
   ImageContentType,
@@ -15,6 +16,11 @@ export function checkoutAiSubscription(options?: RequestOptions): Promise<UrlRes
 
 export function getAiSubscription(options?: RequestOptions): Promise<AiSubscription> {
   return request<AiSubscription>('GET', '/ai/subscription', options)
+}
+
+/** Short-lived ticket for the live camera WebSocket (`/stream?ticket=…`). */
+export function createCameraTicket(options?: RequestOptions): Promise<CameraTicket> {
+  return request<CameraTicket>('POST', '/ai/camera-ticket', options)
 }
 
 export function createAiUploadUrl(
