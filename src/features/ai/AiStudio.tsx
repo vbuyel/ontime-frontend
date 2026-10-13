@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { aiSchema, consentRequired, promptHint } from './form.ts'
 import { readAiSession, rememberGeneration, subscribeAiSession, syncGeneration } from './session.ts'
-import { imageContentType, uploadAiPhoto } from './upload.ts'
+import { imageContentType, normalizeUploadUrl, uploadAiPhoto } from './upload.ts'
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 const POLL_MS = 2000
@@ -199,7 +199,7 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
 /** The right-hand pane next to the photo: waiting, in progress, failed or the finished image. */
 function ResultPane({ generation }: { generation: Generation | null }) {
   if (generation?.status === 'succeeded' && generation.result_url) {
-    return <SucceededResult generation={generation} url={generation.result_url} />
+    return <SucceededResult generation={generation} url={normalizeUploadUrl(generation.result_url)} />
   }
   let text = 'Здесь появится результат'
   let tone: 'idle' | 'busy' | 'failed' = 'idle'

@@ -17,6 +17,13 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      // Presigned photo uploads: the S3 endpoint is localhost:9000 on the dev machine, which a
+      // phone cannot reach. upload.ts rewrites local storage URLs to this same-origin path.
+      '/storage': {
+        target: 'http://localhost:9000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/storage/, ''),
+      },
     },
   },
   resolve: {

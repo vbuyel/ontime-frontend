@@ -22,12 +22,18 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-function normalizeUploadUrl(raw: string): string {
+const LOCAL_STORAGE_HOSTS = new Set(['rustfs', 'localhost', '127.0.0.1'])
+
+/**
+ * Local dev storage (localhost / the in-cluster `rustfs` host) is unreachable from a phone or an
+ * HTTPS tunnel, so those uploads and result images go through the dev server's same-origin `/storage` proxy.
+ * Presigned POST policies are not bound to the host, so the signature stays valid.
+ */
+export function normalizeUploadUrl(raw: string): string {
   try {
     const url = new URL(raw)
-    if (url.hostname === 'rustfs') {
-      url.hostname = 'localhost'
-      return url.toString()
+    if (import.meta.env.DEV && LOCAL_STORAGE_HOSTS.has(url.hostname)) {
+      return `${window.location.origin}/storage${url.pathname}${url.search}`
     }
     return raw
   } catch {
