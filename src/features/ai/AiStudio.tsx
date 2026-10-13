@@ -1,0 +1,286 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { createAiUploadUrl, createGeneration, getGeneration } from '@/api/ai.ts'
+import { isApiError } from '@/api/http.ts'
+import type { Generation } from '@/api/types.ts'
+import { Button } from '@/ui/Button.tsx'
+import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
+import { aiSchema, consentRequired, promptHint } from './form.ts'
+import { readAiSession, rememberGeneration, subscribeAiSession, syncGeneration } from './session.ts'
+import { imageContentType, uploadAiPhoto } from './upload.ts'
+
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
+const POLL_MS = 2000
+
+function isFinished(generation: Generation | null | undefined): boolean {
+  return generation?.status === 'succeeded' || generation?.status === 'failed'
+}
+
+type AiStudioProps = {
+  /** A photo supplied by the caller (e.g. a camera snapshot). Hides the file picker. */
+  photo?: File | null
+}
+
+/** Photo -> prompt -> queued generation -> polled result. No live stream. */
+export function AiStudio({ photo }: AiStudioProps = {}) {
+  const queryClient = useQueryClient()
+  const session = useSyncExternalStore(subscribeAiSession, readAiSession)
+  const current = session.current
+
+  const [picked, setPicked] = useState<File | null>(null)
+  const external = photo !== undefined
+  const file = external ? photo : picked
+  const setFile = setPicked
+  const [prompt, setPrompt] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  // The photo the current generation was made from. A different photo starts a clean pane.
+  const [submitted, setSubmitted] = useState<File | null>(null)
+  const abort = useRef<AbortController | null>(null)
+
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview)
+  }, [preview])
+  useEffect(() => () => abort.current?.abort(), [])
+
+  const currentId = current?.id
+  const polled = useQuery<Generation>({
+    queryKey: ['ai', 'generation', currentId],
+    enabled: currentId != null && !isFinished(current),
+    refetchInterval: (query) => (isFinished(query.state.data) ? false : POLL_MS),
+    queryFn: ({ signal }) => getGeneration(currentId as string, { auth: true, signal }),
+  })
+
+  useEffect(() => {
+    if (!polled.data) return
+    syncGeneration(polled.data)
+    if (isFinished(polled.data)) {
+      void queryClient.invalidateQueries({ queryKey: ['ai', 'subscription'] })
+    }
+  }, [polled.data, queryClient])
+
+  const busy = pending || (current != null && !isFinished(current))
+  const shown = file != null && submitted === file ? current : null
+
+  function onFile(next: File | null) {
+    setFailure(null)
+    if (next && imageContentType(next) === null) {
+      setFile(null)
+      setFailure('Нужен файл JPEG или PNG.')
+      return
+    }
+    if (next && next.size > MAX_PHOTO_BYTES) {
+      setFile(null)
+      setFailure('Фото больше 10 МБ.')
+      return
+    }
+    setFile(next)
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    setFailure(null)
+    if (!file) {
+      setFailure('Сначала выберите фото.')
+      return
+    }
+    const parsed = aiSchema.safeParse({ prompt, service_id: '', consent })
+    if (!parsed.success) {
+      setFailure(parsed.error.issues[0]?.message ?? promptHint)
+      return
+    }
+    if (!parsed.data.consent) {
+      setFailure(consentRequired)
+      return
+    }
+    const contentType = imageContentType(file)
+    if (contentType === null) return
+
+    abort.current?.abort()
+    const controller = new AbortController()
+    abort.current = controller
+    setPending(true)
+    try {
+      const target = await createAiUploadUrl(contentType, { auth: true, signal: controller.signal })
+      await uploadAiPhoto(target, file, controller.signal)
+      const generation = await createGeneration(
+        {
+          prompt: parsed.data.prompt,
+          source_storage_key: target.storage_key,
+          consent_photo_processing: true,
+        },
+        { auth: true, signal: controller.signal },
+      )
+      rememberGeneration(generation)
+      // The result is shown next to this very photo, so it stays on screen.
+      setSubmitted(file)
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setFailure(generationFailure(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form className="ai__studio-form" onSubmit={(e) => void onSubmit(e)} noValidate>
+      {external ? null : (
+        <>
+          <div className="ai__field">
+            <span>1. Ваше фото (JPEG или PNG, до 10 МБ)</span>
+            <label className={`ai__file-pick${busy ? ' ai__file-pick--disabled' : ''}`}>
+              <input
+                className="ai__file-input"
+                type="file"
+                accept="image/jpeg,image/png"
+                disabled={busy}
+                onChange={(e) => {
+                  onFile(e.target.files?.[0] ?? null)
+                  // Picking the same file again must still fire onChange.
+                  e.target.value = ''
+                }}
+              />
+              <span className="ai__file-button">{file ? 'Заменить' : 'Выбрать фото'}</span>
+              <span className={`ai__file-name${file ? ' ai__file-name--chosen' : ''}`}>
+                {file ? file.name : 'Файл не выбран'}
+              </span>
+            </label>
+          </div>
+        </>
+      )}
+
+      {preview ? (
+        <div className="ai__compare">
+          <figure className="ai__pane">
+            <img src={preview} alt="Ваше фото" />
+            <figcaption>Ваше фото</figcaption>
+          </figure>
+          <ResultPane generation={shown} />
+        </div>
+      ) : null}
+
+      <label className="ai__field">
+        <span>{external ? 'Какой образ хотите увидеть' : '2. Какой образ хотите увидеть'}</span>
+        <textarea
+          rows={3}
+          maxLength={1000}
+          value={prompt}
+          disabled={busy}
+          placeholder="Например: короткое каре, тёплый русый"
+          onChange={(e) => setPrompt(e.target.value)}
+        />
+      </label>
+
+      <label className="ai__consent">
+        <input
+          type="checkbox"
+          checked={consent}
+          disabled={busy}
+          onChange={(e) => setConsent(e.target.checked)}
+        />
+        <span>
+          Согласен(на) на обработку фото. Оригинал удаляется сразу после генерации.
+        </span>
+      </label>
+
+      {failure ? <ErrorMessage>{failure}</ErrorMessage> : null}
+
+      <Button type="submit" variant="primary" disabled={busy} aria-busy={busy || undefined}>
+        {busy ? 'Генерируем…' : 'Сгенерировать образ'}
+      </Button>
+
+    </form>
+  )
+}
+
+/** The right-hand pane next to the photo: waiting, in progress, failed or the finished image. */
+function ResultPane({ generation }: { generation: Generation | null }) {
+  if (generation?.status === 'succeeded' && generation.result_url) {
+    return <SucceededResult generation={generation} url={generation.result_url} />
+  }
+  let text = 'Здесь появится результат'
+  let tone: 'idle' | 'busy' | 'failed' = 'idle'
+  if (generation?.status === 'queued') {
+    text = 'В очереди…'
+    tone = 'busy'
+  } else if (generation?.status === 'running') {
+    text = 'Генерируем образ, это занимает до минуты…'
+    tone = 'busy'
+  } else if (generation?.status === 'failed') {
+    text = failedText(generation.error)
+    tone = 'failed'
+  }
+  return (
+    <div
+      className={`ai__pane ai__pane--empty ai__pane--${tone}`}
+      role={tone === 'failed' ? 'alert' : 'status'}
+      aria-busy={tone === 'busy' || undefined}
+    >
+      {tone === 'busy' ? <span className="ai__spinner" aria-hidden="true" /> : null}
+      <p>{text}</p>
+    </div>
+  )
+}
+
+function SucceededResult({ generation, url }: { generation: Generation; url: string }) {
+  const [saving, setSaving] = useState(false)
+  const [saveFailure, setSaveFailure] = useState<string | null>(null)
+
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    setSaveFailure(null)
+    try {
+      // Fetched as a blob: the `download` attribute is ignored for cross-origin links.
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(String(response.status))
+      const blob = await response.blob()
+      const extension = blob.type === 'image/png' ? 'png' : 'jpg'
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = `ontime-look.${extension}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
+    } catch {
+      // Storage may not allow this origin: let the browser open the image so it can be saved.
+      window.open(url, '_blank', 'noopener')
+      setSaveFailure('Не удалось сохранить автоматически: изображение открыто в новой вкладке.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <figure className="ai__pane ai__result">
+      <img src={url} alt={`Результат: ${generation.prompt}`} />
+      <figcaption>Результат</figcaption>
+      <Button variant="primary" disabled={saving} aria-busy={saving || undefined} onClick={() => void save()}>
+        {saving ? 'Сохраняем…' : 'Сохранить изображение'}
+      </Button>
+      {saveFailure ? <ErrorMessage>{saveFailure}</ErrorMessage> : null}
+    </figure>
+  )
+}
+
+function failedText(error: string | null): string {
+  if (error?.startsWith('rejected')) return 'Запрос отклонён системой безопасности. Измените описание или фото.'
+  return 'Не удалось сгенерировать образ. Попробуйте ещё раз.'
+}
+
+function generationFailure(error: unknown): string {
+  if (error instanceof Error && !isApiError(error)) return error.message
+  if (!isApiError(error)) return 'Нет соединения с сервером'
+  if (error.status === 402) return 'Нужна активная подписка.'
+  if (error.status === 429) {
+    return error.retryAfter != null && error.retryAfter > 0
+      ? `Лимит исчерпан. Повторите через ${error.retryAfter} с.`
+      : 'Лимит генераций на сегодня исчерпан.'
+  }
+  return error.detail || 'Не удалось запустить генерацию'
+}

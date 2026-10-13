@@ -382,11 +382,6 @@ export type UrlResponse = {
   url: string
 }
 
-export type CameraTicket = {
-  ticket: string
-  expires_in: number
-}
-
 export type AuditEntry = {
   id: string
   event: string

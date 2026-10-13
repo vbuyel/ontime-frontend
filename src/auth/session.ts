@@ -128,10 +128,25 @@ function refresh(force: boolean): Promise<AccessRefreshResult> {
   }
 
   if (force) accessToken = null
-  refreshFlight = runRefresh(current).finally(() => {
+  refreshFlight = withRefreshLock(async () => {
+    // Another window (the AI camera popup, a second tab) may have rotated the token while
+    // this one waited for the lock: use the stored one, never a token already spent.
+    const latest = readRefresh() ?? current
+    return runRefresh(latest)
+  }).finally(() => {
     refreshFlight = null
   })
   return refreshFlight
+}
+
+/**
+ * Refresh tokens rotate and a reused one revokes every session. Windows of the same browser
+ * share the stored token, so their refreshes are serialised across windows.
+ */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  if (!locks) return task()
+  return locks.request('ontime.refresh', task)
 }
 
 async function doRestore(): Promise<User | null> {

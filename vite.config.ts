@@ -17,15 +17,6 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
-      '/stream': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        ws: true,
-      },
-      '/camera': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
     },
   },
   resolve: {

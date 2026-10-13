@@ -74,6 +74,9 @@ export function Shell() {
     return <Navigate to={homeForRole(auth.user.role)} replace />
   }
 
+  // The AI camera lives in its own popup window: no navigation chrome around it.
+  if (location.pathname === '/ai/camera') return <Outlet />
+
   return (
     <RoleShell
       role={auth.user.role}

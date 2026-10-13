@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { checkoutAiSubscription, createCameraTicket, getAiSubscription } from '@/api/ai.ts'
+import { checkoutAiSubscription, getAiSubscription } from '@/api/ai.ts'
 import { isApiError } from '@/api/http.ts'
 import type { AiSubscription } from '@/api/types.ts'
 import { formatMoney } from '@/features/visits/format.ts'
@@ -9,48 +9,11 @@ import { errorText } from '@/features/visits/useVisitFacts.ts'
 import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
+import { AiStudio } from './AiStudio.tsx'
 import './ai.css'
-
-/**
- * The camera window is a static page with no session of its own. It asks this window
- * (same origin, checked on its side) for a fresh WebSocket ticket when it reconnects
- * after the previous one expired.
- */
-;(window as unknown as { __ontimeCameraTicket?: () => Promise<string> }).__ontimeCameraTicket =
-  async () => (await createCameraTicket({ auth: true })).ticket
 
 function wantsOpenStudio(params: URLSearchParams): boolean {
   return params.get('open') === '1' || params.get('try') === '1'
-}
-
-/**
- * WebSocket URL for the live AI camera page (static HTML cannot read Vite env).
- * Backend health: GET /camera/health → { ws_url: "/stream", mode, … }.
- */
-function resolveAiCameraWsUrl(): string {
-  const explicit = import.meta.env.VITE_AI_CAMERA_WS_URL
-  if (typeof explicit === 'string' && explicit.trim()) return explicit.trim()
-
-  const api = import.meta.env.VITE_API_URL
-  if (typeof api === 'string' && api.trim()) {
-    const trimmed = api.trim()
-    if (/^https?:\/\//i.test(trimmed)) {
-      try {
-        const url = new URL(trimmed)
-        const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-        return `${protocol}//${url.host}/stream`
-      } catch {
-        /* fall through */
-      }
-    } else {
-      // Same-origin path (Vite proxy): use the page host so ngrok HTTPS → wss works.
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      return `${protocol}//${window.location.host}/stream`
-    }
-  }
-
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  return `${protocol}//${window.location.host}/stream`
 }
 
 export function AiPage() {
@@ -58,7 +21,6 @@ export function AiPage() {
   const [params, setParams] = useSearchParams()
   const [awaitingPayment] = useState(() => params.get('subscribed') === '1')
   const [studioOpen, setStudioOpen] = useState(() => wantsOpenStudio(params))
-  const [cameraFailure, setCameraFailure] = useState<string | null>(null)
   const studioRef = useRef<HTMLElement | null>(null)
   const subscription = useQuery({
     queryKey: ['ai', 'subscription'],
@@ -92,39 +54,14 @@ export function AiPage() {
     setStudioOpen(true)
   }
 
-  async function openAiCameraWindow() {
-    setCameraFailure(null)
-    const width = screen.availWidth || window.innerWidth || 1280
-    const height = screen.availHeight || window.innerHeight || 900
-    const features = [
-      'popup=yes',
-      `width=${width}`,
-      `height=${height}`,
-      'left=0',
-      'top=0',
-    ].join(',')
-    // Open synchronously (inside the click) so popup blockers allow it; navigate once
-    // the ticket is here. The ticket rides in the fragment, which never reaches a server.
-    const win = window.open('about:blank', 'ontime-ai-camera', features)
-    if (!win) return
-    let ticket: string
-    try {
-      ticket = (await createCameraTicket({ auth: true })).ticket
-    } catch (error) {
-      win.close()
-      setCameraFailure(isApiError(error) ? error.detail || 'Не удалось открыть AI Камеру' : 'Нет соединения с сервером')
-      return
-    }
-    win.location.href =
-      `/ai-camera/index.html?v=hud-crop-png-1&ws=${encodeURIComponent(resolveAiCameraWsUrl())}` +
-      `#ticket=${encodeURIComponent(ticket)}`
-    try {
-      win.focus()
-      win.moveTo?.(0, 0)
-      win.resizeTo?.(width, height)
-    } catch {
-      /* popup APIs may be restricted */
-    }
+  function openCameraWindow() {
+    const width = Math.min(820, screen.availWidth || 820)
+    const height = Math.min(900, screen.availHeight || 900)
+    const features = `popup=yes,width=${width},height=${height}`
+    const win = window.open('/ai/camera', 'ontime-ai-camera', features)
+    // Popup blocked: fall back to the same tab so the camera still opens.
+    if (!win) window.location.assign('/ai/camera')
+    else win.focus()
   }
 
   const active = subscription.data?.active === true
@@ -189,7 +126,7 @@ export function AiPage() {
           </h1>
           <p className="ai__headline">Увидьте образ до визита</p>
           <p className="ai__support">
-            Живая камера с AI-фильтром в реальном времени — подписка не привязана к организации.
+            Загрузите фото, опишите желаемый образ — и получите результат. Подписка не привязана к организации.
           </p>
           <div className="ai__cta">
             <Button
@@ -198,14 +135,14 @@ export function AiPage() {
               onClick={openStudio}
               disabled={subscription.isPending && !studioOpen}
             >
-              {active ? 'Открыть AI Камеру' : 'Попробовать без подписки'}
+              {active ? 'Создать образ' : 'Посмотреть, как это работает'}
             </Button>
             {!active && !subscription.isPending && subscription.data ? (
               <CheckoutButton returnedFromCheckout={awaitingPayment} />
             ) : null}
           </div>
           {!active && !subscription.isPending ? (
-            <p className="ai__fineprint">Можно открыть камеру сразу — оплата не нужна для этой сессии.</p>
+            <p className="ai__fineprint">Для генерации нужна активная подписка.</p>
           ) : null}
         </div>
       </section>
@@ -217,16 +154,16 @@ export function AiPage() {
           </h2>
           <ul className="ai__beats">
             <li>
-              <h3>Фильтр в реальном времени</h3>
-              <p>Опишите стиль в промпте — обработанный кадр приходит по WebSocket на живой превью.</p>
+              <h3>Фото → результат</h3>
+              <p>Загрузите своё фото и опишите стиль — готовое изображение появится через несколько секунд.</p>
             </li>
             <li>
               <h3>Без привязки к организации</h3>
-              <p>Подписка на AI Камеру личная: пользуйтесь ею в любом контексте OnTime.</p>
+              <p>Подписка личная: пользуйтесь ею в любом контексте OnTime.</p>
             </li>
             <li>
-              <h3>Передняя и задняя камера</h3>
-              <p>Переключайте камеры и запускайте поток одним касанием на телефоне.</p>
+              <h3>Конфиденциальность</h3>
+              <p>Оригинал фото удаляется сразу после генерации.</p>
             </li>
           </ul>
           {subscription.data && !active && price ? (
@@ -248,8 +185,8 @@ export function AiPage() {
             <h2 id="ai-studio-title">AI Камера</h2>
             <p className="ai__note">
               {active
-                ? 'Подписка активна. Запустите поток и опишите желаемый фильтр.'
-                : 'Режим без подписки. Если сервер ограничит доступ, оформите подписку ниже.'}
+                ? 'Подписка активна. Загрузите фото и опишите желаемый образ.'
+                : 'Для генерации оформите подписку ниже.'}
             </p>
           </div>
           {subscription.isPending ? (
@@ -294,20 +231,23 @@ export function AiPage() {
                   ● Без подписки
                 </p>
               ) : null}
-              <div className="ai__camera-panel">
-                <p className="ai__camera-panel-lead">
-                  Живая AI Камера открывается в отдельном окне — удобнее для полноэкранного
-                  превью и доступа к камере.
-                </p>
-                <Button
-                  variant="primary"
-                  className="ai__cta-primary"
-                  onClick={() => void openAiCameraWindow()}
-                >
-                  Открыть AI Камеру
-                </Button>
-                {cameraFailure ? <ErrorMessage>{cameraFailure}</ErrorMessage> : null}
-              </div>
+              {active ? (
+                <>
+                  <div className="ai__camera-panel">
+                    <p className="ai__camera-panel-lead">
+                      Камера открывается в отдельном окне: сделайте снимок, затем опишите
+                      желаемый образ и отправьте его AI.
+                    </p>
+                    <Button variant="primary" className="ai__cta-primary" onClick={openCameraWindow}>
+                      Открыть камеру
+                    </Button>
+                  </div>
+                  <details className="ai__upload">
+                    <summary>Или загрузить готовое фото</summary>
+                    <AiStudio />
+                  </details>
+                </>
+              ) : null}
               {subscription.data && !subscription.data.active ? (
                 <div className="ai__subscribe-row">
                   <CheckoutButton returnedFromCheckout={awaitingPayment} />

@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
 import { Screen } from '@/app/Screen.tsx'
+import { AiCameraPage } from '@/features/ai/AiCameraPage.tsx'
 import { AiPage } from '@/features/ai/AiPage.tsx'
 import { BookRoute } from '@/features/booking/BookPage.tsx'
 import { CatalogPage } from '@/features/catalog/CatalogPage.tsx'
@@ -48,6 +49,7 @@ const screens = [
   { path: '/visits/:id', title: 'Визит' },
   { path: '/visits', title: 'Мои визиты' },
   { path: '/book', title: 'Запись' },
+  { path: '/ai/camera', title: 'AI Камера' },
   { path: '/ai', title: 'AI Камера' },
   { path: '/work/portfolio', title: 'Портфолио' },
   { path: '/work', title: 'Сегодня' },
@@ -98,6 +100,8 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <VisitsPage />
     case '/book':
       return <BookRoute />
+    case '/ai/camera':
+      return <AiCameraPage />
     case '/ai':
       return <AiPage />
     case '/work/portfolio':

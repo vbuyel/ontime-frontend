@@ -55,7 +55,7 @@ flowchart TB
     RESCHED["/visits/:id/reschedule"]
     BOOK["/book wizard"]
     AI["/ai"]
-    CAMERA["popup /ai-camera"]
+    CAMERA["popup /ai/camera"]
     VISITS --> VISIT
     VISIT --> RESCHED
     BOOK -->|"done"| VISIT
@@ -144,6 +144,6 @@ flowchart TB
 | **New landing at `/`** | Best fit | Today `/` only redirects to catalog — natural Tilda home with CTAs into app |
 | **`/ai` hero + discover** | Partial | Marketing story → Tilda; keep studio CTA, Stripe, camera popup in React |
 | **`/catalog`, `/b/*`, master** | Possible chrome only | Public discovery look can be Tilda; filters, live data, book deep-links stay in app |
-| **Auth, book, visits, work, manage, settings, dialogs, AI camera** | Do not substitute | Session, roles, API, payments, camera/WebSocket |
+| **Auth, book, visits, work, manage, settings, dialogs, AI camera** | Do not substitute | Session, roles, API, payments, camera snapshot (no WebSocket) |
 
 **Practical split:** Tilda owns brand/marketing entry; React keeps everything after “sign in / book / open camera.”
