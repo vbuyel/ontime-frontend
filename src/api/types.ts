@@ -488,6 +488,9 @@ export type AiSubscription = {
   currency: string
   monthly_quota: number
   used_this_month: number
+  daily_quota: number
+  used_today: number
+  capacity_available: boolean
 }
 
 export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed'

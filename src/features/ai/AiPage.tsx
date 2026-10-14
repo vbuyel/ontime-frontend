@@ -224,6 +224,12 @@ export function AiPage() {
                       {quotaLeft(subscription.data.used_this_month, subscription.data.monthly_quota)} из{' '}
                       {subscription.data.monthly_quota}
                     </dd>
+                    <dt>Осталось сегодня</dt>
+                    <dd>
+                      {subscription.data.capacity_available
+                        ? `${quotaLeft(subscription.data.used_today, subscription.data.daily_quota)} из ${subscription.data.daily_quota}`
+                        : 'Лимит сервиса на сегодня исчерпан'}
+                    </dd>
                   </dl>
                 </>
               ) : subscription.data ? (
