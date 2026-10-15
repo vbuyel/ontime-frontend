@@ -17,4 +17,7 @@ export const aiSchema = z
 
 export type AiValues = z.infer<typeof aiSchema>
 
+export const referenceNeedsElements =
+  'Отметьте, что взять с каждого дополнительного фото.'
+
 export const consentRequired = 'Поставьте галочку согласия, чтобы отправить фото.'

@@ -517,12 +517,25 @@ export type Generation = {
   created_at: string
 }
 
+/** A part of the photo a request may be about (the API's closed list). */
+export type AiElement = 'hairstyle' | 'hair_color' | 'beard' | 'brows' | 'lashes' | 'makeup' | 'nails'
+
+export type GenerationReference = {
+  storage_key: string
+  /** The only elements copied from this photo (at least one). */
+  take: AiElement[]
+}
+
 export type GenerationRequest = {
   prompt: string
   service_id?: string | null
+  /** Without it the request is plain text-to-image. */
   source_storage_key?: string | null
-  /** Extra photos the look is taken from (up to 3); the source photo stays the base. */
-  reference_storage_keys?: string[]
+  /** Extra photos (up to 3); the source photo stays the base. Need `source_storage_key`. */
+  references?: GenerationReference[]
+  /** What the words are about; the rest of the photo is then kept as it is. */
+  elements?: AiElement[]
+  /** Required when a photo is sent. */
   consent_photo_processing?: boolean
 }
 
