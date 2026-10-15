@@ -33,12 +33,20 @@ export type Address = {
   formatted?: string
 }
 
+export type LegalForm = 'individual' | 'legal_entity'
+
 export type BusinessRegisterRequest = {
   organization_name: string
   timezone: string
   email: string
   password: string
-  address?: Address
+  legal_form: LegalForm
+  unp: string
+  /** `YYYY-MM-DD`. */
+  registration_date: string
+  /** Required for a legal entity; omitted for an individual entrepreneur. */
+  legal_address?: Address
+  address: Address
 }
 
 export type CustomerRegisterRequest = {
@@ -91,6 +99,11 @@ export type Organization = {
   slot_step_minutes: SlotStep
   min_lead_minutes: number
   address: Address | null
+  legal_form: LegalForm | null
+  unp: string | null
+  /** `YYYY-MM-DD`. */
+  registration_date: string | null
+  legal_address: Address | null
 }
 
 export type OrganizationPatch = {
@@ -508,6 +521,8 @@ export type GenerationRequest = {
   prompt: string
   service_id?: string | null
   source_storage_key?: string | null
+  /** Extra photos the look is taken from (up to 3); the source photo stays the base. */
+  reference_storage_keys?: string[]
   consent_photo_processing?: boolean
 }
 

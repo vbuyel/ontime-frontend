@@ -118,7 +118,7 @@ There is no public `POST /organizations`. A business is created only by `POST /a
 
 `PATCH` sends only the fields that change. An empty body or an unknown field is 422.
 
-`address` is on every organization body (`GET /organizations`, `GET /organizations/{id}`, `PATCH /organizations/me`, `PATCH /organizations/{id}/settings`). It is `null` until set at `POST /auth/register/business` or by an admin via `PATCH /organizations/me`. `country` is an ISO 3166-1 alpha-2 code. `formatted` is the line to show; when it is omitted the server joins the non-empty parts (street, building, apartment, city, region, postal code).
+`address` is on every organization body (`GET /organizations`, `GET /organizations/{id}`, `PATCH /organizations/me`, `PATCH /organizations/{id}/settings`). It is set at `POST /auth/register/business` (organizations created earlier may have `null`) and changed by an admin via `PATCH /organizations/me`. The same bodies carry the legal details `legal_form`, `unp`, `registration_date` and `legal_address`, set once at registration (`null` for organizations created before they were required). `country` is an ISO 3166-1 alpha-2 code. `formatted` is the line to show; when it is omitted the server joins the non-empty parts (street, building, apartment, city, region, postal code).
 
 ```json
 {
@@ -330,7 +330,7 @@ The client pays separately: the platform fee (ПС) once per booked service, in 
 | `POST` | `/ai/subscription/checkout` | `{url}` for Stripe Checkout. 409 if the price is not configured. |
 | `GET` | `/ai/subscription` | Current subscription status. |
 | `POST` | `/ai/upload-url` | Presigned upload of the client's photo. |
-| `POST` | `/ai/generations` | 202 `{id, status:"queued", ...}`. Body: `prompt` (3–1000 chars), optional `service_id`, optional `source_storage_key`. A photo requires `consent_photo_processing: true`. |
+| `POST` | `/ai/generations` | 202 `{id, status:"queued", ...}`. Body: `prompt` (3–1000 chars; may be empty when `reference_storage_keys` are given — the look then comes from them), optional `service_id`, optional `source_storage_key`, optional `reference_storage_keys` (up to 3 extra photos of the wanted look, uploaded like the source; the source photo stays the base and all of them are deleted after the job). A photo requires `consent_photo_processing: true`. |
 | `GET` | `/ai/generations/{id}` | Poll until `succeeded` (`result_url`) or `failed`. |
 
 402 without a subscription. 429 when the quota is spent. The original photo is deleted after the job finishes.
@@ -355,7 +355,7 @@ Public. Authenticated by signature, not by a user token. Return quickly; the wor
 
 | Method | Path | Body |
 | --- | --- | --- |
-| `POST` | `/auth/register/business` | `organization_name`, `timezone`, `email`, `password`, optional `address`. Creates the organization and its `admin`. 201 `UserResponse`. |
+| `POST` | `/auth/register/business` | `organization_name`, `timezone`, `email`, `password`, `legal_form` (`individual` = ИП, `legal_entity` = юрлицо), `unp` (9 digits), `registration_date` (`YYYY-MM-DD`, not in the future), `address` (actual address) and `legal_address` (required for `legal_entity`, ignored for `individual`); an address needs `city`, `street`, `building`. Creates the organization and its `admin`. 201 `UserResponse`. |
 | `POST` | `/auth/register/customer` | `first_name`, `last_name`, `phone`, `email`, `password`. 409 if that phone already has a profile. |
 | `POST` | `/auth/accept-invitation` | `token`, `password`. Creates the `staff` user on the invited master. Invalid, expired, or used token → 422. |
 | `POST` | `/auth/login` | `email`, `password` → `{access_token, refresh_token, token_type:"bearer"}`. |

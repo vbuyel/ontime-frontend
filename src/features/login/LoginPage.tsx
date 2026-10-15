@@ -131,8 +131,11 @@ export function LoginPage() {
         <Link className="text-link" to={from ? `/register?return=${encodeURIComponent(from)}` : '/register'}>
           Регистрация клиента
         </Link>
+        <Link className="text-link" to="/register/individual">
+          Регистрация ИП
+        </Link>
         <Link className="text-link" to="/register/business">
-          Регистрация организации
+          Регистрация юридического лица
         </Link>
       </div>
     </div>

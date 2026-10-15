@@ -6,6 +6,7 @@ import {
   PRICE_SLIDER_MAX,
   PRICE_SLIDER_MIN,
   PRICE_SLIDER_STEP,
+  distanceSortOption,
   emptyAddressFilter,
   filterIsActive,
   formatDurationMax,
@@ -39,6 +40,8 @@ type ServiceFindBarProps = {
   onApply: (filters: ServiceFindFilters) => void
   /** Show city / street / building fields (catalog). */
   addressFilters?: boolean
+  /** Offer the “nearest” sort, which asks the browser for the user's location (catalog). */
+  nearbySort?: boolean
   city?: string
   street?: string
   building?: string
@@ -53,6 +56,7 @@ export function ServiceFindBar({
   sort,
   onApply,
   addressFilters = false,
+  nearbySort = false,
   city = '',
   street = '',
   building = '',
@@ -71,6 +75,7 @@ export function ServiceFindBar({
   const cityId = useId()
   const streetId = useId()
   const buildingId = useId()
+  const sortOptions = nearbySort ? [...serviceSortOptions, distanceSortOption] : serviceSortOptions
   const active = filterIsActive(durationMax, priceMax, sort, addressFilters ? address : emptyAddressFilter())
 
   function openFilters() {
@@ -230,7 +235,7 @@ export function ServiceFindBar({
             <fieldset className="service-find__sort">
               <legend id={sortId}>Сортировка</legend>
               <div className="service-find__sort-options" role="radiogroup" aria-labelledby={sortId}>
-                {serviceSortOptions.map((option) => (
+                {sortOptions.map((option) => (
                   <label key={option.value} className="service-find__sort-option">
                     <input
                       type="radio"
@@ -243,6 +248,9 @@ export function ServiceFindBar({
                   </label>
                 ))}
               </div>
+              {draftSort === 'distance' ? (
+                <p className="service-find__hint">Браузер запросит доступ к вашему местоположению.</p>
+              ) : null}
             </fieldset>
 
             <div className="service-find__actions">

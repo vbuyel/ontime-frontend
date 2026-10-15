@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { registerBusiness } from '@/api/auth.ts'
+import type { LegalForm } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { EntryForm, EntryStatus, LoginLink } from '@/features/entry/EntryForm.tsx'
@@ -13,6 +14,7 @@ import {
   passwordHint,
   readFormFailure,
   timeZoneOptions,
+  todayIso,
   useCountdown,
   type Banner,
   type BusinessValues,
@@ -21,7 +23,25 @@ import { addressFieldAliases, buildAddress, emptyAddressValues } from '@/feature
 import { SelectField } from '@/ui/SelectField.tsx'
 import { TextField } from '@/ui/TextField.tsx'
 
-export function BusinessRegisterPage() {
+const TITLES: Record<LegalForm, string> = {
+  individual: 'Регистрация ИП',
+  legal_entity: 'Регистрация юридического лица',
+}
+
+/** Map nested API validation paths for both addresses onto flat form fields. */
+const fieldAliases: Record<string, string> = {
+  ...addressFieldAliases,
+  address: 'city',
+  'legal_address.country': 'legal_country',
+  'legal_address.city': 'legal_city',
+  'legal_address.street': 'legal_street',
+  'legal_address.building': 'legal_building',
+  'legal_address.formatted': 'legal_street',
+  legal_address: 'legal_city',
+}
+
+export function BusinessRegisterPage({ legalForm }: { legalForm: LegalForm }) {
+  const title = TITLES[legalForm]
   const auth = useAuth()
   const navigate = useNavigate()
   const zone = useMemo(() => browserTimeZone(), [])
@@ -32,9 +52,15 @@ export function BusinessRegisterPage() {
   const paused = wait > 0
 
   const form = useForm<BusinessValues>({
-    resolver: zodResolver(businessSchema),
+    resolver: zodResolver(businessSchema(legalForm)),
     defaultValues: {
       organization_name: '',
+      unp: '',
+      registration_date: '',
+      legal_country: 'BY',
+      legal_city: '',
+      legal_street: '',
+      legal_building: '',
       timezone: zone,
       email: '',
       password: '',
@@ -48,12 +74,26 @@ export function BusinessRegisterPage() {
     setBanner(null)
     try {
       const address = buildAddress(values)
+      const legalAddress =
+        legalForm === 'legal_entity'
+          ? buildAddress({
+              country: values.legal_country,
+              city: values.legal_city,
+              street: values.legal_street,
+              building: values.legal_building,
+            })
+          : undefined
+      if (!address || (legalForm === 'legal_entity' && !legalAddress)) return
       const createdUser = await registerBusiness({
         organization_name: values.organization_name,
         timezone: values.timezone,
         email: values.email,
         password: values.password,
-        ...(address ? { address } : {}),
+        legal_form: legalForm,
+        unp: values.unp,
+        registration_date: values.registration_date,
+        ...(legalAddress ? { legal_address: legalAddress } : {}),
+        address,
       })
       try {
         await auth.login(createdUser.email, values.password)
@@ -64,7 +104,7 @@ export function BusinessRegisterPage() {
     } catch (error) {
       const failure = readFormFailure(error)
       if (failure.kind === 'fields') {
-        const assigned = applyFieldNotice(form, failure.fields, addressFieldAliases)
+        const assigned = applyFieldNotice(form, failure.fields, fieldAliases)
         if (!assigned) setBanner({ kind: 'text', text: 'Запрос не выполнен' })
         return
       }
@@ -75,7 +115,7 @@ export function BusinessRegisterPage() {
   if (created) {
     return (
       <EntryStatus
-        title="Регистрация организации"
+        title={title}
         tone="success"
         label="Организация создана"
         text="Войти автоматически не удалось. Войдите с указанной почтой."
@@ -88,12 +128,12 @@ export function BusinessRegisterPage() {
 
   return (
     <EntryForm
-      title="Регистрация организации"
+      title={title}
       banner={banner}
       wait={wait}
       pending={pending}
       paused={paused}
-      submitLabel="Создать организацию"
+      submitLabel="Создать"
       pendingLabel="Создаём…"
       onSubmit={form.handleSubmit(onSubmit)}
       links={
@@ -102,6 +142,15 @@ export function BusinessRegisterPage() {
           <Link className="text-link" to="/register">
             Регистрация клиента
           </Link>
+          {legalForm === 'individual' ? (
+            <Link className="text-link" to="/register/business">
+              Регистрация юридического лица
+            </Link>
+          ) : (
+            <Link className="text-link" to="/register/individual">
+              Регистрация ИП
+            </Link>
+          )}
         </>
       }
     >
@@ -121,37 +170,87 @@ export function BusinessRegisterPage() {
         error={form.formState.errors.timezone?.message}
         {...form.register('timezone')}
       />
-      <TextField
-        label="Страна"
-        autoComplete="country"
-        autoCapitalize="characters"
-        spellCheck={false}
-        hint="Адрес необязателен. Код страны ISO, например BY"
-        disabled={pending}
-        error={form.formState.errors.country?.message}
-        {...form.register('country')}
-      />
-      <TextField
-        label="Город"
-        autoComplete="address-level2"
-        disabled={pending}
-        error={form.formState.errors.city?.message}
-        {...form.register('city')}
-      />
-      <TextField
-        label="Улица / Проспект"
-        autoComplete="street-address"
-        disabled={pending}
-        error={form.formState.errors.street?.message}
-        {...form.register('street')}
-      />
-      <TextField
-        label="Дом"
-        autoComplete="off"
-        disabled={pending}
-        error={form.formState.errors.building?.message}
-        {...form.register('building')}
-      />
+      <fieldset className="entry__group" disabled={pending}>
+        <legend className="entry__legend">Реквизиты</legend>
+        <TextField
+          label="УНП"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={9}
+          hint="9 цифр"
+          error={form.formState.errors.unp?.message}
+          {...form.register('unp')}
+        />
+        <TextField
+          label="Дата регистрации"
+          type="date"
+          max={todayIso()}
+          error={form.formState.errors.registration_date?.message}
+          {...form.register('registration_date')}
+        />
+      </fieldset>
+      {legalForm === 'legal_entity' ? (
+        <fieldset className="entry__group" disabled={pending}>
+          <legend className="entry__legend">Юридический адрес</legend>
+          <TextField
+            label="Страна"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            hint="Код страны ISO, например BY"
+            error={form.formState.errors.legal_country?.message}
+            {...form.register('legal_country')}
+          />
+          <TextField
+            label="Город"
+            autoComplete="off"
+            error={form.formState.errors.legal_city?.message}
+            {...form.register('legal_city')}
+          />
+          <TextField
+            label="Улица / Проспект"
+            autoComplete="off"
+            error={form.formState.errors.legal_street?.message}
+            {...form.register('legal_street')}
+          />
+          <TextField
+            label="Дом"
+            autoComplete="off"
+            error={form.formState.errors.legal_building?.message}
+            {...form.register('legal_building')}
+          />
+        </fieldset>
+      ) : null}
+      <fieldset className="entry__group" disabled={pending}>
+        <legend className="entry__legend">Фактический адрес</legend>
+        <TextField
+          label="Страна"
+          autoComplete="country"
+          autoCapitalize="characters"
+          spellCheck={false}
+          hint="Код страны ISO, например BY"
+          error={form.formState.errors.country?.message}
+          {...form.register('country')}
+        />
+        <TextField
+          label="Город"
+          autoComplete="address-level2"
+          error={form.formState.errors.city?.message}
+          {...form.register('city')}
+        />
+        <TextField
+          label="Улица / Проспект"
+          autoComplete="street-address"
+          error={form.formState.errors.street?.message}
+          {...form.register('street')}
+        />
+        <TextField
+          label="Дом"
+          autoComplete="off"
+          error={form.formState.errors.building?.message}
+          {...form.register('building')}
+        />
+      </fieldset>
       <TextField
         label="Почта"
         type="email"

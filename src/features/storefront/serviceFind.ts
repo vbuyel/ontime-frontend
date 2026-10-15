@@ -9,16 +9,39 @@ export const PRICE_SLIDER_MIN = 10
 export const PRICE_SLIDER_MAX = 200
 export const PRICE_SLIDER_STEP = 10
 
-/** Client-side sort. Name search goes to the API as `q`. */
-export type ServiceSort = 'price' | 'duration'
+/**
+ * Client-side sort. Name search goes to the API as `q`.
+ * `distance` (nearest first) is offered only in the catalog, where the user's position is known.
+ */
+export type ServiceSort = 'price' | 'duration' | 'distance'
 
 export const serviceSortOptions = [
   { value: 'price', label: 'По стоимости' },
   { value: 'duration', label: 'По длительности' },
 ] as const satisfies readonly { value: ServiceSort; label: string }[]
 
-export function isServiceSort(value: string): value is ServiceSort {
-  return value === 'price' || value === 'duration'
+export const distanceSortOption = { value: 'distance', label: 'Ближайшие' } as const satisfies {
+  value: ServiceSort
+  label: string
+}
+
+/** `distance` is accepted only where the page can sort by it (`withDistance`). */
+export function isServiceSort(value: string, withDistance = false): value is ServiceSort {
+  return value === 'price' || value === 'duration' || (withDistance && value === 'distance')
+}
+
+/** Great-circle distance in kilometres (haversine). */
+export function distanceKm(from: { lat: number; lon: number }, to: { lat: number; lon: number }): number {
+  const rad = Math.PI / 180
+  const dLat = (to.lat - from.lat) * rad
+  const dLon = (to.lon - from.lon) * rad
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin(dLon / 2) ** 2
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} м`
+  return `${km.toLocaleString('ru-RU', { maximumFractionDigits: km < 10 ? 1 : 0 })} км`
 }
 
 /** `null` means the open end of the slider (60+ / 200+): no upper limit. */
@@ -60,9 +83,23 @@ export function matchesPriceMax(service: Service, max: number | null): boolean {
   return service.cost <= max
 }
 
-export function sortServices(services: readonly Service[], sort: ServiceSort): Service[] {
+/** `distance` gives a service's km from the user, or `null` when unknown (sorted last). */
+export function sortServices(
+  services: readonly Service[],
+  sort: ServiceSort,
+  distance?: (service: Service) => number | null,
+): Service[] {
   const items = [...services]
   items.sort((left, right) => {
+    if (sort === 'distance' && distance) {
+      const leftKm = distance(left)
+      const rightKm = distance(right)
+      if (leftKm != null || rightKm != null) {
+        if (leftKm == null) return 1
+        if (rightKm == null) return -1
+        if (leftKm !== rightKm) return leftKm - rightKm
+      }
+    }
     if (sort === 'duration') {
       const byDuration = left.duration_minutes - right.duration_minutes
       if (byDuration !== 0) return byDuration
@@ -117,6 +154,7 @@ export function findServices(
     priceMax: number | null
     sort: ServiceSort
     accept?: (service: Service) => boolean
+    distance?: (service: Service) => number | null
   },
 ): Service[] {
   const accepted = services.filter((service) => {
@@ -125,7 +163,7 @@ export function findServices(
     if (!matchesPriceMax(service, options.priceMax)) return false
     return true
   })
-  return sortServices(accepted, options.sort)
+  return sortServices(accepted, options.sort, options.distance)
 }
 
 export function filterIsActive(

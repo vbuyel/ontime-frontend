@@ -38,7 +38,8 @@ const screens = [
   { path: '/catalog', title: 'Каталог услуг' },
   { path: '/login', title: 'Вход' },
   { path: '/register', title: 'Регистрация клиента' },
-  { path: '/register/business', title: 'Регистрация организации' },
+  { path: '/register/individual', title: 'Регистрация ИП' },
+  { path: '/register/business', title: 'Регистрация юридического лица' },
   { path: '/forgot-password', title: 'Забыли пароль' },
   { path: '/reset-password', title: 'Новый пароль' },
   { path: '/accept-invitation', title: 'Приглашение мастера' },
@@ -78,8 +79,10 @@ function elementFor(path: (typeof screens)[number]['path'], title: string) {
       return <LoginPage />
     case '/register':
       return <CustomerRegisterPage />
+    case '/register/individual':
+      return <BusinessRegisterPage legalForm="individual" />
     case '/register/business':
-      return <BusinessRegisterPage />
+      return <BusinessRegisterPage legalForm="legal_entity" />
     case '/forgot-password':
       return <ForgotPasswordPage />
     case '/reset-password':

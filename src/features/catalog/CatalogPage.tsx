@@ -5,7 +5,8 @@ import { getOrganization } from '@/api/organizations.ts'
 import { listServices } from '@/api/services.ts'
 import type { Address, Organization, Service } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
-import { formatAddressLine } from '@/features/settings/addressForm.ts'
+import { useCurrentPosition, type PositionState } from '@/features/catalog/useCurrentPosition.ts'
+import { formatAddressLine, geocodeAddressLine, type GeoPoint } from '@/features/settings/addressForm.ts'
 import { serviceBookingPath } from '@/features/storefront/format.ts'
 import { OrgAddressMap, OrgAddressText, useOrgGeoPoint } from '@/features/storefront/OrgAddressMap.tsx'
 import { AccountLink, CursorList, useCursorQuery } from '@/features/storefront/parts.tsx'
@@ -19,13 +20,16 @@ import {
   PRICE_SLIDER_MIN,
   PRICE_SLIDER_STEP,
   addressFilterActive,
+  distanceKm,
   findServices,
+  formatDistance,
   isServiceSort,
   matchesAddressFilter,
   parseMaxParam,
   type AddressFilter,
   type ServiceSort,
 } from '@/features/storefront/serviceFind.ts'
+import { Button } from '@/ui/Button.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 import '@/features/storefront/storefront.css'
 
@@ -39,7 +43,7 @@ function readPriceMax(params: URLSearchParams): number | null {
 
 function readSort(params: URLSearchParams): ServiceSort {
   const value = params.get('sort') ?? ''
-  return isServiceSort(value) ? value : 'price'
+  return isServiceSort(value, true) ? value : 'price'
 }
 
 function readAddressPart(params: URLSearchParams, key: 'city' | 'street' | 'building'): string {
@@ -66,12 +70,38 @@ function uniqueOrgIds(services: readonly Service[]): string[] {
   return ids
 }
 
+function NearbyStatus({ state, onRetry }: { state: PositionState; onRetry: () => void }) {
+  if (state.status === 'idle' || state.status === 'ready') return null
+  if (state.status === 'pending') {
+    return (
+      <p className="storefront__geo" role="status">
+        Определяем ваше местоположение…
+      </p>
+    )
+  }
+  return (
+    <div className="storefront__geo" role="status">
+      <span>
+        {state.status === 'denied'
+          ? 'Нет доступа к местоположению. Разрешите его в настройках браузера. Пока услуги отсортированы по стоимости.'
+          : 'Не удалось определить местоположение. Пока услуги отсортированы по стоимости.'}
+      </span>
+      <Button type="button" variant="quiet" onClick={onRetry}>
+        Повторить
+      </Button>
+    </div>
+  )
+}
+
 function CatalogServiceCard({
   service,
   salon,
+  distance,
 }: {
   service: Service
   salon: { name: string; address: string | null } | undefined
+  /** Km from the user; shown only when sorting by distance. */
+  distance?: number | null
 }) {
   const point = useOrgGeoPoint(salon?.address ?? null)
 
@@ -88,6 +118,7 @@ function CatalogServiceCard({
               {salon.name}
             </Link>
             {salon.address ? <OrgAddressText addressLine={salon.address} point={point} /> : null}
+            {distance != null ? <span className="service-card__distance">{formatDistance(distance)} от вас</span> : null}
           </div>
         ) : (
           <Skeleton width={160} height={20} />
@@ -209,6 +240,40 @@ export function CatalogPage() {
     return map
   }, [orgById])
 
+  const nearby = sort === 'distance'
+  const position = useCurrentPosition(nearby)
+  const userPoint = position.state.status === 'ready' ? position.state.point : null
+
+  /** Org address lines, geocoded only while sorting by distance (cached per line). */
+  const addressLines = useMemo(() => {
+    const lines: { id: string; line: string }[] = []
+    for (const [id, organization] of orgById) {
+      const line = formatAddressLine(organization.address)
+      if (line) lines.push({ id, line })
+    }
+    return lines
+  }, [orgById])
+
+  const geocoded = useQueries({
+    queries: addressLines.map(({ line }) => ({
+      queryKey: ['geocode', line],
+      queryFn: ({ signal }: { signal: AbortSignal }) => geocodeAddressLine(line, signal),
+      enabled: userPoint != null,
+      staleTime: Infinity,
+      retry: false,
+    })),
+  })
+
+  const kmByOrg = useMemo(() => {
+    const map = new Map<string, number>()
+    if (!userPoint) return map
+    addressLines.forEach(({ id }, index) => {
+      const point: GeoPoint | null | undefined = geocoded[index]?.data
+      if (point) map.set(id, distanceKm(userPoint, point))
+    })
+    return map
+  }, [userPoint, addressLines, geocoded])
+
   const orgsReady = organizations.every((row) => !row.isPending)
   const needsAddressFilter = addressFilterActive(address)
 
@@ -222,8 +287,9 @@ export function CatalogPage() {
         if (!orgsReady) return true
         return matchesAddressFilter(addressByOrg.get(service.organization_id), address)
       },
+      distance: userPoint ? (service: Service) => kmByOrg.get(service.organization_id) ?? null : undefined,
     }),
-    [durationMax, priceMax, sort, needsAddressFilter, orgsReady, addressByOrg, address],
+    [durationMax, priceMax, sort, needsAddressFilter, orgsReady, addressByOrg, address, userPoint, kmByOrg],
   )
 
   const visible = useMemo(() => findServices(loaded, findOptions), [loaded, findOptions])
@@ -262,11 +328,13 @@ export function CatalogPage() {
         priceMax={priceMax}
         sort={sort}
         addressFilters
+        nearbySort
         city={address.city}
         street={address.street}
         building={address.building}
         onApply={patchParams}
       />
+      {nearby ? <NearbyStatus state={position.state} onRetry={position.retry} /> : null}
       <section className="storefront__section" aria-label="Услуги">
         <CursorList
           query={services}
@@ -278,6 +346,7 @@ export function CatalogPage() {
               key={service.id}
               service={service}
               salon={orgLabels.get(service.organization_id)}
+              distance={userPoint ? (kmByOrg.get(service.organization_id) ?? null) : undefined}
             />
           )}
         />

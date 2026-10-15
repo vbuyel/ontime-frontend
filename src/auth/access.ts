@@ -8,6 +8,7 @@ export type RouteAccess =
 const GUEST_PATHS = new Set([
   '/login',
   '/register',
+  '/register/individual',
   '/register/business',
   '/forgot-password',
   '/reset-password',

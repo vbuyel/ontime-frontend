@@ -11,6 +11,8 @@ import { imageContentType, normalizeUploadUrl, uploadAiPhoto } from './upload.ts
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 const POLL_MS = 2000
+/** The model takes four images in all: the client's photo plus three references. */
+const MAX_REFERENCES = 3
 
 function isFinished(generation: Generation | null | undefined): boolean {
   return generation?.status === 'succeeded' || generation?.status === 'failed'
@@ -19,10 +21,18 @@ function isFinished(generation: Generation | null | undefined): boolean {
 type AiStudioProps = {
   /** A photo supplied by the caller (e.g. a camera snapshot). Hides the file picker. */
   photo?: File | null
+  /** Let the client attach extra photos (e.g. a haircut example) the result is guided by. */
+  allowReferences?: boolean
+}
+
+function photoProblem(file: File): string | null {
+  if (imageContentType(file) === null) return 'Нужен файл JPEG или PNG.'
+  if (file.size > MAX_PHOTO_BYTES) return 'Фото больше 10 МБ.'
+  return null
 }
 
 /** Photo -> prompt -> queued generation -> polled result. No live stream. */
-export function AiStudio({ photo }: AiStudioProps = {}) {
+export function AiStudio({ photo, allowReferences = false }: AiStudioProps = {}) {
   const queryClient = useQueryClient()
   const session = useSyncExternalStore(subscribeAiSession, readAiSession)
   const current = session.current
@@ -31,6 +41,7 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
   const external = photo !== undefined
   const file = external ? photo : picked
   const setFile = setPicked
+  const [references, setReferences] = useState<File[]>([])
   const [prompt, setPrompt] = useState('')
   const [consent, setConsent] = useState(false)
   const [pending, setPending] = useState(false)
@@ -44,6 +55,14 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
     if (preview) URL.revokeObjectURL(preview)
   }, [preview])
   useEffect(() => () => abort.current?.abort(), [])
+
+  const referencePreviews = useMemo(() => references.map((item) => URL.createObjectURL(item)), [references])
+  useEffect(
+    () => () => {
+      for (const url of referencePreviews) URL.revokeObjectURL(url)
+    },
+    [referencePreviews],
+  )
 
   const currentId = current?.id
   const polled = useQuery<Generation>({
@@ -66,17 +85,25 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
 
   function onFile(next: File | null) {
     setFailure(null)
-    if (next && imageContentType(next) === null) {
+    const problem = next ? photoProblem(next) : null
+    if (problem) {
       setFile(null)
-      setFailure('Нужен файл JPEG или PNG.')
-      return
-    }
-    if (next && next.size > MAX_PHOTO_BYTES) {
-      setFile(null)
-      setFailure('Фото больше 10 МБ.')
+      setFailure(problem)
       return
     }
     setFile(next)
+  }
+
+  function onReferences(picked: File[]) {
+    setFailure(null)
+    const problem = picked.map(photoProblem).find((text) => text !== null)
+    if (problem) {
+      setFailure(problem)
+      return
+    }
+    const room = MAX_REFERENCES - references.length
+    if (picked.length > room) setFailure(`Можно добавить не больше ${MAX_REFERENCES} фото.`)
+    setReferences((current) => [...current, ...picked.slice(0, Math.max(0, room))])
   }
 
   async function onSubmit(event: FormEvent) {
@@ -87,7 +114,8 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
       setFailure('Сначала выберите фото.')
       return
     }
-    const parsed = aiSchema.safeParse({ prompt, service_id: '', consent })
+    const extra = allowReferences ? references : []
+    const parsed = aiSchema.safeParse({ prompt, service_id: '', consent, has_references: extra.length > 0 })
     if (!parsed.success) {
       setFailure(parsed.error.issues[0]?.message ?? promptHint)
       return
@@ -106,10 +134,19 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
     try {
       const target = await createAiUploadUrl(contentType, { auth: true, signal: controller.signal })
       await uploadAiPhoto(target, file, controller.signal)
+      const referenceKeys: string[] = []
+      for (const item of extra) {
+        const itemType = imageContentType(item)
+        if (itemType === null) continue
+        const itemTarget = await createAiUploadUrl(itemType, { auth: true, signal: controller.signal })
+        await uploadAiPhoto(itemTarget, item, controller.signal)
+        referenceKeys.push(itemTarget.storage_key)
+      }
       const generation = await createGeneration(
         {
           prompt: parsed.data.prompt,
           source_storage_key: target.storage_key,
+          ...(referenceKeys.length > 0 ? { reference_storage_keys: referenceKeys } : {}),
           consent_photo_processing: true,
         },
         { auth: true, signal: controller.signal },
@@ -162,6 +199,48 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
         </div>
       ) : null}
 
+      {allowReferences ? (
+        <div className="ai__field">
+          <span>Дополнительные фото (необязательно, до {MAX_REFERENCES})</span>
+          <p className="ai__hint">Например, пример стрижки или цвета. Образ возьмём с них, а лицо — с вашего снимка.</p>
+          {references.length > 0 ? (
+            <ul className="ai__refs">
+              {references.map((item, index) => (
+                <li key={referencePreviews[index]} className="ai__ref">
+                  <img src={referencePreviews[index]} alt={`Дополнительное фото ${index + 1}`} />
+                  <button
+                    type="button"
+                    className="ai__ref-remove"
+                    aria-label={`Убрать фото ${index + 1}`}
+                    disabled={busy}
+                    onClick={() => setReferences((current) => current.filter((other) => other !== item))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {references.length < MAX_REFERENCES ? (
+            <label className={`ai__file-pick${busy ? ' ai__file-pick--disabled' : ''}`}>
+              <input
+                className="ai__file-input"
+                type="file"
+                accept="image/jpeg,image/png"
+                multiple
+                disabled={busy}
+                onChange={(e) => {
+                  onReferences(Array.from(e.target.files ?? []))
+                  e.target.value = ''
+                }}
+              />
+              <span className="ai__file-button">Добавить фото</span>
+              <span className="ai__file-name">JPEG или PNG, до 10 МБ</span>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
       <label className="ai__field">
         <span>{external ? 'Какой образ хотите увидеть' : '2. Какой образ хотите увидеть'}</span>
         <textarea
@@ -169,7 +248,11 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
           maxLength={1000}
           value={prompt}
           disabled={busy}
-          placeholder="Например: короткое каре, тёплый русый"
+          placeholder={
+            allowReferences && references.length > 0
+              ? 'Необязательно: образ возьмём с дополнительных фото'
+              : 'Например: короткое каре, тёплый русый'
+          }
           onChange={(e) => setPrompt(e.target.value)}
         />
       </label>
@@ -182,7 +265,9 @@ export function AiStudio({ photo }: AiStudioProps = {}) {
           onChange={(e) => setConsent(e.target.checked)}
         />
         <span>
-          Согласен(на) на обработку фото. Оригинал удаляется сразу после генерации.
+          {allowReferences
+            ? 'Согласен(на) на обработку фото. Оригиналы удаляются сразу после генерации.'
+            : 'Согласен(на) на обработку фото. Оригинал удаляется сразу после генерации.'}
         </span>
       </label>
 
@@ -260,6 +345,7 @@ function SucceededResult({ generation, url }: { generation: Generation; url: str
     <figure className="ai__pane ai__result">
       <img src={url} alt={`Результат: ${generation.prompt}`} />
       <figcaption>Результат</figcaption>
+      <p className="ai__result-note">Не забудьте обязательно проконсультироваться с мастером</p>
       <Button variant="primary" disabled={saving} aria-busy={saving || undefined} onClick={() => void save()}>
         {saving ? 'Сохраняем…' : 'Сохранить изображение'}
       </Button>

@@ -3,8 +3,7 @@ import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
 import { confirmEmail } from '@/api/auth.ts'
 import { isApiError } from '@/api/http.ts'
-import type { User } from '@/api/types.ts'
-import { addressFieldsObject, refineAddressFields } from '@/features/settings/addressForm.ts'
+import type { LegalForm, User } from '@/api/types.ts'
 
 const passwordEncoder = new TextEncoder()
 
@@ -38,11 +37,19 @@ export const passwordSchema = z
 
 function confirmPassword(value: { password: string; password_confirmation: string }, ctx: z.RefinementCtx) {
   if (value.password_confirmation.length === 0) {
-    ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Повторите пароль' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['password_confirmation'],
+      message: 'Повторите пароль',
+    })
     return
   }
   if (value.password !== value.password_confirmation) {
-    ctx.addIssue({ code: 'custom', path: ['password_confirmation'], message: 'Пароли не совпадают' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['password_confirmation'],
+      message: 'Пароли не совпадают',
+    })
   }
 }
 
@@ -57,17 +64,64 @@ export const customerSchema = z
   })
   .superRefine(confirmPassword)
 
-export const businessSchema = z
-  .object({
-    organization_name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
-    timezone: z.string().min(1, 'Выберите часовой пояс'),
-    email: emailSchema,
-    password: passwordSchema,
-    password_confirmation: z.string(),
-  })
-  .merge(addressFieldsObject)
-  .superRefine(confirmPassword)
-  .superRefine(refineAddressFields)
+/** Today as `YYYY-MM-DD` in the browser's zone (the value format of `<input type="date">`). */
+export function todayIso(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+const countrySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{2}$/, 'Укажите код страны (например BY)')
+
+const citySchema = z.string().trim().min(1, 'Укажите город').max(120, 'Город не длиннее 120 символов')
+const streetSchema = z.string().trim().min(1, 'Укажите улицу').max(200, 'Улица не длиннее 200 символов')
+const buildingSchema = z.string().trim().min(1, 'Укажите дом').max(40, 'Дом не длиннее 40 символов')
+
+const legalAddressShape = {
+  legal_country: countrySchema,
+  legal_city: citySchema,
+  legal_street: streetSchema,
+  legal_building: buildingSchema,
+}
+
+/** An individual entrepreneur (ИП) has no legal address: those fields are left unchecked. */
+const noLegalAddressShape = {
+  legal_country: z.string(),
+  legal_city: z.string(),
+  legal_street: z.string(),
+  legal_building: z.string(),
+}
+
+export function businessSchema(legalForm: LegalForm) {
+  return z
+    .object({
+      organization_name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
+      unp: z
+        .string()
+        .trim()
+        .min(1, 'Укажите УНП')
+        .regex(/^\d{9}$/, 'УНП — 9 цифр'),
+      registration_date: z
+        .string()
+        .min(1, 'Укажите дату регистрации')
+        .refine((value) => value <= todayIso(), 'Дата регистрации не может быть в будущем'),
+      ...(legalForm === 'legal_entity' ? legalAddressShape : noLegalAddressShape),
+      country: countrySchema,
+      city: citySchema,
+      street: streetSchema,
+      building: buildingSchema,
+      timezone: z.string().min(1, 'Выберите часовой пояс'),
+      email: emailSchema,
+      password: passwordSchema,
+      password_confirmation: z.string(),
+    })
+    .superRefine(confirmPassword)
+}
 
 export const forgotSchema = z.object({
   email: emailSchema,
@@ -81,7 +135,7 @@ export const newPasswordSchema = z
   .superRefine(confirmPassword)
 
 export type CustomerValues = z.infer<typeof customerSchema>
-export type BusinessValues = z.infer<typeof businessSchema>
+export type BusinessValues = z.infer<ReturnType<typeof businessSchema>>
 export type ForgotValues = z.infer<typeof forgotSchema>
 export type NewPasswordValues = z.infer<typeof newPasswordSchema>
 
@@ -92,6 +146,10 @@ const FIELD_COPY: Record<string, string> = {
   'Invalid phone number': 'Укажите телефон в международном формате',
   'Phone number is required': 'Укажите телефон',
   'Unknown timezone': 'Выберите часовой пояс из списка',
+  'UNP must be 9 digits': 'УНП — 9 цифр',
+  'Registration date cannot be in the future': 'Дата регистрации не может быть в будущем',
+  'Address must include city, street and building': 'Укажите город, улицу и дом',
+  'Legal address is required for a legal entity': 'Укажите юридический адрес',
 }
 
 const PHONE_TAKEN = 'A customer with this phone already exists'
@@ -131,7 +189,9 @@ export function readFormFailure(error: unknown, token?: keyof typeof LINK_TEXT):
   if (error.status === 409 && detail === PHONE_TAKEN) return { kind: 'phone' }
   if (error.status === 409 && detail === EMAIL_TAKEN) return { kind: 'email' }
 
-  const fields = Object.fromEntries(Object.entries(error.fields).map(([name, message]) => [name, localizeField(message)]))
+  const fields = Object.fromEntries(
+    Object.entries(error.fields).map(([name, message]) => [name, localizeField(message)]),
+  )
   if (Object.keys(fields).length > 0) {
     if (token && fields.token && !fields.password && !fields.new_password) {
       return { kind: 'link', text: LINK_TEXT[token] }
@@ -150,7 +210,10 @@ export function readFormFailure(error: unknown, token?: keyof typeof LINK_TEXT):
     return { kind: 'fields', fields: { password: text, new_password: text } }
   }
 
-  return { kind: 'text', text: detail ? localizeField(detail) : 'Запрос не выполнен' }
+  return {
+    kind: 'text',
+    text: detail ? localizeField(detail) : 'Запрос не выполнен',
+  }
 }
 
 export function applyFieldNotice<T extends FieldValues>(
@@ -169,7 +232,8 @@ export function applyFieldNotice<T extends FieldValues>(
   return assigned
 }
 
-export type Banner = { kind: 'text'; text: string } | { kind: 'phone' } | { kind: 'email' } | { kind: 'rate'; until: number }
+export type Banner =
+  { kind: 'text'; text: string } | { kind: 'phone' } | { kind: 'email' } | { kind: 'rate'; until: number }
 
 export function bannerFrom(failure: FormFailure): Banner | null {
   if (failure.kind === 'text') return failure
@@ -250,7 +314,8 @@ export function emailAlreadyConfirmed(token: string): boolean {
   }
 }
 
-export type ConfirmFailure = { kind: 'invalid' } | { kind: 'taken' } | { kind: 'offline' } | { kind: 'rate'; until: number }
+export type ConfirmFailure =
+  { kind: 'invalid' } | { kind: 'taken' } | { kind: 'offline' } | { kind: 'rate'; until: number }
 
 export function confirmFailure(error: unknown): ConfirmFailure {
   if (!isApiError(error) || error.status === 0 || error.status >= 500) return { kind: 'offline' }

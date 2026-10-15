@@ -8,8 +8,8 @@ const MAX_EDGE = 1280
 type Facing = 'user' | 'environment'
 
 /**
- * Opened in its own window from /ai. The client takes ONE picture with the camera, then
- * describes the look and asks AI. The stream is only a viewfinder: nothing is sent until
+ * Opened in its own window from /ai. The client takes ONE picture with the camera, may add
+ * extra photos of the wanted look, then describes it and asks AI. The stream is only a viewfinder: nothing is sent until
  * the picture is taken.
  */
 export function AiCameraPage() {
@@ -36,10 +36,25 @@ export function AiCameraPage() {
         return
       }
       try {
-        const media = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } },
-        })
+        // `ideal` facingMode is silently ignored by some mobile browsers, so ask for the
+        // exact camera first and only then fall back to looser constraints.
+        const size = { width: { ideal: 1280 }, height: { ideal: 960 } }
+        const attempts: MediaTrackConstraints[] = [
+          { facingMode: { exact: facing }, ...size },
+          { facingMode: { exact: facing } },
+          { facingMode: { ideal: facing } },
+        ]
+        let media: MediaStream | null = null
+        for (const video of attempts) {
+          try {
+            media = await navigator.mediaDevices.getUserMedia({ audio: false, video })
+            break
+          } catch (error) {
+            if (cancelled) return
+            if (error instanceof DOMException && error.name === 'NotAllowedError') throw error
+          }
+        }
+        if (!media) throw new Error('no camera')
         if (cancelled) {
           media.getTracks().forEach((track) => track.stop())
           return
@@ -97,7 +112,7 @@ export function AiCameraPage() {
 
       {snapshot ? (
         <section className="ai-camera__step ai-camera__step--wide" aria-label="Снимок и запрос к AI">
-          <AiStudio photo={snapshot} />
+          <AiStudio photo={snapshot} allowReferences />
           <Button variant="normal" onClick={() => setSnapshot(null)}>
             Переснять
           </Button>

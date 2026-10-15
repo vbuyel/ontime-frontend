@@ -30,12 +30,14 @@ flowchart TB
   subgraph AUTH["Auth cluster"]
     LOGIN["/login"]
     REG["/register"]
+    REGI["/register/individual"]
     REGB["/register/business"]
     FORGOT["/forgot-password"]
     RESET["/reset-password"]
     INVITE["/accept-invitation"]
     CONFIRM["/confirm-email"]
     LOGIN <--> REG
+    LOGIN <--> REGI
     LOGIN <--> REGB
     LOGIN --> FORGOT --> RESET
     INVITE --> LOGIN
