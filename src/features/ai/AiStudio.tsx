@@ -345,7 +345,9 @@ function SucceededResult({ generation, url }: { generation: Generation; url: str
     <figure className="ai__pane ai__result">
       <img src={url} alt={`Результат: ${generation.prompt}`} />
       <figcaption>Результат</figcaption>
-      <p className="ai__result-note">Не забудьте обязательно проконсультироваться с мастером</p>
+      <p className="ai__result-note" role="alert">
+        Обязательно проконсультируйтесь с мастером
+      </p>
       <Button variant="primary" disabled={saving} aria-busy={saving || undefined} onClick={() => void save()}>
         {saving ? 'Сохраняем…' : 'Сохранить изображение'}
       </Button>

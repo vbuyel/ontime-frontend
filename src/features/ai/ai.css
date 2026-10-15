@@ -992,8 +992,13 @@
 
 .ai__result-note {
   margin: 0;
-  font-size: 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #ff7f50;
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: rgba(255, 127, 80, 0.15);
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.4;
-  opacity: 0.8;
-  text-align: center;
+  text-align: left;
 }
