@@ -135,57 +135,38 @@ export function yandexMapsWidgetUrl(addressLine: string, point?: GeoPoint | null
 const geoCache = new Map<string, GeoPoint | null>()
 const geoInflight = new Map<string, Promise<GeoPoint | null>>()
 
-/** Resolve lon/lat for an address (Photon / OSM, no API key). Cached by address line. */
-export async function geocodeAddressLine(
-  addressLine: string,
-  signal?: AbortSignal,
-): Promise<GeoPoint | null> {
-  const query = addressLine.trim()
-  if (!query) return null
-  if (geoCache.has(query)) return geoCache.get(query) ?? null
+type PhotonAnswer = { features?: Array<{ geometry?: { coordinates?: unknown } }> }
 
-  let pending = geoInflight.get(query)
-  if (!pending) {
-    pending = (async () => {
-      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`
-      try {
-        const response = await fetch(url, { headers: { Accept: 'application/json' } })
-        if (!response.ok) {
-          geoCache.set(query, null)
-          return null
-        }
-        const data = (await response.json()) as {
-          features?: Array<{ geometry?: { coordinates?: unknown } }>
-        }
-        const coordinates = data.features?.[0]?.geometry?.coordinates
-        if (!Array.isArray(coordinates) || coordinates.length < 2) {
-          geoCache.set(query, null)
-          return null
-        }
-        const lon = Number(coordinates[0])
-        const lat = Number(coordinates[1])
-        if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
-          geoCache.set(query, null)
-          return null
-        }
-        const point = { lon, lat }
-        geoCache.set(query, point)
-        return point
-      } catch {
-        geoCache.set(query, null)
-        return null
-      } finally {
-        geoInflight.delete(query)
-      }
-    })()
-    geoInflight.set(query, pending)
+/** The point in a Photon answer, or null when it holds no usable coordinates. */
+function pointFrom(data: PhotonAnswer): GeoPoint | null {
+  const coordinates = data.features?.[0]?.geometry?.coordinates
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null
+  const lon = Number(coordinates[0])
+  const lat = Number(coordinates[1])
+  return Number.isFinite(lon) && Number.isFinite(lat) ? { lon, lat } : null
+}
+
+/** One lookup; every outcome, failures included, is remembered for the address. */
+async function lookup(query: string): Promise<GeoPoint | null> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`
+  let point: GeoPoint | null = null
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (response.ok) point = pointFrom((await response.json()) as PhotonAnswer)
+  } catch {
+    point = null
   }
+  geoCache.set(query, point)
+  geoInflight.delete(query)
+  return point
+}
 
-  if (signal?.aborted) return null
+/** The shared lookup for an address; an aborted caller gets null without cancelling it. */
+function waitFor(pending: Promise<GeoPoint | null>, signal?: AbortSignal): Promise<GeoPoint | null> {
   return new Promise((resolve, reject) => {
     const onAbort = () => resolve(null)
     signal?.addEventListener('abort', onAbort, { once: true })
-    pending!.then(
+    pending.then(
       (point) => {
         signal?.removeEventListener('abort', onAbort)
         resolve(signal?.aborted ? null : point)
@@ -197,6 +178,21 @@ export async function geocodeAddressLine(
     )
   })
 }
+
+/** Resolve lon/lat for an address (Photon / OSM, no API key). Cached by address line. */
+export async function geocodeAddressLine(addressLine: string, signal?: AbortSignal): Promise<GeoPoint | null> {
+  const query = addressLine.trim()
+  if (!query) return null
+  if (geoCache.has(query)) return geoCache.get(query) ?? null
+  let pending = geoInflight.get(query)
+  if (!pending) {
+    pending = lookup(query)
+    geoInflight.set(query, pending)
+  }
+  if (signal?.aborted) return null
+  return waitFor(pending, signal)
+}
+
 
 export const addressFieldsObject = z.object({
   country: z.string().max(2, 'Код страны — 2 латинские буквы'),

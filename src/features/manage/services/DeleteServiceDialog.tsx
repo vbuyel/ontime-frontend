@@ -34,15 +34,23 @@ export function DeleteServiceDialog(props: DeleteServiceDialogProps) {
           Новая запись на «{props.service.name}» прекратится. Прошедшие визиты с этой услугой останутся.
         </p>
         {action.error ? <ErrorMessage>{action.error}</ErrorMessage> : null}
-        <div className="dialog__actions">
-          <BusyButton variant="danger" pending={pending} busyLabel="Удаляем…" onClick={() => void remove()}>
-            Удалить
-          </BusyButton>
-          <Button variant="quiet" disabled={pending} onClick={props.onClose}>
-            Отмена
-          </Button>
-        </div>
+        <RemoveActions pending={pending} onRemove={() => void remove()} onClose={props.onClose} />
       </div>
     </Dialog>
+  )
+}
+
+type RemoveActionsProps = { pending: boolean; onRemove: () => void; onClose: () => void }
+
+function RemoveActions({ pending, onRemove, onClose }: RemoveActionsProps) {
+  return (
+    <div className="dialog__actions">
+      <BusyButton variant="danger" pending={pending} busyLabel="Удаляем…" onClick={onRemove}>
+        Удалить
+      </BusyButton>
+      <Button variant="quiet" disabled={pending} onClick={onClose}>
+        Отмена
+      </Button>
+    </div>
   )
 }

@@ -54,24 +54,23 @@ export function organizationReady(organization: Organization): boolean {
   )
 }
 
+type ScheduleSettings = Required<Pick<Organization, 'name' | 'timezone' | 'slot_step_minutes' | 'min_lead_minutes'>>
+
+function scheduleSettings(organization: Organization): ScheduleSettings {
+  const { name, timezone, slot_step_minutes, min_lead_minutes } = organization
+  return { name, timezone, slot_step_minutes, min_lead_minutes }
+}
+
 export function organizationChanges(current: Organization, values: OrganizationValues): OrganizationPatch | null {
   const step = Number(values.slot_step_minutes)
   if (!isSlotStep(step)) return null
-  const next: Required<Pick<Organization, 'name' | 'timezone' | 'slot_step_minutes' | 'min_lead_minutes'>> = {
+  const next: ScheduleSettings = {
     name: values.name.trim(),
     timezone: values.timezone,
     slot_step_minutes: step,
     min_lead_minutes: Number(values.min_lead_minutes),
   }
-  const changes: OrganizationPatch = changedFields(
-    {
-      name: current.name,
-      timezone: current.timezone,
-      slot_step_minutes: current.slot_step_minutes,
-      min_lead_minutes: current.min_lead_minutes,
-    },
-    next,
-  )
+  const changes: OrganizationPatch = changedFields(scheduleSettings(current), next)
   const addressChange = addressPatch(current.address, values)
   if (addressChange !== undefined) changes.address = addressChange
   return Object.keys(changes).length === 0 ? null : changes

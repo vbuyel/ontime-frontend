@@ -58,43 +58,30 @@ export type MasterLane = {
   bookings: Booking[]
 }
 
+function laneOf(id: string, name: string, bookings: readonly Booking[]): MasterLane {
+  return { id, name, bookings: bookings.filter((booking) => booking.personnel_id === id) }
+}
+
+/** Lanes for bookings whose master is not among the loaded masters. */
+function unknownLanes(known: Set<string>, bookings: readonly Booking[]): MasterLane[] {
+  const lanes: MasterLane[] = []
+  for (const booking of bookings) {
+    if (known.has(booking.personnel_id)) continue
+    known.add(booking.personnel_id)
+    lanes.push(laneOf(booking.personnel_id, 'Мастер', bookings))
+  }
+  return lanes
+}
+
+/** One lane per master (or only the selected one), each with that master's bookings. */
 export function masterLanes(
   masters: readonly { id: string; name: string }[],
   bookings: readonly Booking[],
   selectedId: string,
 ): MasterLane[] {
   const selected = selectedId.trim()
-  const named = masters.map((master) => ({
-    id: master.id,
-    name: master.name.trim() || 'Мастер',
-  }))
-  const source = selected ? named.filter((master) => master.id === selected) : named
-  const lanes: MasterLane[] = source.map((master) => ({
-    id: master.id,
-    name: master.name,
-    bookings: bookings.filter((booking) => booking.personnel_id === master.id),
-  }))
-
-  if (selected) {
-    if (lanes.length > 0) return lanes
-    return [
-      {
-        id: selected,
-        name: 'Мастер',
-        bookings: bookings.filter((booking) => booking.personnel_id === selected),
-      },
-    ]
-  }
-
-  const known = new Set(lanes.map((lane) => lane.id))
-  for (const booking of bookings) {
-    if (known.has(booking.personnel_id)) continue
-    known.add(booking.personnel_id)
-    lanes.push({
-      id: booking.personnel_id,
-      name: 'Мастер',
-      bookings: bookings.filter((item) => item.personnel_id === booking.personnel_id),
-    })
-  }
-  return lanes
+  const source = selected ? masters.filter((master) => master.id === selected) : masters
+  const lanes = source.map((master) => laneOf(master.id, master.name.trim() || 'Мастер', bookings))
+  if (selected) return lanes.length > 0 ? lanes : [laneOf(selected, 'Мастер', bookings)]
+  return [...lanes, ...unknownLanes(new Set(lanes.map((lane) => lane.id)), bookings)]
 }

@@ -4,22 +4,10 @@ import { Button } from '@/ui/Button.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { Status, type StatusTone } from '@/ui/Status.tsx'
 import { rateLimitText, type Banner } from '@/features/entry/form.ts'
+import type { FormBannerState } from '@/features/entry/useFormBanner.ts'
 import './entry.css'
 
-export function EntryForm({
-  title,
-  intro,
-  banner,
-  wait = 0,
-  returnTo = null,
-  pending,
-  paused = false,
-  submitLabel,
-  pendingLabel,
-  onSubmit,
-  links,
-  children,
-}: {
+type EntryFormProps = {
   title: string
   intro?: ReactNode
   banner: Banner | null
@@ -32,7 +20,15 @@ export function EntryForm({
   onSubmit: FormEventHandler<HTMLFormElement>
   links?: ReactNode
   children: ReactNode
-}) {
+}
+
+/** The banner, countdown and submit state every entry form takes from its banner hook and form. */
+export function entryFormState(banner: FormBannerState, form: { formState: { isSubmitting: boolean } }) {
+  return { banner: banner.banner, wait: banner.wait, paused: banner.paused, pending: form.formState.isSubmitting }
+}
+
+export function EntryForm(props: EntryFormProps) {
+  const { title, intro, banner, wait = 0, returnTo = null, onSubmit, links, children } = props
   return (
     <div className="entry">
       <h1>{title}</h1>
@@ -40,28 +36,30 @@ export function EntryForm({
       <FormBanner banner={banner} wait={wait} returnTo={returnTo} />
       <form className="entry__form" noValidate onSubmit={onSubmit}>
         {children}
-        <Button type="submit" variant="primary" disabled={pending || paused} aria-busy={pending || undefined}>
-          {pending ? pendingLabel : submitLabel}
-        </Button>
+        <SubmitButton {...props} />
       </form>
       {links ? <div className="entry__links">{links}</div> : null}
     </div>
   )
 }
 
-export function EntryStatus({
-  title,
-  tone,
-  label,
-  text,
-  action,
-}: {
+function SubmitButton({ pending, paused = false, submitLabel, pendingLabel }: EntryFormProps) {
+  return (
+    <Button type="submit" variant="primary" disabled={pending || paused} aria-busy={pending || undefined}>
+      {pending ? pendingLabel : submitLabel}
+    </Button>
+  )
+}
+
+type EntryStatusProps = {
   title: string
   tone: StatusTone
   label: string
   text?: string
   action?: ReactNode
-}) {
+}
+
+export function EntryStatus({ title, tone, label, text, action }: EntryStatusProps) {
   return (
     <div className="entry" role={tone === 'error' ? 'alert' : 'status'}>
       <h1>{title}</h1>

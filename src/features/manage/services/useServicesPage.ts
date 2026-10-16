@@ -18,7 +18,8 @@ function useServiceList(organizationId: string, q: string, onlyActive: boolean) 
     initialPageParam: null as string | null,
     retry: false,
     queryFn: ({ pageParam, signal }) => {
-      const filter = { organization_id: organizationId || undefined, q: q || undefined, active: onlyActive || undefined }
+      const active = onlyActive || undefined
+      const filter = { organization_id: organizationId || undefined, q: q || undefined, active }
       return servicesApi.list({ ...filter, cursor: pageParam, limit: pageLimit }, { auth: true, signal })
     },
     getNextPageParam: (page) => page.next_cursor || undefined,

@@ -14,6 +14,23 @@ type ServiceCardProps = {
   action: ReactNode
 }
 
+type FactsProps = Pick<ServiceCardProps, 'durationMinutes' | 'cost' | 'currency'>
+
+function ServiceFacts({ durationMinutes, cost, currency }: FactsProps) {
+  return (
+    <dl className="service-card__facts">
+      <div>
+        <dt>Длительность</dt>
+        <dd>{formatDuration(durationMinutes)}</dd>
+      </div>
+      <div>
+        <dt>Цена</dt>
+        <dd>{formatPrice(cost, currency)}</dd>
+      </div>
+    </dl>
+  )
+}
+
 export function ServiceCard({ name, durationMinutes, cost, currency, salon, map, action }: ServiceCardProps) {
   return (
     <article className="service-card">
@@ -21,16 +38,7 @@ export function ServiceCard({ name, durationMinutes, cost, currency, salon, map,
         <div className="service-card__main">
           <h3 className="service-card__title">{name}</h3>
           {salon ? <div className="service-card__salon">{salon}</div> : null}
-          <dl className="service-card__facts">
-            <div>
-              <dt>Длительность</dt>
-              <dd>{formatDuration(durationMinutes)}</dd>
-            </div>
-            <div>
-              <dt>Цена</dt>
-              <dd>{formatPrice(cost, currency)}</dd>
-            </div>
-          </dl>
+          <ServiceFacts durationMinutes={durationMinutes} cost={cost} currency={currency} />
         </div>
         {map ? <div className="service-card__map-side">{map}</div> : null}
       </div>

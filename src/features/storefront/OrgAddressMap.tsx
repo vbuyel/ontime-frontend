@@ -8,7 +8,12 @@ import {
 
 export function OrgAddressText({ addressLine, point }: { addressLine: string; point?: GeoPoint | null }) {
   return (
-    <a className="service-card__address" href={yandexMapsSearchUrl(addressLine, point)} target="_blank" rel="noreferrer">
+    <a
+      className="service-card__address"
+      href={yandexMapsSearchUrl(addressLine, point)}
+      target="_blank"
+      rel="noreferrer"
+    >
       {addressLine}
     </a>
   )
@@ -20,23 +25,28 @@ type OrgAddressMapProps = {
   point?: GeoPoint | null
 }
 
+function MapFrame({ widgetUrl, title }: { widgetUrl: string; title: string }) {
+  return (
+    <div className="service-card__map-frame">
+      <iframe
+        key={widgetUrl}
+        className="service-card__map"
+        title={title}
+        src={widgetUrl}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
+    </div>
+  )
+}
+
 export function OrgAddressMap({ addressLine, organizationName, point = null }: OrgAddressMapProps) {
   const mapsUrl = yandexMapsSearchUrl(addressLine, point)
   const widgetUrl = yandexMapsWidgetUrl(addressLine, point)
-
   return (
     <div className="service-card__map-block">
-      <div className="service-card__map-frame">
-        <iframe
-          key={widgetUrl}
-          className="service-card__map"
-          title={`Карта: ${organizationName}`}
-          src={widgetUrl}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
-      </div>
+      <MapFrame widgetUrl={widgetUrl} title={`Карта: ${organizationName}`} />
       <a className="service-card__map-open text-link" href={mapsUrl} target="_blank" rel="noreferrer">
         Открыть в Яндекс Картах
       </a>

@@ -20,17 +20,33 @@ export function ServiceDialog(props: ServiceDialogProps) {
   const pending = dialog.form.formState.isSubmitting
   return (
     <Dialog title={dialog.current ? 'Услуга' : 'Новая услуга'} pending={pending} onClose={props.onClose}>
-      <form noValidate onSubmit={(event) => void dialog.form.handleSubmit((values) => dialog.save(values))(event)}>
+      <form noValidate onSubmit={(event) => void dialog.form.handleSubmit(dialog.save)(event)}>
         {dialog.banner ? <ErrorMessage>{dialog.banner}</ErrorMessage> : null}
-        {props.peopleError ? <PeopleError text={props.peopleError} pending={pending} onRetry={props.onRetryPeople} /> : null}
-        <FormTextField form={dialog.form} name="name" label="Название" autoComplete="off" />
-        <FormTextField form={dialog.form} name="duration_minutes" label="Длительность, минуты" inputMode="numeric" autoComplete="off" />
-        <FormTextField form={dialog.form} name="cost" label="Цена (бел. рубли)" inputMode="decimal" autoComplete="off" />
+        {props.peopleError ? (
+          <PeopleError text={props.peopleError} pending={pending} onRetry={props.onRetryPeople} />
+        ) : null}
+        <TextFields form={dialog.form} />
         <MasterSelect form={dialog.form} people={props.people} peoplePending={props.peoplePending} />
         <ActiveSwitch form={dialog.form} />
         <ServiceActions dialog={dialog} props={props} />
       </form>
     </Dialog>
+  )
+}
+
+function TextFields({ form }: { form: ServiceForm }) {
+  return (
+    <>
+      <FormTextField form={form} name="name" label="Название" autoComplete="off" />
+      <FormTextField
+        form={form}
+        name="duration_minutes"
+        label="Длительность, минуты"
+        inputMode="numeric"
+        autoComplete="off"
+      />
+      <FormTextField form={form} name="cost" label="Цена (бел. рубли)" inputMode="decimal" autoComplete="off" />
+    </>
   )
 }
 

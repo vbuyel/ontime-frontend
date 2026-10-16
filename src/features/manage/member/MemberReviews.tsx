@@ -131,15 +131,9 @@ function HideReviewDialog({ personnelId, review, onClose }: HideReviewDialogProp
     await hideReview()
     onClose()
   })
+  const confirm = { onConfirm: () => void hide(), onClose, cancelFirst: true, errorFirst: true }
   return (
-    <ConfirmDialog
-      title="Скрыть отзыв"
-      action={action}
-      {...HIDE_LABELS}
-      onConfirm={() => void hide()}
-      onClose={onClose}
-      reversed
-    >
+    <ConfirmDialog title="Скрыть отзыв" action={action} {...HIDE_LABELS} {...confirm}>
       <p className="manage__note">Отзыв пропадёт с публичной страницы мастера. Оценка пересчитается.</p>
     </ConfirmDialog>
   )

@@ -18,7 +18,8 @@ export function HideDialog({ reviewId, onClose, onSaved }: HideDialogProps) {
       {...HIDE_LABELS}
       onConfirm={() => void hide()}
       onClose={onClose}
-      reversed
+      cancelFirst
+      errorFirst
     >
       <p className="visits__note">Отзыв пропадёт с публичной страницы мастера. Оценка пересчитается.</p>
     </ConfirmDialog>

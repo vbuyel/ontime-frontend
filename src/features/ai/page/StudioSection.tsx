@@ -115,14 +115,9 @@ function CameraChoice() {
     <>
       <div className="ai__camera-panel">
         <p className="ai__camera-panel-lead">
-          Откройте камеру: сделайте снимок, затем опишите желаемый образ и
-          отправьте его AI.
+          Откройте камеру: сделайте снимок, затем опишите желаемый образ и отправьте его AI.
         </p>
-        <Button
-          variant="primary"
-          className="ai__cta-primary"
-          onClick={() => navigate('/ai/camera')}
-        >
+        <Button variant="primary" className="ai__cta-primary" onClick={() => navigate('/ai/camera')}>
           Открыть камеру
         </Button>
       </div>

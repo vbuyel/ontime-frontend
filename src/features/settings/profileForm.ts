@@ -25,7 +25,9 @@ export function profileChanges(currentEmail: string, values: ProfileValues): Acc
   }
 }
 
-export function profileClientError(currentEmail: string, values: ProfileValues): { field: keyof ProfileValues; message: string } | { message: string } | null {
+type ClientError = { field: keyof ProfileValues; message: string } | { message: string }
+
+export function profileClientError(currentEmail: string, values: ProfileValues): ClientError | null {
   const changes = profileChanges(currentEmail, values)
   if (!changes) return { message: 'Измените почту или пароль' }
   if (values.current_password.length === 0) {
@@ -34,7 +36,8 @@ export function profileClientError(currentEmail: string, values: ProfileValues):
   if (changes.new_password !== undefined) {
     const parsed = passwordSchema.safeParse(values.new_password)
     if (!parsed.success) {
-      return { field: 'new_password', message: parsed.error.issues[0]?.message ?? 'Пароль должен быть от 10 до 72 символов' }
+      const message = parsed.error.issues[0]?.message ?? 'Пароль должен быть от 10 до 72 символов'
+      return { field: 'new_password', message }
     }
   }
   return null

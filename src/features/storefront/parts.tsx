@@ -1,7 +1,14 @@
-import { keepPreviousData, useInfiniteQuery, type UseInfiniteQueryResult, type InfiniteData } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { isApiError, type Page } from '@/api/http.ts'
+import type { Organization, Role } from '@/api/types.ts'
 import { homeForRole } from '@/auth/access.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { Button } from '@/ui/Button.tsx'
@@ -35,10 +42,14 @@ export function isMissing(error: unknown): boolean {
   return isApiError(error) && (error.status === 404 || error.status === 422)
 }
 
+function accountTarget(role: Role): { to: string; label: string } {
+  if (role === 'customer') return { to: '/visits', label: 'Мои визиты' }
+  return { to: homeForRole(role), label: role === 'staff' ? 'Сегодня' : 'Обзор' }
+}
+
 export function AccountLink() {
   const auth = useAuth()
   const location = useLocation()
-
   if (!auth.user) {
     const from = `${location.pathname}${location.search}${location.hash}`
     return (
@@ -47,19 +58,10 @@ export function AccountLink() {
       </Link>
     )
   }
-
-  if (auth.user.role === 'customer') {
-    return (
-      <Link className="button button--quiet" to="/visits">
-        Мои визиты
-      </Link>
-    )
-  }
-
-  const label = auth.user.role === 'staff' ? 'Сегодня' : 'Обзор'
+  const target = accountTarget(auth.user.role)
   return (
-    <Link className="button button--quiet" to={homeForRole(auth.user.role)}>
-      {label}
+    <Link className="button button--quiet" to={target.to}>
+      {target.label}
     </Link>
   )
 }
@@ -95,43 +97,52 @@ export function QueryAlert({ error, onRetry }: { error: unknown; onRetry: () => 
   )
 }
 
+/** What to show until the organization has loaded; null once it has. */
+export function organizationFallback(organization: UseQueryResult<Organization>): ReactNode {
+  if (organization.isSuccess) return null
+  if (!organization.isError) return <StorefrontFrame />
+  if (isMissing(organization.error)) return <SalonMissing />
+  return (
+    <StorefrontFrame title="Организация">
+      <QueryAlert error={organization.error} onRetry={() => void organization.refetch()} />
+    </StorefrontFrame>
+  )
+}
+
 type CursorQuery<T> = UseInfiniteQueryResult<InfiniteData<Page<T>>, Error>
 
-export function CursorList<T extends { id: string }>({
-  query,
-  emptyTitle,
-  emptyText,
-  renderItem,
-  transform,
-}: {
+type CursorListProps<T> = {
   query: CursorQuery<T>
   emptyTitle: string
   emptyText?: string
   renderItem: (item: T) => ReactNode
   /** Optional filter/sort on pages already loaded from the API. */
   transform?: (items: T[]) => T[]
-}) {
-  if (query.isLoading) {
-    return (
-      <div className="storefront__list" aria-busy="true" aria-label="Загружаем">
-        <Skeleton height={88} />
-        <Skeleton height={88} />
-      </div>
-    )
-  }
+}
 
-  if (query.isError && (!query.data || query.isPlaceholderData) && !query.isFetchingNextPage) {
-    return <QueryAlert error={query.error} onRetry={() => void query.refetch()} />
-  }
-
-  const loaded = query.data?.pages.flatMap((page) => page.items) ?? []
-  const items = transform ? transform(loaded) : loaded
-  if (items.length === 0) {
-    return <EmptyState title={emptyTitle} text={emptyText} />
-  }
-
+function ListSkeleton() {
   return (
-    <div className={query.isFetching && !query.isFetchingNextPage ? 'storefront__list storefront__list--busy' : 'storefront__list'} aria-busy={query.isFetching || undefined}>
+    <div className="storefront__list" aria-busy="true" aria-label="Загружаем">
+      <Skeleton height={88} />
+      <Skeleton height={88} />
+    </div>
+  )
+}
+
+function listClass(query: CursorQuery<unknown>): string {
+  const busy = query.isFetching && !query.isFetchingNextPage
+  return busy ? 'storefront__list storefront__list--busy' : 'storefront__list'
+}
+
+type LoadedItemsProps<T> = {
+  query: CursorQuery<T>
+  items: T[]
+  renderItem: (item: T) => ReactNode
+}
+
+function LoadedItems<T>({ query, items, renderItem }: LoadedItemsProps<T>) {
+  return (
+    <div className={listClass(query)} aria-busy={query.isFetching || undefined}>
       {items.map((item) => renderItem(item))}
       {query.isFetchNextPageError ? <ErrorMessage>{errorText(query.error)}</ErrorMessage> : null}
       {query.hasNextPage ? (
@@ -141,4 +152,16 @@ export function CursorList<T extends { id: string }>({
       ) : null}
     </div>
   )
+}
+
+export function CursorList<T extends { id: string }>(props: CursorListProps<T>) {
+  const { query, emptyTitle, emptyText, renderItem, transform } = props
+  if (query.isLoading) return <ListSkeleton />
+  if (query.isError && (!query.data || query.isPlaceholderData) && !query.isFetchingNextPage) {
+    return <QueryAlert error={query.error} onRetry={() => void query.refetch()} />
+  }
+  const loaded = query.data?.pages.flatMap((page) => page.items) ?? []
+  const items = transform ? transform(loaded) : loaded
+  if (items.length === 0) return <EmptyState title={emptyTitle} text={emptyText} />
+  return <LoadedItems query={query} items={items} renderItem={renderItem} />
 }

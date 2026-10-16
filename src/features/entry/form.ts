@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
 import { authApi } from '@/api/auth.ts'
-import { isApiError } from '@/api/http.ts'
+import { isApiError, type ApiError } from '@/api/http.ts'
 import type { LegalForm, User } from '@/api/types.ts'
 
 const passwordEncoder = new TextEncoder()
@@ -97,29 +97,37 @@ const noLegalAddressShape = {
   legal_building: z.string(),
 }
 
+const organizationShape = {
+  organization_name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
+  unp: z
+    .string()
+    .trim()
+    .min(1, 'Укажите УНП')
+    .regex(/^\d{9}$/, 'УНП — 9 цифр'),
+  registration_date: z
+    .string()
+    .min(1, 'Укажите дату регистрации')
+    .refine((value) => value <= todayIso(), 'Дата регистрации не может быть в будущем'),
+}
+
+const actualAddressShape = {
+  country: countrySchema,
+  city: citySchema,
+  street: streetSchema,
+  building: buildingSchema,
+}
+
+const accountShape = {
+  timezone: z.string().min(1, 'Выберите часовой пояс'),
+  email: emailSchema,
+  password: passwordSchema,
+  password_confirmation: z.string(),
+}
+
 export function businessSchema(legalForm: LegalForm) {
+  const legalShape = legalForm === 'legal_entity' ? legalAddressShape : noLegalAddressShape
   return z
-    .object({
-      organization_name: z.string().trim().min(1, 'Укажите название').max(200, 'Название не длиннее 200 символов'),
-      unp: z
-        .string()
-        .trim()
-        .min(1, 'Укажите УНП')
-        .regex(/^\d{9}$/, 'УНП — 9 цифр'),
-      registration_date: z
-        .string()
-        .min(1, 'Укажите дату регистрации')
-        .refine((value) => value <= todayIso(), 'Дата регистрации не может быть в будущем'),
-      ...(legalForm === 'legal_entity' ? legalAddressShape : noLegalAddressShape),
-      country: countrySchema,
-      city: citySchema,
-      street: streetSchema,
-      building: buildingSchema,
-      timezone: z.string().min(1, 'Выберите часовой пояс'),
-      email: emailSchema,
-      password: passwordSchema,
-      password_confirmation: z.string(),
-    })
+    .object({ ...organizationShape, ...legalShape, ...actualAddressShape, ...accountShape })
     .superRefine(confirmPassword)
 }
 
@@ -176,44 +184,52 @@ const LINK_TEXT = {
   reset: 'Ссылка недействительна или уже использована.',
 } as const
 
-export function readFormFailure(error: unknown, token?: keyof typeof LINK_TEXT): FormFailure {
-  if (!isApiError(error) || error.status === 0) {
-    return { kind: 'text', text: 'Нет соединения с сервером' }
-  }
-  if (error.status === 429) {
-    const wait = error.retryAfter ?? 0
-    return { kind: 'rate', until: Date.now() + Math.max(0, wait) * 1000 }
-  }
+function rateUntil(error: ApiError): number {
+  const wait = error.retryAfter ?? 0
+  return Date.now() + Math.max(0, wait) * 1000
+}
 
-  const detail = error.detail.trim()
-  if (error.status === 409 && detail === PHONE_TAKEN) return { kind: 'phone' }
-  if (error.status === 409 && detail === EMAIL_TAKEN) return { kind: 'email' }
+function conflictFailure(error: ApiError, detail: string): FormFailure | null {
+  if (error.status !== 409) return null
+  if (detail === PHONE_TAKEN) return { kind: 'phone' }
+  return detail === EMAIL_TAKEN ? { kind: 'email' } : null
+}
 
+function fieldFailure(error: ApiError, token?: keyof typeof LINK_TEXT): FormFailure | null {
   const fields = Object.fromEntries(
     Object.entries(error.fields).map(([name, message]) => [name, localizeField(message)]),
   )
-  if (Object.keys(fields).length > 0) {
-    if (token && fields.token && !fields.password && !fields.new_password) {
-      return { kind: 'link', text: LINK_TEXT[token] }
-    }
-    return { kind: 'fields', fields }
+  if (Object.keys(fields).length === 0) return null
+  if (token && fields.token && !fields.password && !fields.new_password) {
+    return { kind: 'link', text: LINK_TEXT[token] }
   }
+  return { kind: 'fields', fields }
+}
 
-  if (error.status === 422 && token === 'invitation' && detail === INVITE_INVALID) {
-    return { kind: 'link', text: LINK_TEXT.invitation }
-  }
-  if (error.status === 422 && token === 'reset' && detail === RESET_INVALID) {
-    return { kind: 'link', text: LINK_TEXT.reset }
-  }
-  if (error.status === 422 && /^password\b/i.test(detail.replace(/^Value error,\s*/i, ''))) {
-    const text = localizeField(detail)
-    return { kind: 'fields', fields: { password: text, new_password: text } }
-  }
+function invalidLinkFailure(error: ApiError, detail: string, token?: keyof typeof LINK_TEXT): FormFailure | null {
+  if (error.status !== 422) return null
+  if (token === 'invitation' && detail === INVITE_INVALID) return { kind: 'link', text: LINK_TEXT.invitation }
+  if (token === 'reset' && detail === RESET_INVALID) return { kind: 'link', text: LINK_TEXT.reset }
+  return null
+}
 
-  return {
-    kind: 'text',
-    text: detail ? localizeField(detail) : 'Запрос не выполнен',
-  }
+function passwordFailure(error: ApiError, detail: string): FormFailure | null {
+  if (error.status !== 422) return null
+  if (!/^password\b/i.test(detail.replace(/^Value error,\s*/i, ''))) return null
+  const text = localizeField(detail)
+  return { kind: 'fields', fields: { password: text, new_password: text } }
+}
+
+export function readFormFailure(error: unknown, token?: keyof typeof LINK_TEXT): FormFailure {
+  if (!isApiError(error) || error.status === 0) return { kind: 'text', text: 'Нет соединения с сервером' }
+  if (error.status === 429) return { kind: 'rate', until: rateUntil(error) }
+  const detail = error.detail.trim()
+  return (
+    conflictFailure(error, detail) ??
+    fieldFailure(error, token) ??
+    invalidLinkFailure(error, detail, token) ??
+    passwordFailure(error, detail) ?? { kind: 'text', text: detail ? localizeField(detail) : 'Запрос не выполнен' }
+  )
 }
 
 export function applyFieldNotice<T extends FieldValues>(
@@ -324,10 +340,7 @@ export type ConfirmFailure =
 
 export function confirmFailure(error: unknown): ConfirmFailure {
   if (!isApiError(error) || error.status === 0 || error.status >= 500) return { kind: 'offline' }
-  if (error.status === 429) {
-    const wait = error.retryAfter ?? 0
-    return { kind: 'rate', until: Date.now() + Math.max(0, wait) * 1000 }
-  }
+  if (error.status === 429) return { kind: 'rate', until: rateUntil(error) }
   if (error.status === 409) return { kind: 'taken' }
   return { kind: 'invalid' }
 }

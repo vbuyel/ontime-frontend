@@ -106,14 +106,15 @@ export function formatAuditData(data: unknown): string {
   return text === '' ? 'Нет данных' : text
 }
 
+function formatText(value: string, key?: string): string {
+  const text = value.trim()
+  if (text === '') return '—'
+  return key && valueKeys.has(key) ? tokenLabel(text) : text
+}
+
 function formatValue(value: unknown, key?: string): string {
   if (value == null) return '—'
-  if (typeof value === 'string') {
-    const text = value.trim()
-    if (text === '') return '—'
-    if (key && valueKeys.has(key)) return tokenLabel(text)
-    return text
-  }
+  if (typeof value === 'string') return formatText(value, key)
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '—'
   if (typeof value === 'boolean') return value ? 'да' : 'нет'
   if (Array.isArray(value)) {
@@ -121,7 +122,9 @@ function formatValue(value: unknown, key?: string): string {
     return value.map((item) => formatValue(item)).join('\n')
   }
   if (typeof value === 'object') {
-    const lines = Object.entries(value).map(([entryKey, entry]) => `${fieldLabel(entryKey)}: ${formatValue(entry, entryKey)}`)
+    const lines = Object.entries(value).map(
+      ([entryKey, entry]) => `${fieldLabel(entryKey)}: ${formatValue(entry, entryKey)}`,
+    )
     return lines.join('\n')
   }
   return '—'

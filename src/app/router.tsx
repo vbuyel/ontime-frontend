@@ -114,18 +114,22 @@ function elementFor(path: ScreenPath, title: string) {
   return page ? page() : <Screen title={title} />
 }
 
-const router = createBrowserRouter([
-  {
-    element: <Shell />,
-    children: [
-      ...screens.map((screen) => ({
-        path: screen.path,
-        element: elementFor(screen.path, screen.title),
-      })),
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-])
+const router = createBrowserRouter(
+  [
+    {
+      element: <Shell />,
+      children: [
+        ...screens.map((screen) => ({
+          path: screen.path,
+          element: elementFor(screen.path, screen.title),
+        })),
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ],
+  // Vite injects BASE_URL from `base` (e.g. /market-view-frontend/ on GitHub Pages).
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
+)
 
 export function AppRouter() {
   return <RouterProvider router={router} />

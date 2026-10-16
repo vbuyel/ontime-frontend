@@ -45,20 +45,31 @@ function useSoleMaster(form: ServiceForm, current: Service | null, people: Perso
   }, [current, form, people])
 }
 
-/**
- * Create (once), then patch what changed, then move the service to the chosen master.
- * Each finished step is kept, so a retry continues where the last attempt stopped.
- */
-function usePersistService(input: ServiceDialogInput) {
+/** The service as last saved here; `keep` stores a new version and reloads the lists. */
+function useCurrentService(input: ServiceDialogInput) {
   const queryClient = useQueryClient()
   const [current, setCurrent] = useState<Service | null>(input.service)
   function keep(saved: Service) {
     setCurrent(saved)
     publishCatalog(queryClient, saved.id)
   }
+  async function ensureCreated(values: ServiceFormValues): Promise<Service> {
+    if (current) return current
+    const created = await servicesApi.create(serviceCreateBody(input.organizationId, values), { auth: true })
+    keep(created)
+    return created
+  }
+  return { current, keep, ensureCreated, queryClient }
+}
+
+/**
+ * Create (once), then patch what changed, then move the service to the chosen master.
+ * Each finished step is kept, so a retry continues where the last attempt stopped.
+ */
+function usePersistService(input: ServiceDialogInput) {
+  const { current, keep, ensureCreated, queryClient } = useCurrentService(input)
   async function persist(values: ServiceFormValues) {
-    let saved = current ?? (await servicesApi.create(serviceCreateBody(input.organizationId, values), { auth: true }))
-    if (!current) keep(saved)
+    let saved = await ensureCreated(values)
     const changes = servicePatch(saved, values)
     if (changes) {
       saved = (await servicesApi.update(saved.id, changes, { auth: true })) ?? { ...saved, ...changes }
@@ -78,12 +89,16 @@ function showSaveFailure(error: unknown, form: ServiceForm, setBanner: (text: st
   setBanner(failure.kind === 'fields' ? 'Проверьте поля формы' : failure.text)
 }
 
+function useServiceForm({ service, people }: ServiceDialogInput): ServiceForm {
+  return useForm<ServiceFormValues>({
+    resolver: zodResolver(serviceSchema),
+    defaultValues: service ? valuesFromService(service, people) : blankService(defaultServiceCurrency),
+  })
+}
+
 export function useServiceDialog(input: ServiceDialogInput) {
   const [banner, setBanner] = useState<string | null>(null)
-  const form = useForm<ServiceFormValues>({
-    resolver: zodResolver(serviceSchema),
-    defaultValues: input.service ? valuesFromService(input.service, input.people) : blankService(defaultServiceCurrency),
-  })
+  const form = useServiceForm(input)
   const { current, persist } = usePersistService(input)
   useSoleMaster(form, current, input.people)
   async function save(values: ServiceFormValues) {

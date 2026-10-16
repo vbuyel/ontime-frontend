@@ -93,7 +93,8 @@ export class PersonnelApi extends CrudResource<Personnel, PersonnelCreateRequest
     contentType: ImageContentType = 'image/jpeg',
     options?: RequestOptions,
   ): Promise<UploadTarget> {
-    return this.post<UploadTarget>(this.path(personnelId, 'portfolio', 'upload-url'), { content_type: contentType }, options)
+    const path = this.path(personnelId, 'portfolio', 'upload-url')
+    return this.post<UploadTarget>(path, { content_type: contentType }, options)
   }
 
   confirmPortfolioItem(

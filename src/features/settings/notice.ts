@@ -1,3 +1,6 @@
+import { useNavigate } from 'react-router'
+import { forgetLocalSession, omitNextReturn } from '@/auth/session.ts'
+
 export type AccountNotice = 'password' | 'password-email' | 'deleted' | 'disabled' | 'archived'
 
 const NOTICE_KEY = 'ontime.account-notice'
@@ -5,14 +8,15 @@ const NOTICE_KEY = 'ontime.account-notice'
 const notices: Record<AccountNotice, string> = {
   password: 'Пароль изменён. Войдите заново: прежние сессии завершены.',
   'password-email':
-    'Пароль изменён. Войдите со старой почтой и новым паролем. Новая почта заработает только после ссылки из письма и пока не действует.',
+    'Пароль изменён. Войдите со старой почтой и новым паролем. ' +
+    'Новая почта заработает только после ссылки из письма и пока не действует.',
   deleted: 'Аккаунт удалён.',
   disabled: 'Вход отключён.',
   archived: 'Организация архивирована. Входы отключены.',
 }
 
 function isNotice(value: string | null): value is AccountNotice {
-  return value === 'password' || value === 'password-email' || value === 'deleted' || value === 'disabled' || value === 'archived'
+  return value !== null && Object.hasOwn(notices, value)
 }
 
 export function rememberAccountNotice(notice: AccountNotice) {
@@ -40,5 +44,16 @@ export function clearAccountNotice() {
     sessionStorage.removeItem(NOTICE_KEY)
   } catch {
     // Nothing to clear.
+  }
+}
+
+/** Ends this device's session and opens the login page with the reason shown there. */
+export function useLeaveToLogin() {
+  const navigate = useNavigate()
+  return (notice: AccountNotice) => {
+    omitNextReturn()
+    rememberAccountNotice(notice)
+    forgetLocalSession()
+    navigate('/login', { replace: true, state: { notice } })
   }
 }

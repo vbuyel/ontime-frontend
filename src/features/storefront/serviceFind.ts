@@ -83,33 +83,32 @@ export function matchesPriceMax(service: Service, max: number | null): boolean {
   return service.cost <= max
 }
 
+type DistanceOf = (service: Service) => number | null
+
+/** Nearest first; a service with an unknown distance goes last. 0 when neither is known. */
+function compareDistance(left: Service, right: Service, distance: DistanceOf): number {
+  const leftKm = distance(left)
+  const rightKm = distance(right)
+  if (leftKm == null && rightKm == null) return 0
+  if (leftKm == null) return 1
+  if (rightKm == null) return -1
+  return leftKm - rightKm
+}
+
+function compareFacts(left: Service, right: Service, sort: ServiceSort): number {
+  if (sort === 'duration') return left.duration_minutes - right.duration_minutes
+  return left.cost - right.cost
+}
+
 /** `distance` gives a service's km from the user, or `null` when unknown (sorted last). */
-export function sortServices(
-  services: readonly Service[],
-  sort: ServiceSort,
-  distance?: (service: Service) => number | null,
-): Service[] {
-  const items = [...services]
-  items.sort((left, right) => {
-    if (sort === 'distance' && distance) {
-      const leftKm = distance(left)
-      const rightKm = distance(right)
-      if (leftKm != null || rightKm != null) {
-        if (leftKm == null) return 1
-        if (rightKm == null) return -1
-        if (leftKm !== rightKm) return leftKm - rightKm
-      }
-    }
-    if (sort === 'duration') {
-      const byDuration = left.duration_minutes - right.duration_minutes
-      if (byDuration !== 0) return byDuration
-    } else {
-      const byPrice = left.cost - right.cost
-      if (byPrice !== 0) return byPrice
-    }
-    return left.name.localeCompare(right.name, 'ru')
-  })
-  return items
+export function sortServices(services: readonly Service[], sort: ServiceSort, distance?: DistanceOf): Service[] {
+  const nearest = sort === 'distance' ? distance : undefined
+  return [...services].sort(
+    (left, right) =>
+      (nearest ? compareDistance(left, right, nearest) : 0) ||
+      compareFacts(left, right, sort) ||
+      left.name.localeCompare(right.name, 'ru'),
+  )
 }
 
 export type AddressFilter = {

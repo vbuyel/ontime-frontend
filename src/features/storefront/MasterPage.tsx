@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { organizationsApi } from '@/api/organizations.ts'
 import { personnelApi } from '@/api/personnel.ts'
-import type { PortfolioItem, PublicReview } from '@/api/types.ts'
+import type { Personnel, PortfolioItem, PublicReview } from '@/api/types.ts'
 import { formatRating, formatScore, personnelBookingPath } from '@/features/storefront/format.ts'
 import {
   CursorList,
@@ -11,92 +11,102 @@ import {
   SalonMissing,
   StorefrontFrame,
   isMissing,
+  organizationFallback,
   useCursorQuery,
 } from '@/features/storefront/parts.tsx'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ListCard } from '@/ui/ListCard.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 
-export function MasterPage() {
-  const { orgId = '', id = '' } = useParams()
+const PAGE_LIMIT = 50
 
+function useMasterWork(id: string, enabled: boolean) {
+  const portfolio = useQuery({
+    queryKey: ['storefront', 'portfolio', id],
+    enabled,
+    retry: false,
+    queryFn: ({ signal }) => personnelApi.listPortfolio(id, { signal }),
+  })
+  const reviews = useCursorQuery<PublicReview>(
+    ['storefront', 'reviews', id],
+    (cursor, signal) => personnelApi.listReviews(id, { cursor, limit: PAGE_LIMIT }, { signal }),
+    enabled,
+  )
+  return { portfolio, reviews }
+}
+
+function useMasterData(orgId: string, id: string) {
   const organization = useQuery({
     queryKey: ['storefront', 'organization', orgId],
     enabled: orgId !== '',
     retry: false,
     queryFn: ({ signal }) => organizationsApi.getById(orgId, { signal }),
   })
-
   const personnel = useQuery({
     queryKey: ['storefront', 'master', id],
     enabled: id !== '',
     retry: false,
     queryFn: ({ signal }) => personnelApi.getById(id, { signal }),
   })
-
   const belongsHere = personnel.isSuccess && personnel.data.organization_id === organization.data?.id
+  return { organization, personnel, belongsHere, ...useMasterWork(id, belongsHere) }
+}
 
-  const portfolio = useQuery({
-    queryKey: ['storefront', 'portfolio', id],
-    enabled: belongsHere,
-    retry: false,
-    queryFn: ({ signal }) => personnelApi.listPortfolio(id, { signal }),
-  })
+type Data = ReturnType<typeof useMasterData>
 
-  const reviews = useCursorQuery<PublicReview>(
-    ['storefront', 'reviews', id],
-    (cursor, signal) => personnelApi.listReviews(id, { cursor, limit: 50 }, { signal }),
-    belongsHere,
+/** The master is still loading, failed, or is not part of this organization. */
+type FallbackProps = { orgId: string; salon?: string; personnel: Data['personnel'] }
+
+function MasterLoading({ orgId }: { orgId: string }) {
+  return (
+    <StorefrontFrame>
+      <BackToSalon orgId={orgId} />
+      <div className="storefront__list" aria-busy="true" aria-label="Загружаем">
+        <Skeleton height={36} width="40%" />
+        <Skeleton height={88} />
+      </div>
+    </StorefrontFrame>
   )
+}
 
-  if (orgId === '') return <SalonMissing />
-
-  if (!organization.isSuccess) {
-    if (organization.isError && !isMissing(organization.error)) {
-      return (
-        <StorefrontFrame title="Организация">
-          <QueryAlert error={organization.error} onRetry={() => void organization.refetch()} />
-        </StorefrontFrame>
-      )
-    }
-    if (organization.isError) return <SalonMissing />
-    return <StorefrontFrame />
-  }
-
-  const salon = organization.data
-
-  if (!personnel.isSuccess || !belongsHere) {
-    if (personnel.isLoading) {
-      return (
-        <StorefrontFrame>
-          <BackToSalon orgId={orgId} />
-          <div className="storefront__list" aria-busy="true" aria-label="Загружаем">
-            <Skeleton height={36} width="40%" />
-            <Skeleton height={88} />
-          </div>
-        </StorefrontFrame>
-      )
-    }
-    if (personnel.isError && !isMissing(personnel.error)) {
-      return (
-        <StorefrontFrame title={salon.name}>
-          <BackToSalon orgId={orgId} />
-          <QueryAlert error={personnel.error} onRetry={() => void personnel.refetch()} />
-        </StorefrontFrame>
-      )
-    }
-    return (
-      <StorefrontFrame title={salon.name}>
-        <BackToSalon orgId={orgId} />
+function MasterFallback({ orgId, salon, personnel }: FallbackProps) {
+  if (personnel.isLoading) return <MasterLoading orgId={orgId} />
+  const failed = personnel.isError && !isMissing(personnel.error)
+  return (
+    <StorefrontFrame title={salon}>
+      <BackToSalon orgId={orgId} />
+      {failed ? (
+        <QueryAlert error={personnel.error} onRetry={() => void personnel.refetch()} />
+      ) : (
         <EmptyState title="Мастер не найден" text="Этого мастера нет в организации." />
-      </StorefrontFrame>
-    )
-  }
+      )}
+    </StorefrontFrame>
+  )
+}
 
-  const master = personnel.data
+function sortedWorks(items: PortfolioItem[] | undefined): PortfolioItem[] {
+  return [...(items ?? [])].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+}
+
+function ReviewsSection({ reviews }: { reviews: Data['reviews'] }) {
+  return (
+    <section className="storefront__section" aria-label="Отзывы">
+      <h2>Отзывы</h2>
+      <CursorList
+        query={reviews}
+        emptyTitle="Пока нет отзывов"
+        renderItem={(review) => (
+          <ListCard key={review.id} title={review.author?.trim() || 'Клиент'} meta={formatScore(review.rating)}>
+            {review.comment?.trim() ? <p className="storefront__bio">{review.comment}</p> : null}
+          </ListCard>
+        )}
+      />
+    </section>
+  )
+}
+
+function MasterProfile({ orgId, master, data }: { orgId: string; master: Personnel; data: Data }) {
   const bio = master.bio.trim()
-  const works = [...(portfolio.data ?? [])].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
-
   return (
     <StorefrontFrame title={master.name}>
       <div className="storefront__back">
@@ -109,24 +119,24 @@ export function MasterPage() {
       </Link>
       <section className="storefront__section" aria-label="Портфолио">
         <h2>Портфолио</h2>
-        <PortfolioList query={portfolio} works={works} />
+        <PortfolioList query={data.portfolio} works={sortedWorks(data.portfolio.data)} />
       </section>
-      <section className="storefront__section" aria-label="Отзывы">
-        <h2>Отзывы</h2>
-        {belongsHere ? (
-          <CursorList
-            query={reviews}
-            emptyTitle="Пока нет отзывов"
-            renderItem={(review) => (
-              <ListCard key={review.id} title={review.author?.trim() || 'Клиент'} meta={formatScore(review.rating)}>
-                {review.comment?.trim() ? <p className="storefront__bio">{review.comment}</p> : null}
-              </ListCard>
-            )}
-          />
-        ) : null}
-      </section>
+      <ReviewsSection reviews={data.reviews} />
     </StorefrontFrame>
   )
+}
+
+export function MasterPage() {
+  const { orgId = '', id = '' } = useParams()
+  const data = useMasterData(orgId, id)
+  if (orgId === '') return <SalonMissing />
+  const fallback = organizationFallback(data.organization)
+  if (fallback) return fallback
+  const { personnel } = data
+  if (!personnel.isSuccess || !data.belongsHere) {
+    return <MasterFallback orgId={orgId} salon={data.organization.data?.name} personnel={personnel} />
+  }
+  return <MasterProfile orgId={orgId} master={personnel.data} data={data} />
 }
 
 function BackToSalon({ orgId }: { orgId: string }) {
@@ -137,35 +147,26 @@ function BackToSalon({ orgId }: { orgId: string }) {
   )
 }
 
-function PortfolioList({
-  query,
-  works,
-}: {
-  query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
-  works: PortfolioItem[]
-}) {
-  if (query.isLoading) {
-    return (
-      <div className="portfolio" aria-busy="true" aria-label="Загружаем">
-        <Skeleton height={160} />
-        <Skeleton height={160} />
-      </div>
-    )
-  }
+type PortfolioQuery = { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
 
-  if (query.isError) {
-    return <QueryAlert error={query.error} onRetry={() => void query.refetch()} />
-  }
-
-  if (works.length === 0) {
-    return <EmptyState title="Пока нет работ" />
-  }
-
+function PortfolioList({ query, works }: { query: PortfolioQuery; works: PortfolioItem[] }) {
+  if (query.isLoading) return <PortfolioSkeleton />
+  if (query.isError) return <QueryAlert error={query.error} onRetry={() => void query.refetch()} />
+  if (works.length === 0) return <EmptyState title="Пока нет работ" />
   return (
     <div className="portfolio">
       {works.map((item) => (
         <PortfolioPhoto key={item.id} item={item} />
       ))}
+    </div>
+  )
+}
+
+function PortfolioSkeleton() {
+  return (
+    <div className="portfolio" aria-busy="true" aria-label="Загружаем">
+      <Skeleton height={160} />
+      <Skeleton height={160} />
     </div>
   )
 }
