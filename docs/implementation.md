@@ -62,6 +62,29 @@
 | Карта подписки и Stripe Connect | `/manage/billing`           |
 
 
+## Структура кода и правила
+
+Страница — тонкая сборка. Состояние и запросы вынесены в хук, части экрана — в небольшие компоненты.
+
+| Где | Что лежит |
+| --- | --- |
+| `src/api/base/` | Абстрактные `HttpTransport`, `ApiResource`, `CrudResource` и реализация `FetchTransport`; каждый ресурс (`personnel.ts`, `billing.ts`, …) наследует их |
+| `src/api/pages.ts`, `src/api/url.ts` | Общие разборы страниц с курсором и проверка URL |
+| `src/auth/roles.ts` | Единственное место проверки ролей: `can(role, 'permission')`, `homeForRole` |
+| `src/ui/` | Общие кирпичи: `BusyButton`, `ConfirmDialog`, `RetryBlock`, `LoadingBlock`, `FormFields`, `AreaField`, хуки `useAsyncAction`, `useGuardedSubmit`, `useRedirect`, `useDebounced`, `usePageReturn` |
+| `src/features/<раздел>/<Страница>.tsx` | Только композиция: хук + компоненты |
+| `src/features/<раздел>/<страница>/` | Хук состояния (`use*.ts`) и части экрана этой страницы |
+| `src/features/entry/` | `useFormBanner` (баннер, обратный отсчёт, `attempt`), `useTokenForm`, `useSignInAfter`, `PasswordFields`, `EmailField` — общие для всех форм входа и регистрации |
+| `src/features/landing/` | `sections/` (части страницы), `demo/` (интерактивная запись), `orb/` (класс `Orb`, шейдеры, поиск ближайшего слота) |
+
+Правила:
+
+- Функция или компонент — не больше 20 строк кода (пустые строки и комментарии не считаются, вложенные функции входят в родителя), строка — не больше 120 символов. Одно выражение на строку. Длиннее — выделяйте именованные части.
+- Роль проверяют только через `can(...)` из `src/auth/roles.ts`, не сравнением строк в компоненте.
+- Общую логику форм берите из `src/ui` и `src/features/entry`, а не копируйте.
+- Классы и разметка не меняются при рефакторинге: поведение страницы остаётся тем же.
+
+
 ## Маршруты
 
 
