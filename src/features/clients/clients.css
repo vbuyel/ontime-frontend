@@ -1,0 +1,105 @@
+.clients {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  width: 100%;
+  min-width: 0;
+}
+
+.clients h1 {
+  letter-spacing: -0.03em;
+}
+
+.clients__toolbar,
+.clients__list,
+.clients__actions,
+.clients__note,
+.clients__lock,
+.clients .field,
+.clients .empty-state,
+.clients .error-message {
+  width: 100%;
+  max-width: 560px;
+}
+
+.clients__toolbar,
+.clients__list,
+.clients__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.clients__actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.clients__note,
+.clients__lock {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-16);
+  line-height: 24px;
+}
+
+.clients__lock {
+  color: var(--text);
+}
+
+.clients .list-card,
+.clients .visit-card {
+  width: 100%;
+  max-width: none;
+}
+
+.clients .list-card {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.clients .list-card__title,
+.clients .list-card__meta {
+  overflow-wrap: anywhere;
+}
+
+.clients__facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  width: 100%;
+  margin: 0;
+}
+
+.clients__facts dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--size-14);
+  line-height: 20px;
+}
+
+.clients__facts dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--size-16);
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .clients__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .clients__facts dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.field__control[data-locked='true'] {
+  background: var(--bg);
+  cursor: default;
+}
