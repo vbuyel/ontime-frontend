@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, type InfiniteData, type UseInfiniteQueryResult } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { Page } from '@/api/http.ts'
-import { listServices } from '@/api/services.ts'
+import { servicesApi } from '@/api/services.ts'
 import type { Personnel, Service } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { DeleteServiceDialog, ServiceDialog } from '@/features/manage/ServiceDialog.tsx'
@@ -67,7 +67,7 @@ export function ServicesPage() {
     initialPageParam: null as string | null,
     retry: false,
     queryFn: ({ pageParam, signal }) =>
-      listServices(
+      servicesApi.list(
         {
           organization_id: organizationId || undefined,
           q: q || undefined,

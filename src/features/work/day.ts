@@ -18,29 +18,31 @@ export function mondayWeekday(day: string): Weekday | null {
   return ((sundayBased + 6) % 7) as Weekday
 }
 
+const wallClockParts: Intl.DateTimeFormatOptions = {
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+}
+
+/** The wall-clock time at `instant` in the zone, read as if it were UTC. */
+function wallClockAsUtc(instant: Date, timeZone: string): number | null {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, ...wallClockParts }).formatToParts(instant)
+  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value
+  const fields = ['year', 'month', 'day', 'hour', 'minute', 'second'] as const
+  const [year, month, day, hour, minute, second] = fields.map(read)
+  if (!year || !month || !day || hour === undefined || !minute || !second) return null
+  const hours = hour === '24' ? 0 : Number(hour)
+  return Date.UTC(Number(year), Number(month) - 1, Number(day), hours, Number(minute), Number(second))
+}
+
 function zoneOffsetMs(instant: Date, timeZone: string): number | null {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).formatToParts(instant)
-    const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value
-    const year = read('year')
-    const month = read('month')
-    const day = read('day')
-    let hour = read('hour')
-    const minute = read('minute')
-    const second = read('second')
-    if (!year || !month || !day || hour === undefined || !minute || !second) return null
-    if (hour === '24') hour = '00'
-    const asUtc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second))
-    return asUtc - instant.getTime()
+    const asUtc = wallClockAsUtc(instant, timeZone)
+    return asUtc === null ? null : asUtc - instant.getTime()
   } catch {
     return null
   }

@@ -31,23 +31,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function text(value: unknown, fallback: string): string {
+  return typeof value === 'string' ? value : fallback
+}
+
+/** A stored review with every field checked; unknown values fall back to safe defaults. */
+function reviewFrom(value: Record<string, unknown>, bookingId: string): RememberedReview {
+  return {
+    id: typeof value.id === 'string' && value.id !== '' ? value.id : null,
+    booking_id: bookingId,
+    personnel_id: text(value.personnel_id, ''),
+    rating: typeof value.rating === 'number' ? value.rating : 0,
+    comment: typeof value.comment === 'string' ? value.comment : null,
+    status: value.status === 'hidden' ? 'hidden' : 'published',
+    created_at: text(value.created_at, ''),
+  }
+}
+
 export function readRememberedReview(bookingId: string): RememberedReview | null {
   const raw = storage()?.getItem(storageKey(bookingId))
   if (!raw) return null
   try {
     const value = JSON.parse(raw) as unknown
     if (!isRecord(value) || value.booking_id !== bookingId) return null
-    const id = typeof value.id === 'string' && value.id !== '' ? value.id : null
-    const status: ReviewStatus = value.status === 'hidden' ? 'hidden' : 'published'
-    return {
-      id,
-      booking_id: bookingId,
-      personnel_id: typeof value.personnel_id === 'string' ? value.personnel_id : '',
-      rating: typeof value.rating === 'number' ? value.rating : 0,
-      comment: typeof value.comment === 'string' ? value.comment : null,
-      status,
-      created_at: typeof value.created_at === 'string' ? value.created_at : '',
-    }
+    return reviewFrom(value, bookingId)
   } catch {
     return null
   }

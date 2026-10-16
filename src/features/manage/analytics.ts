@@ -90,7 +90,12 @@ function isServiceRow(value: unknown): value is ServiceRevenue {
 function isDayRow(value: unknown): value is DayRevenue {
   if (typeof value !== 'object' || value === null) return false
   const row = value as DayRevenue
-  return typeof row.date === 'string' && typeof row.bookings === 'number' && Number.isFinite(row.bookings) && isMoney(row.revenue)
+  return (
+    typeof row.date === 'string' &&
+    typeof row.bookings === 'number' &&
+    Number.isFinite(row.bookings) &&
+    isMoney(row.revenue)
+  )
 }
 
 export type RevenueView = {

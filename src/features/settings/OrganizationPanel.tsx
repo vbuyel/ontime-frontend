@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
-import { deleteOrganization, getOrganization, updateMyOrganization } from '@/api/organizations.ts'
+import { organizationsApi } from '@/api/organizations.ts'
 import type { Organization } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { forgetLocalSession, omitNextReturn } from '@/auth/session.ts'
@@ -36,7 +36,7 @@ export function OrganizationPanel() {
     enabled: organizationId !== '',
     retry: false,
     staleTime: 60_000,
-    queryFn: ({ signal }) => getOrganization(organizationId, { signal }),
+    queryFn: ({ signal }) => organizationsApi.getById(organizationId, { signal }),
   })
 
   if (organizationId === '') {
@@ -113,7 +113,7 @@ function OrganizationForm({ organization }: { organization: Organization }) {
       return
     }
     try {
-      const savedOrganization = await updateMyOrganization(changes, { auth: true })
+      const savedOrganization = await organizationsApi.updateMine(changes, { auth: true })
       const next = savedOrganization && organizationReady(savedOrganization) ? savedOrganization : null
       if (!next) {
         setBanner({ kind: 'text', text: 'Сервер вернул непонятный ответ' })
@@ -143,7 +143,7 @@ function OrganizationForm({ organization }: { organization: Organization }) {
     setArchivePending(true)
     setArchiveError(null)
     try {
-      await deleteOrganization(organization.id, { auth: true })
+      await organizationsApi.remove(organization.id, { auth: true })
     } catch (error) {
       setArchiveError(archiveFailure(error))
       setArchivePending(false)

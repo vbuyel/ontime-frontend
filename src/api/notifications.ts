@@ -1,4 +1,4 @@
-import { request } from '@/api/http.ts'
+import { ApiResource } from '@/api/base/ApiResource.ts'
 import type { Page, PageQuery, RequestOptions } from '@/api/http.ts'
 import type {
   Notification,
@@ -7,31 +7,28 @@ import type {
   TelegramLink,
 } from '@/api/types.ts'
 
-export function listNotifications(
-  query: PageQuery = {},
-  options?: RequestOptions,
-): Promise<Page<Notification>> {
-  return request<Page<Notification>>('GET', '/notifications', {
-    ...options,
-    query: { cursor: query.cursor, limit: query.limit },
-  })
+export class NotificationsApi extends ApiResource {
+  protected readonly basePath = '/notifications'
+
+  list(query: PageQuery = {}, options?: RequestOptions): Promise<Page<Notification>> {
+    return this.get<Page<Notification>>(this.path(), options, { cursor: query.cursor, limit: query.limit })
+  }
+
+  getPreferences(options?: RequestOptions): Promise<NotificationPreferences> {
+    return this.get<NotificationPreferences>(this.path('preferences'), options)
+  }
+
+  updatePreferences(body: NotificationPreferencesRequest, options?: RequestOptions): Promise<NotificationPreferences> {
+    return this.put<NotificationPreferences>(this.path('preferences'), body, options)
+  }
+
+  linkTelegram(options?: RequestOptions): Promise<TelegramLink> {
+    return this.post<TelegramLink>(this.path('telegram', 'link'), undefined, options)
+  }
+
+  unlinkTelegram(options?: RequestOptions): Promise<void> {
+    return this.delete(this.path('telegram', 'link'), options)
+  }
 }
 
-export function getNotificationPreferences(options?: RequestOptions): Promise<NotificationPreferences> {
-  return request<NotificationPreferences>('GET', '/notifications/preferences', options)
-}
-
-export function updateNotificationPreferences(
-  body: NotificationPreferencesRequest,
-  options?: RequestOptions,
-): Promise<NotificationPreferences> {
-  return request<NotificationPreferences>('PUT', '/notifications/preferences', { ...options, body })
-}
-
-export function linkTelegram(options?: RequestOptions): Promise<TelegramLink> {
-  return request<TelegramLink>('POST', '/notifications/telegram/link', options)
-}
-
-export function unlinkTelegram(options?: RequestOptions): Promise<void> {
-  return request<void>('DELETE', '/notifications/telegram/link', options)
-}
+export const notificationsApi = new NotificationsApi()

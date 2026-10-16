@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { listNotifications } from '@/api/notifications.ts'
-import { getOrganization } from '@/api/organizations.ts'
+import { notificationsApi } from '@/api/notifications.ts'
+import { organizationsApi } from '@/api/organizations.ts'
 import type { Notification } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { channelLabel, deliveryLabel, eventLabel } from '@/features/settings/copy.ts'
@@ -18,14 +18,14 @@ export function JournalPanel() {
     enabled: organizationId !== '',
     retry: false,
     staleTime: 60_000,
-    queryFn: ({ signal }) => getOrganization(organizationId, { signal }),
+    queryFn: ({ signal }) => organizationsApi.getById(organizationId, { signal }),
   })
   const journal = useInfiniteQuery({
     queryKey: ['notifications', 'log'],
     initialPageParam: null as string | null,
     retry: false,
     queryFn: ({ pageParam, signal }) =>
-      listNotifications({ cursor: pageParam, limit: pageLimit }, { auth: true, signal }),
+      notificationsApi.list({ cursor: pageParam, limit: pageLimit }, { auth: true, signal }),
     getNextPageParam: (page) => page.next_cursor || undefined,
   })
 

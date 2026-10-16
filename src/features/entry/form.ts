@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
-import { confirmEmail } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import { isApiError } from '@/api/http.ts'
 import type { LegalForm, User } from '@/api/types.ts'
 
@@ -245,6 +245,11 @@ export function rateLimitText(seconds: number): string {
   return seconds > 0 ? `Слишком много попыток. Повторите через ${seconds} с.` : 'Слишком много попыток.'
 }
 
+/** The rate-limit text for a lock that ends at `until` (ms since epoch). */
+export function rateLimitUntilText(until: number): string {
+  return rateLimitText(Math.max(0, Math.ceil((until - Date.now()) / 1000)))
+}
+
 export function useCountdown(until: number | null): number {
   const [now, setNow] = useState(() => Date.now())
 
@@ -285,7 +290,7 @@ const emailConfirmFlights = new Map<string, Promise<User>>()
 export function confirmEmailLink(token: string): Promise<User> {
   const existing = emailConfirmFlights.get(token)
   if (existing) return existing
-  const flight = confirmEmail({ token })
+  const flight = authApi.confirmEmail({ token })
   emailConfirmFlights.set(token, flight)
   void flight.then(
     () => undefined,

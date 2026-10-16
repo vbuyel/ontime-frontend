@@ -1,3 +1,5 @@
+import type { Role } from '@/api/types.ts'
+
 export type AppShell = 'client' | 'staff' | 'admin'
 
 export type NavItem = {
@@ -41,4 +43,17 @@ export function navItemIsActive(pathname: string, item: NavItem): boolean {
   if (item.to === '/manage/billing' && billingAliases.includes(pathname)) return true
   if (item.end) return pathname === item.to
   return pathname === item.to || pathname.startsWith(`${item.to}/`)
+}
+
+export type SideNavigation = {
+  items: readonly NavItem[]
+  moreItems?: readonly NavItem[]
+  navLabel: string
+  homeTo: string
+}
+
+/** Roles that work inside the side-navigation shell (customers get the client shell). */
+export const SIDE_NAVIGATION: Partial<Record<Role, SideNavigation>> = {
+  staff: { items: staffNav, navLabel: 'Разделы мастера', homeTo: '/work' },
+  admin: { items: adminNav, moreItems: adminMoreNav, navLabel: 'Разделы организации', homeTo: '/manage' },
 }

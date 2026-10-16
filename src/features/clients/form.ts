@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { isApiError } from '@/api/http.ts'
 import type { Booking, Customer, CustomerCreateRequest, CustomerPatch } from '@/api/types.ts'
-import { rateLimitText, readFormFailure } from '@/features/entry/form.ts'
+import { rateLimitText, rateLimitUntilText, readFormFailure } from '@/features/entry/form.ts'
 
 export const clientSchema = z.object({
   first_name: z.string().trim().min(1, 'Укажите имя').max(100, 'Имя не длиннее 100 символов'),
@@ -22,7 +22,8 @@ export const clientSchema = z.object({
 export type ClientFormValues = z.infer<typeof clientSchema>
 
 export const sharedProfileReason =
-  'Телефон и почту нельзя изменить: у клиента свой аккаунт или он есть в другой организации. Их меняет сам клиент. Имя и фамилия в этом случае тоже закрыты.'
+  'Телефон и почту нельзя изменить: у клиента свой аккаунт или он есть в другой организации. ' +
+  'Их меняет сам клиент. Имя и фамилия в этом случае тоже закрыты.'
 
 export const activeClientReason =
   'У клиента есть активные записи. Удаление недоступно, пока они не завершатся или не будут отменены.'
@@ -91,9 +92,7 @@ export function clientSaveFailure(error: unknown): ClientSaveFailure {
   const failure = readFormFailure(error)
   if (failure.kind === 'fields') return failure
   if (failure.kind === 'phone') return { kind: 'fields', fields: { phone: 'Клиент с этим телефоном уже есть' } }
-  if (failure.kind === 'rate') {
-    return { kind: 'text', text: rateLimitText(Math.max(0, Math.ceil((failure.until - Date.now()) / 1000))) }
-  }
+  if (failure.kind === 'rate') return { kind: 'text', text: rateLimitUntilText(failure.until) }
   if (failure.kind === 'text') return failure
   return { kind: 'text', text: 'Запрос не выполнен' }
 }

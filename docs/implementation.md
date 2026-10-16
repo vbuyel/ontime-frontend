@@ -218,7 +218,13 @@
 
 Типы в `src/api/types.ts` для пользователя, организации, услуги, мастера, клиента, слота, записи, платежа. Поля называются как в API. Статусы записи: `held`, `confirmed`, `completed`, `cancelled`, `no_show`, `expired`. Типы оплаты: `on_site`, `prepaid`.
 
-Функции по файлам: `auth.ts`, `organizations.ts`, `services.ts`, `personnel.ts`, `customers.ts`, `availability.ts`, `bookings.ts`, `notifications.ts`, `integrations.ts`, `analytics.ts`, `billing.ts`, `ai.ts`. На этом шаге достаточно сигнатур и реальных запросов без экранов. Неиспользуемые функции не считаются ошибкой.
+Клиенты API — классы. Абстрактные базовые классы лежат отдельно, в `src/api/base/`:
+
+- `HttpTransport` — абстрактная отправка запроса; `FetchTransport` — реализация поверх `http.ts` (refresh токена, `X-Request-ID`, разбор ошибок).
+- `ApiResource` — корень всех клиентов: абстрактный `basePath`, кодирование пути, `get` / `post` / `put` / `delete` и `patch` (только изменённые поля). Транспорт передаётся в конструктор, по умолчанию `fetchTransport`; в тестах подставляется свой.
+- `CrudResource<T, Create, Patch, Query>` — коллекция полной REST-формы (`create`, `list`, `getById`, `update`, `remove`); наследник задаёт только `listQuery`.
+
+Классы по файлам: `AuthApi` (`auth.ts`), `OrganizationsApi`, `ServicesApi`, `PersonnelApi`, `CustomersApi`, `AvailabilityApi`, `BookingsApi` и `ReviewsApi` (`bookings.ts`), `NotificationsApi`, `IntegrationsApi`, `AnalyticsApi`, `AuditApi`, `BillingApi`, `AiApi`. Каждый файл экспортирует экземпляр (`bookingsApi`, `customersApi`, …); экраны вызывают его методы: `bookingsApi.list(query)`. Ресурс без полного CRUD (записи — без `PATCH`) наследует `ApiResource`, а не `CrudResource`, чтобы не было методов, которых нет в API.
 
 Не делать: экраны, хранение токена, автоматический refresh. Это шаг 4.
 

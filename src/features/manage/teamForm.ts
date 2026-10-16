@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { isApiError } from '@/api/http.ts'
-import { listBookings } from '@/api/bookings.ts'
-import { listServices } from '@/api/services.ts'
+import { bookingsApi } from '@/api/bookings.ts'
+import { servicesApi } from '@/api/services.ts'
 import type {
   Personnel,
   PersonnelPatch,
@@ -12,7 +12,7 @@ import type {
   WorkingHoursEntry,
 } from '@/api/types.ts'
 import { visitBlocksRemoval } from '@/features/clients/form.ts'
-import { rateLimitText, readFormFailure } from '@/features/entry/form.ts'
+import { rateLimitText, rateLimitUntilText, readFormFailure } from '@/features/entry/form.ts'
 import { futureBookingsText, oneMasterText } from '@/features/manage/serviceForm.ts'
 
 const emailTaken = 'Email already registered'
@@ -202,35 +202,34 @@ function localizeField(message: string): string {
   return fieldCopy[text] ?? text
 }
 
-export function teamSaveFailure(error: unknown, keepOnConflict: boolean): TeamFailure {
-  if (isApiError(error) && error.status === 409) {
-    const detail = error.detail.trim()
-    if (detail === emailTaken) return { kind: 'fields', fields: { email: emailTakenText } }
-    if (detail === outsideSchedule) return { kind: 'keep', text: dayOffBlockedText }
-    if (detail.startsWith(futureBookingsPrefix) || detail === oneMaster) {
-      const text = detail === oneMaster ? oneMasterText : futureBookingsText
-      return keepOnConflict ? { kind: 'keep', text } : { kind: 'text', text }
-    }
-    if (detail === unknownService) return { kind: 'text', text: 'Эта услуга не относится к организации.' }
-    return keepOnConflict ? { kind: 'keep', text: detail || 'Запрос не выполнен' } : { kind: 'text', text: detail || 'Запрос не выполнен' }
-  }
+/** A 409 from the team endpoints; `keepOnConflict` keeps the user's draft on screen. */
+function conflictFailure(detail: string, keepOnConflict: boolean): TeamFailure {
+  if (detail === emailTaken) return { kind: 'fields', fields: { email: emailTakenText } }
+  if (detail === outsideSchedule) return { kind: 'keep', text: dayOffBlockedText }
+  if (detail === unknownService) return { kind: 'text', text: 'Эта услуга не относится к организации.' }
+  let text = detail || 'Запрос не выполнен'
+  if (detail === oneMaster) text = oneMasterText
+  else if (detail.startsWith(futureBookingsPrefix)) text = futureBookingsText
+  return keepOnConflict ? { kind: 'keep', text } : { kind: 'text', text }
+}
 
+function localizedFields(fields: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(fields).map(([name, message]) => [name, localizeField(message)]))
+}
+
+function textFailure(text: string): TeamFailure {
+  const detail = text.trim()
+  if (detail === personnelMissing) return { kind: 'text', text: 'Мастер не найден' }
+  return { kind: 'text', text: localizeField(detail) || 'Запрос не выполнен' }
+}
+
+export function teamSaveFailure(error: unknown, keepOnConflict: boolean): TeamFailure {
+  if (isApiError(error) && error.status === 409) return conflictFailure(error.detail.trim(), keepOnConflict)
   const failure = readFormFailure(error)
-  if (failure.kind === 'fields') {
-    return {
-      kind: 'fields',
-      fields: Object.fromEntries(Object.entries(failure.fields).map(([name, message]) => [name, localizeField(message)])),
-    }
-  }
+  if (failure.kind === 'fields') return { kind: 'fields', fields: localizedFields(failure.fields) }
   if (failure.kind === 'email') return { kind: 'fields', fields: { email: emailTakenText } }
-  if (failure.kind === 'rate') {
-    return { kind: 'text', text: rateLimitText(Math.max(0, Math.ceil((failure.until - Date.now()) / 1000))) }
-  }
-  if (failure.kind === 'text') {
-    const detail = failure.text.trim()
-    if (detail === personnelMissing) return { kind: 'text', text: 'Мастер не найден' }
-    return { kind: 'text', text: localizeField(detail) || 'Запрос не выполнен' }
-  }
+  if (failure.kind === 'rate') return { kind: 'text', text: rateLimitUntilText(failure.until) }
+  if (failure.kind === 'text') return textFailure(failure.text)
   return { kind: 'text', text: 'Запрос не выполнен' }
 }
 
@@ -260,7 +259,7 @@ export async function loadOrganizationServices(signal?: AbortSignal): Promise<Se
   let cursor: string | null = null
   let guard = 0
   do {
-    const page = await listServices({ cursor, limit: 50 }, { auth: true, signal })
+    const page = await servicesApi.list({ cursor, limit: 50 }, { auth: true, signal })
     for (const service of page.items ?? []) {
       if (!service?.id || seen.has(service.id)) continue
       seen.add(service.id)
@@ -279,17 +278,9 @@ export async function loadOrganizationServices(signal?: AbortSignal): Promise<Se
 export async function masterHasLiveBooking(personnelId: string, signal?: AbortSignal): Promise<boolean> {
   const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
   let cursor: string | null = null
+  const filter = { personnel_id: personnelId, status: ['held' as const, 'confirmed' as const], from }
   for (let guard = 0; guard < pageGuard; guard += 1) {
-    const page = await listBookings(
-      {
-        personnel_id: personnelId,
-        status: ['held', 'confirmed'],
-        from,
-        cursor,
-        limit: 50,
-      },
-      { auth: true, signal },
-    )
+    const page = await bookingsApi.list({ ...filter, cursor, limit: 50 }, { auth: true, signal })
     const now = Date.now()
     if ((page.items ?? []).some((booking) => visitBlocksRemoval(booking, now))) return true
     const next = page.next_cursor || null

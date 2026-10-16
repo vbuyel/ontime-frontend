@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { getOrganization } from '@/api/organizations.ts'
-import { getPersonnel, listPersonnelReviews, listPortfolio } from '@/api/personnel.ts'
+import { organizationsApi } from '@/api/organizations.ts'
+import { personnelApi } from '@/api/personnel.ts'
 import type { PortfolioItem, PublicReview } from '@/api/types.ts'
 import { formatRating, formatScore, personnelBookingPath } from '@/features/storefront/format.ts'
 import {
@@ -24,14 +24,14 @@ export function MasterPage() {
     queryKey: ['storefront', 'organization', orgId],
     enabled: orgId !== '',
     retry: false,
-    queryFn: ({ signal }) => getOrganization(orgId, { signal }),
+    queryFn: ({ signal }) => organizationsApi.getById(orgId, { signal }),
   })
 
   const personnel = useQuery({
     queryKey: ['storefront', 'master', id],
     enabled: id !== '',
     retry: false,
-    queryFn: ({ signal }) => getPersonnel(id, { signal }),
+    queryFn: ({ signal }) => personnelApi.getById(id, { signal }),
   })
 
   const belongsHere = personnel.isSuccess && personnel.data.organization_id === organization.data?.id
@@ -40,12 +40,12 @@ export function MasterPage() {
     queryKey: ['storefront', 'portfolio', id],
     enabled: belongsHere,
     retry: false,
-    queryFn: ({ signal }) => listPortfolio(id, { signal }),
+    queryFn: ({ signal }) => personnelApi.listPortfolio(id, { signal }),
   })
 
   const reviews = useCursorQuery<PublicReview>(
     ['storefront', 'reviews', id],
-    (cursor, signal) => listPersonnelReviews(id, { cursor, limit: 50 }, { signal }),
+    (cursor, signal) => personnelApi.listReviews(id, { cursor, limit: 50 }, { signal }),
     belongsHere,
   )
 

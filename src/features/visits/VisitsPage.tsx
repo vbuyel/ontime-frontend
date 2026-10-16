@@ -1,24 +1,18 @@
 import { useInfiniteQuery, type InfiniteData, type UseInfiniteQueryResult } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { listBookings } from '@/api/bookings.ts'
+import { bookingsApi } from '@/api/bookings.ts'
 import type { Page } from '@/api/http.ts'
 import type { Booking } from '@/api/types.ts'
-import {
-  formatMoney,
-  formatVisitInterval,
-  formatVisitMoment,
-  isBookingStatus,
-  visitCurrency,
-} from '@/features/visits/format.ts'
-import { errorText, surfacedError, useVisitFacts } from '@/features/visits/useVisitFacts.ts'
-import { Button } from '@/ui/Button.tsx'
+import { VisitRow } from '@/features/visits/list/VisitRow.tsx'
+import { errorText } from '@/features/visits/useVisitFacts.ts'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
-import { ListCard } from '@/ui/ListCard.tsx'
-import { Skeleton } from '@/ui/Skeleton.tsx'
-import { BookingStatus, Status } from '@/ui/Status.tsx'
+import { LoadingBlock } from '@/ui/LoadingBlock.tsx'
+import { LoadMoreButton } from '@/ui/LoadMoreButton.tsx'
+import { RetryBlock } from '@/ui/RetryBlock.tsx'
 import { Tabs } from '@/ui/Tabs.tsx'
+import { usePageReturn } from '@/ui/usePageReturn.ts'
 import './visits.css'
 
 const pageLimit = 50
@@ -31,16 +25,10 @@ function useBookingPages(kind: VisitWindow, boundary: string): BookingPages {
     queryKey: ['bookings', kind, boundary],
     initialPageParam: null as string | null,
     retry: false,
-    queryFn: ({ pageParam, signal }) =>
-      listBookings(
-        {
-          from: kind === 'upcoming' ? boundary : undefined,
-          to: kind === 'past' ? boundary : undefined,
-          cursor: pageParam,
-          limit: pageLimit,
-        },
-        { auth: true, signal },
-      ),
+    queryFn: ({ pageParam, signal }) => {
+      const range = kind === 'upcoming' ? { from: boundary } : { to: boundary }
+      return bookingsApi.list({ ...range, cursor: pageParam, limit: pageLimit }, { auth: true, signal })
+    },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   })
 }
@@ -53,157 +41,55 @@ function isLoadedEmpty(query: BookingPages): boolean {
   return query.isSuccess && pageItems(query).length === 0
 }
 
-export function VisitsPage() {
+/** "Now" splits upcoming from past; it moves on whenever the client comes back to the tab. */
+function useBoundary(): string {
   const [boundary, setBoundary] = useState(() => new Date().toISOString())
+  usePageReturn(() => setBoundary(new Date().toISOString()))
+  return boundary
+}
 
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'hidden') return
-      setBoundary(new Date().toISOString())
-    }
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.removeEventListener('focus', refresh)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
-
+export function VisitsPage() {
+  const boundary = useBoundary()
   const upcoming = useBookingPages('upcoming', boundary)
   const past = useBookingPages('past', boundary)
   const noSalonYet = isLoadedEmpty(upcoming) && isLoadedEmpty(past)
-
+  const tabs = [
+    { id: 'upcoming', label: 'Предстоящие', content: <BookingList query={upcoming} noSalonYet={noSalonYet} /> },
+    { id: 'past', label: 'Прошедшие', content: <BookingList query={past} noSalonYet={noSalonYet} /> },
+  ]
   return (
     <div className="visits">
       <h1>Мои визиты</h1>
-      <Tabs
-        label="Визиты"
-        defaultValue="upcoming"
-        tabs={[
-          {
-            id: 'upcoming',
-            label: 'Предстоящие',
-            content: <BookingList query={upcoming} noSalonYet={noSalonYet} />,
-          },
-          {
-            id: 'past',
-            label: 'Прошедшие',
-            content: <BookingList query={past} noSalonYet={noSalonYet} />,
-          },
-        ]}
-      />
+      <Tabs label="Визиты" defaultValue="upcoming" tabs={tabs} />
     </div>
   )
 }
 
 function BookingList({ query, noSalonYet }: { query: BookingPages; noSalonYet: boolean }) {
-  if (query.isPending) {
-    return (
-      <div className="visits__list" aria-busy="true" aria-label="Загружаем">
-        <Skeleton height={120} />
-        <Skeleton height={120} />
-      </div>
-    )
-  }
-
+  if (query.isPending) return <LoadingBlock className="visits__list" bars={[120, 120]} />
   if (query.isError && !query.data) {
-    return (
-      <div className="visits__list">
-        <ErrorMessage>{errorText(query.error)}</ErrorMessage>
-        <Button variant="normal" onClick={() => void query.refetch()}>
-          Повторить
-        </Button>
-      </div>
-    )
+    return <RetryBlock className="visits__list" message={errorText(query.error)} onRetry={() => void query.refetch()} />
   }
-
   const items = pageItems(query)
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        title="Пока нет визитов"
-        text={noSalonYet ? 'Выберите услугу в каталоге и запишитесь.' : undefined}
-        action={
-          noSalonYet ? (
-            <Link className="button button--primary" to="/catalog">
-              Открыть каталог
-            </Link>
-          ) : undefined
-        }
-      />
-    )
-  }
-
+  if (items.length === 0) return <NoVisits noSalonYet={noSalonYet} />
   return (
     <div className="visits__list" aria-busy={query.isFetching && !query.isFetchingNextPage ? true : undefined}>
       {items.map((booking) => (
         <VisitRow key={booking.id} booking={booking} />
       ))}
       {query.isFetchNextPageError ? <ErrorMessage>{errorText(query.error)}</ErrorMessage> : null}
-      {query.hasNextPage ? (
-        <Button variant="normal" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? 'Загружаем…' : 'Показать ещё'}
-        </Button>
-      ) : null}
+      <LoadMoreButton query={query} />
     </div>
   )
 }
 
-function VisitRow({ booking }: { booking: Booking }) {
-  const facts = useVisitFacts(booking, false)
-  const currency = visitCurrency(booking.currency, facts.service.data?.currency)
-  const timeZone = facts.organization.data?.timezone
-  const when = timeZone ? formatVisitInterval(booking.start, booking.end, timeZone) : null
-  const heldUntil =
-    booking.status === 'held' && booking.held_until && timeZone
-      ? formatVisitMoment(booking.held_until, timeZone)
-      : null
-  const serviceName = facts.service.data?.name
-  const masterName = facts.personnel.data?.name
-  const charge = formatMoney(booking.total_amount, currency)
-  const fee = formatMoney(booking.platform_fee_amount, currency)
-
-  return (
-    <ListCard title={serviceName}>
-      {facts.service.isPending ? <Skeleton width="70%" height={24} /> : null}
-      {facts.service.isError ? (
-        <span className="visit-row__line">
-          {surfacedError(facts.service.error) ? 'Не удалось загрузить' : 'Услуга недоступна'}
-        </span>
-      ) : null}
-      {facts.personnel.isPending ? <Skeleton width="50%" height={20} /> : null}
-      {masterName ? <span className="visit-row__line">{masterName}</span> : null}
-      {facts.personnel.isError ? (
-        <span className="visit-row__line">
-          {surfacedError(facts.personnel.error) ? 'Не удалось загрузить' : 'Мастер недоступен'}
-        </span>
-      ) : null}
-      {facts.organization.isPending ? (
-        <Skeleton width="80%" height={20} />
-      ) : when ? (
-        <span className="visit-row__line">{when}</span>
-      ) : (
-        <span className="visit-row__line">Время организации неизвестно</span>
-      )}
-      <span className="visit-row__line">Комиссия {fee}</span>
-      <span className="visit-row__line">Стоимость услуги {charge}</span>
-      {booking.status === 'held' && booking.held_until ? (
-        heldUntil ? (
-          <span className="visit-row__line">Держится до {heldUntil}</span>
-        ) : facts.organization.isPending ? null : (
-          <span className="visit-row__line">Держится до: время организации неизвестно</span>
-        )
-      ) : null}
-      {isBookingStatus(booking.status) ? (
-        <BookingStatus code={booking.status} />
-      ) : (
-        <Status tone="pending">Неизвестный статус</Status>
-      )}
-      <div className="visit-row__action">
-        <Link className="button button--normal" to={`/visits/${booking.id}`} aria-label={serviceName ? `Открыть, ${serviceName}` : 'Открыть'}>
-          Открыть
-        </Link>
-      </div>
-    </ListCard>
-  )
+/** A client with no visits at all is sent to the catalog. */
+function NoVisits({ noSalonYet }: { noSalonYet: boolean }) {
+  const action = noSalonYet ? (
+    <Link className="button button--primary" to="/catalog">
+      Открыть каталог
+    </Link>
+  ) : undefined
+  const text = noSalonYet ? 'Выберите услугу в каталоге и запишитесь.' : undefined
+  return <EmptyState title="Пока нет визитов" text={text} action={action} />
 }

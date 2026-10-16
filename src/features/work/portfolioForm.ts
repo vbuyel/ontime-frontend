@@ -57,27 +57,36 @@ export function failureText(failure: PortfolioFailure): string {
   return failure.text
 }
 
-export function portfolioFailure(error: unknown): PortfolioFailure {
-  if (!isApiError(error) || error.status === 0) {
-    if (error instanceof Error && error.message.trim() !== '' && !(error instanceof DOMException)) {
-      return { kind: 'text', text: error.message }
-    }
-    return { kind: 'text', text: 'Нет соединения с сервером' }
-  }
-  if (error.status === 429) return { kind: 'text', text: rateLimitText(error.retryAfter ?? 0) }
-  if (Object.keys(error.fields).length > 0) return { kind: 'fields', fields: { ...error.fields } }
+/** Server details of an upload or edit, in the master's words. */
+const detailTexts: Record<string, string> = {
+  'File is too large': 'Файл слишком большой.',
+  'Portfolio is full': 'В портфолио больше нет места.',
+  'The file was not uploaded': 'Файл не загрузился. Попробуйте ещё раз.',
+  'Object storage is not configured': 'Хранилище фото сейчас не настроено.',
+  'Invalid storage key': 'Не удалось подтвердить загрузку.',
+  'Personnel not found': 'Мастер не найден.',
+  'Portfolio item not found': 'Работа уже удалена.',
+}
 
-  const detail = error.detail.trim()
+/** A failure before the server answered: the browser's own message when it has one. */
+function transportFailure(error: unknown): PortfolioFailure {
+  if (error instanceof Error && error.message.trim() !== '' && !(error instanceof DOMException)) {
+    return { kind: 'text', text: error.message }
+  }
+  return { kind: 'text', text: 'Нет соединения с сервером' }
+}
+
+function detailFailure(detail: string): PortfolioFailure {
   if (detail === wrongType) return { kind: 'type', text: imageTypeText }
   if (detail === 'Corrupt JPEG' || detail === 'Corrupt PNG') {
     return { kind: 'type', text: 'Файл повреждён. Нужен целый JPEG или PNG.' }
   }
-  if (detail === 'File is too large') return { kind: 'text', text: 'Файл слишком большой.' }
-  if (detail === 'Portfolio is full') return { kind: 'text', text: 'В портфолио больше нет места.' }
-  if (detail === 'The file was not uploaded') return { kind: 'text', text: 'Файл не загрузился. Попробуйте ещё раз.' }
-  if (detail === 'Object storage is not configured') return { kind: 'text', text: 'Хранилище фото сейчас не настроено.' }
-  if (detail === 'Invalid storage key') return { kind: 'text', text: 'Не удалось подтвердить загрузку.' }
-  if (detail === 'Personnel not found') return { kind: 'text', text: 'Мастер не найден.' }
-  if (detail === 'Portfolio item not found') return { kind: 'text', text: 'Работа уже удалена.' }
-  return { kind: 'text', text: detail || 'Запрос не выполнен' }
+  return { kind: 'text', text: detailTexts[detail] ?? (detail || 'Запрос не выполнен') }
+}
+
+export function portfolioFailure(error: unknown): PortfolioFailure {
+  if (!isApiError(error) || error.status === 0) return transportFailure(error)
+  if (error.status === 429) return { kind: 'text', text: rateLimitText(error.retryAfter ?? 0) }
+  if (Object.keys(error.fields).length > 0) return { kind: 'fields', fields: { ...error.fields } }
+  return detailFailure(error.detail.trim())
 }

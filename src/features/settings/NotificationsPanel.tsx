@@ -1,11 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import {
-  getNotificationPreferences,
-  linkTelegram,
-  unlinkTelegram,
-  updateNotificationPreferences,
-} from '@/api/notifications.ts'
+import { notificationsApi } from '@/api/notifications.ts'
 import { isApiError } from '@/api/http.ts'
 import type { NotificationPreferences, Role, TelegramLink } from '@/api/types.ts'
 import { Button } from '@/ui/Button.tsx'
@@ -46,7 +41,7 @@ export function NotificationsPanel({ role }: { role: Role }) {
   const preferences = useQuery({
     queryKey: QUERY_KEY,
     retry: false,
-    queryFn: ({ signal }) => getNotificationPreferences({ auth: true, signal }),
+    queryFn: ({ signal }) => notificationsApi.getPreferences({ auth: true, signal }),
     refetchInterval: () => (waitingUntil !== null && Date.now() < waitingUntil ? POLL_MS : false),
   })
   const [emailEnabled, setEmailEnabled] = useState<boolean | null>(null)
@@ -106,7 +101,7 @@ export function NotificationsPanel({ role }: { role: Role }) {
     setFailure(null)
     setSaved(false)
     try {
-      const next = await updateNotificationPreferences(
+      const next = await notificationsApi.updatePreferences(
         { email_enabled: selectedEmail, telegram_enabled: selectedTelegram },
         { auth: true },
       )
@@ -126,7 +121,7 @@ export function NotificationsPanel({ role }: { role: Role }) {
     setLinkPending(true)
     setTelegramError(null)
     try {
-      const next = await linkTelegram({ auth: true })
+      const next = await notificationsApi.linkTelegram({ auth: true })
       if (!next || !isTelegramLink(next.deep_link)) {
         setTelegramError('Не удалось получить ссылку на Telegram')
         return
@@ -146,7 +141,7 @@ export function NotificationsPanel({ role }: { role: Role }) {
     setUnlinkPending(true)
     setTelegramError(null)
     try {
-      await unlinkTelegram({ auth: true })
+      await notificationsApi.unlinkTelegram({ auth: true })
       await queryClient.invalidateQueries({ queryKey: QUERY_KEY })
     } catch (error) {
       setTelegramError(telegramFailure(error))

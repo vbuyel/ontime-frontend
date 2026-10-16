@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
-import { createService, deleteService, updateService } from '@/api/services.ts'
+import { servicesApi } from '@/api/services.ts'
 import type { Personnel, Service } from '@/api/types.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { applyFieldNotice } from '@/features/entry/form.ts'
@@ -83,13 +83,13 @@ export function ServiceDialog({
     let saved = current
     try {
       if (!saved) {
-        saved = await createService(serviceCreateBody(organizationId, values), { auth: true })
+        saved = await servicesApi.create(serviceCreateBody(organizationId, values), { auth: true })
         setCurrent(saved)
         publishCatalog(queryClient, saved.id)
       }
       const changes = servicePatch(saved, values)
       if (changes) {
-        const updated = await updateService(saved.id, changes, { auth: true })
+        const updated = await servicesApi.update(saved.id, changes, { auth: true })
         saved = updated ?? { ...saved, ...changes }
         setCurrent(saved)
         publishCatalog(queryClient, saved.id)
@@ -203,7 +203,7 @@ export function DeleteServiceDialog({
     setPending(true)
     setError(null)
     try {
-      await deleteService(service.id, { auth: true })
+      await servicesApi.remove(service.id, { auth: true })
       publishCatalog(queryClient, service.id)
       onDeleted()
     } catch (failure) {

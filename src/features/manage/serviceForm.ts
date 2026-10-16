@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { isApiError } from '@/api/http.ts'
-import { getPersonnel, listPersonnel, replacePersonnelServices } from '@/api/personnel.ts'
+import { personnelApi } from '@/api/personnel.ts'
 import type { Personnel, Service, ServiceCreateRequest, ServicePatch } from '@/api/types.ts'
-import { rateLimitText, readFormFailure } from '@/features/entry/form.ts'
+import { rateLimitText, rateLimitUntilText, readFormFailure } from '@/features/entry/form.ts'
 
 /** Catalogue prices in this product are in BYN when the organization has no currency yet. */
 export const defaultServiceCurrency = 'BYN'
@@ -140,24 +140,24 @@ function localizeField(message: string): string {
   return fieldCopy[text] ?? text
 }
 
-export function serviceSaveFailure(error: unknown): ServiceSaveFailure {
-  if (isApiError(error) && error.status === 409) {
-    const detail = error.detail.trim()
-    if (detail === durationOverlap) return { kind: 'overlap', text: durationOverlapText }
-    if (detail === oneMaster) return { kind: 'text', text: oneMasterText }
-    if (detail.startsWith(futureBookingsPrefix)) return { kind: 'text', text: futureBookingsText }
-  }
+/** The 409s this form explains in its own words; null for any other conflict. */
+function conflictFailure(detail: string): ServiceSaveFailure | null {
+  if (detail === durationOverlap) return { kind: 'overlap', text: durationOverlapText }
+  if (detail === oneMaster) return { kind: 'text', text: oneMasterText }
+  if (detail.startsWith(futureBookingsPrefix)) return { kind: 'text', text: futureBookingsText }
+  return null
+}
 
+function localizedFields(fields: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(fields).map(([name, message]) => [name, localizeField(message)]))
+}
+
+export function serviceSaveFailure(error: unknown): ServiceSaveFailure {
+  const conflict = isApiError(error) && error.status === 409 ? conflictFailure(error.detail.trim()) : null
+  if (conflict) return conflict
   const failure = readFormFailure(error)
-  if (failure.kind === 'fields') {
-    return {
-      kind: 'fields',
-      fields: Object.fromEntries(Object.entries(failure.fields).map(([name, message]) => [name, localizeField(message)])),
-    }
-  }
-  if (failure.kind === 'rate') {
-    return { kind: 'text', text: rateLimitText(Math.max(0, Math.ceil((failure.until - Date.now()) / 1000))) }
-  }
+  if (failure.kind === 'fields') return { kind: 'fields', fields: localizedFields(failure.fields) }
+  if (failure.kind === 'rate') return { kind: 'text', text: rateLimitUntilText(failure.until) }
   if (failure.kind === 'text') {
     const detail = failure.text.trim()
     if (detail === unknownService) return { kind: 'text', text: 'Эта услуга не относится к организации.' }
@@ -187,7 +187,7 @@ export async function loadOrganizationPersonnel(signal?: AbortSignal): Promise<P
   let cursor: string | null = null
   let guard = 0
   do {
-    const page = await listPersonnel({ cursor, limit: 50 }, { auth: true, signal })
+    const page = await personnelApi.list({ cursor, limit: 50 }, { auth: true, signal })
     for (const person of page.items ?? []) {
       if (!person?.id || seen.has(person.id)) continue
       seen.add(person.id)
@@ -214,11 +214,11 @@ export async function assignServiceToMaster(serviceId: string, personnelId: stri
   for (const owner of owners) {
     if (owner.id === personnelId) continue
     const remaining = (owner.service_ids ?? []).filter((id) => id !== serviceId)
-    await replacePersonnelServices(owner.id, remaining, { auth: true })
+    await personnelApi.replaceServices(owner.id, remaining, { auth: true })
   }
 
-  const fresh = await getPersonnel(personnelId, { auth: true })
+  const fresh = await personnelApi.getById(personnelId, { auth: true })
   const ids = fresh.service_ids ?? []
   if (ids.includes(serviceId)) return
-  await replacePersonnelServices(personnelId, [...ids, serviceId], { auth: true })
+  await personnelApi.replaceServices(personnelId, [...ids, serviceId], { auth: true })
 }

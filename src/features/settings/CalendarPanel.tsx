@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { connectGoogle, disconnectGoogle, googleStatus } from '@/api/integrations.ts'
+import { integrationsApi } from '@/api/integrations.ts'
 import { isApiError } from '@/api/http.ts'
 import type { GoogleCalendarStatus, Role } from '@/api/types.ts'
 import { errorText } from '@/features/visits/useVisitFacts.ts'
@@ -9,6 +9,7 @@ import { Button } from '@/ui/Button.tsx'
 import { Dialog } from '@/ui/Dialog.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
+import { isHttpUrl } from '@/api/url.ts'
 
 type GoogleReturn = 'connected' | 'denied'
 
@@ -37,14 +38,6 @@ function calendarFailure(error: unknown): string {
   return error.detail || 'Запрос не выполнен'
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
-}
 
 function statusText(role: Role, status: GoogleCalendarStatus): string {
   if (!status.connected) {
@@ -67,7 +60,7 @@ export function CalendarPanel({ role }: { role: Extract<Role, 'admin' | 'staff'>
   const status = useQuery({
     queryKey: ['integrations', 'google'],
     retry: false,
-    queryFn: ({ signal }) => googleStatus({ auth: true, signal }),
+    queryFn: ({ signal }) => integrationsApi.googleStatus({ auth: true, signal }),
   })
 
   useEffect(() => {
@@ -92,7 +85,7 @@ export function CalendarPanel({ role }: { role: Extract<Role, 'admin' | 'staff'>
     setConnectPending(true)
     setFailure(null)
     try {
-      const response = await connectGoogle({ auth: true })
+      const response = await integrationsApi.connectGoogle({ auth: true })
       if (!response || !isHttpUrl(response.url)) {
         setFailure('Не удалось открыть подключение Google')
         setConnectPending(false)
@@ -110,7 +103,7 @@ export function CalendarPanel({ role }: { role: Extract<Role, 'admin' | 'staff'>
     setDisconnectPending(true)
     setFailure(null)
     try {
-      await disconnectGoogle({ auth: true })
+      await integrationsApi.disconnectGoogle({ auth: true })
     } catch (error) {
       setFailure(calendarFailure(error))
       setDisconnectPending(false)

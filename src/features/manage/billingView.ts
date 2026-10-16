@@ -124,32 +124,50 @@ export function readSubscription(subscription: Subscription): SubscriptionView |
  * Three month lines and the total, copied from the response.
  * Missing fields stay missing: counts and unit amounts are not multiplied here.
  */
-export function readMonthQuote(subscription: Subscription): MonthQuote | null {
-  const currency = typeof subscription.currency === 'string' ? subscription.currency.trim() : ''
-  const base = moneyText(subscription.base_amount)
-  const personnelUnit = moneyText(subscription.personnel_unit_amount)
-  const personnelAmount = moneyText(subscription.personnel_amount)
-  const serviceUnit = moneyText(subscription.service_unit_amount)
-  const serviceAmount = moneyText(subscription.service_amount)
-  const monthly = moneyText(subscription.monthly_amount)
-  if (!currency || !base || !personnelUnit || !personnelAmount || !serviceUnit || !serviceAmount || !monthly) {
-    return null
+type MonthAmounts = {
+  currency: string
+  base: string
+  personnelUnit: string
+  personnelAmount: string
+  serviceUnit: string
+  serviceAmount: string
+  monthly: string
+}
+
+/** All month amounts as text, or null when any of them (or the currency) is missing. */
+function monthAmounts(subscription: Subscription): MonthAmounts | null {
+  const amounts = {
+    currency: typeof subscription.currency === 'string' ? subscription.currency.trim() : '',
+    base: moneyText(subscription.base_amount),
+    personnelUnit: moneyText(subscription.personnel_unit_amount),
+    personnelAmount: moneyText(subscription.personnel_amount),
+    serviceUnit: moneyText(subscription.service_unit_amount),
+    serviceAmount: moneyText(subscription.service_amount),
+    monthly: moneyText(subscription.monthly_amount),
   }
+  return Object.values(amounts).every(Boolean) ? (amounts as MonthAmounts) : null
+}
+
+/** "3 по 9 BYN, сумма 27 BYN" */
+function countLine(count: number, unit: string, sum: string, currency: string): string {
+  return `${count} по ${formatBillingMoney(unit, currency)}, сумма ${formatBillingMoney(sum, currency)}`
+}
+
+export function readMonthQuote(subscription: Subscription): MonthQuote | null {
+  const amounts = monthAmounts(subscription)
+  if (!amounts) return null
   if (!isWhole(subscription.personnel_count) || !isWhole(subscription.service_count)) return null
+  const { currency, base } = amounts
+  const masters = countLine(subscription.personnel_count, amounts.personnelUnit, amounts.personnelAmount, currency)
+  const services = countLine(subscription.service_count, amounts.serviceUnit, amounts.serviceAmount, currency)
   return {
     currency: toDisplayCurrency(base, currency).currency,
     sourceCurrency: currency,
-    total: formatBillingMoney(monthly, currency),
+    total: formatBillingMoney(amounts.monthly, currency),
     lines: [
       { label: 'База администратора', text: formatBillingMoney(base, currency) },
-      {
-        label: 'Мастера',
-        text: `${subscription.personnel_count} по ${formatBillingMoney(personnelUnit, currency)}, сумма ${formatBillingMoney(personnelAmount, currency)}`,
-      },
-      {
-        label: 'Услуги',
-        text: `${subscription.service_count} по ${formatBillingMoney(serviceUnit, currency)}, сумма ${formatBillingMoney(serviceAmount, currency)}`,
-      },
+      { label: 'Мастера', text: masters },
+      { label: 'Услуги', text: services },
     ],
   }
 }
@@ -175,15 +193,24 @@ export function readInvoices(value: unknown): InvoiceView[] | null {
   return rows
 }
 
-function readInvoice(value: unknown): InvoiceView | null {
+function isFilled(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== ''
+}
+
+/** The invoice fields this screen needs, checked; null when the row is malformed. */
+function invoiceBasics(value: unknown): { invoice: Invoice; total: string } | null {
   if (typeof value !== 'object' || value === null) return null
   const invoice = value as Invoice
-  if (typeof invoice.id !== 'string' || invoice.id.trim() === '') return null
-  if (typeof invoice.status !== 'string' || invoice.status.trim() === '') return null
-  if (typeof invoice.billing_period !== 'string') return null
+  if (!isFilled(invoice.id) || !isFilled(invoice.status)) return null
+  if (typeof invoice.billing_period !== 'string' || !isWhole(invoice.penalty_percentage)) return null
   const total = moneyText(invoice.total_amount)
-  if (!total) return null
-  if (!isWhole(invoice.penalty_percentage)) return null
+  return total ? { invoice, total } : null
+}
+
+function readInvoice(value: unknown): InvoiceView | null {
+  const basics = invoiceBasics(value)
+  if (!basics) return null
+  const { invoice, total } = basics
   const currency = typeof invoice.currency === 'string' ? invoice.currency.trim() : ''
   const known = invoiceStatusView[invoice.status]
   return {

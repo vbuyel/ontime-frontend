@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
-import { deleteAccount, updateMe } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import type { Role } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { forgetLocalSession, omitNextReturn } from '@/auth/session.ts'
@@ -76,7 +76,7 @@ export function ProfilePanel() {
     const emailChanged = values.email !== user.email
     const passwordChanged = values.new_password.length > 0
     try {
-      await updateMe(
+      await authApi.updateMe(
         {
           current_password: values.current_password,
           email: emailChanged ? values.email : undefined,
@@ -110,7 +110,7 @@ export function ProfilePanel() {
     setDeletePending(true)
     setDialogError(null)
     try {
-      await deleteAccount({ auth: true })
+      await authApi.deleteAccount({ auth: true })
     } catch (error) {
       const result = deleteRefusal(error)
       if (result.lastAdmin) {

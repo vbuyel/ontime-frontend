@@ -1,89 +1,91 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { getBooking } from '@/api/bookings.ts'
+import { bookingsApi } from '@/api/bookings.ts'
 import { isApiError } from '@/api/http.ts'
-import type { Role } from '@/api/types.ts'
-import { isOwnStaffVisit } from '@/features/visits/actions.ts'
-import { VisitCard } from '@/features/visits/VisitCard.tsx'
-import { errorText, isMissingBooking } from '@/features/visits/useVisitFacts.ts'
+import type { Booking, Role, User } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
-import { Button } from '@/ui/Button.tsx'
-import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
-import { Skeleton } from '@/ui/Skeleton.tsx'
+import { can } from '@/auth/roles.ts'
+import { isOwnStaffVisit } from '@/features/visits/actions.ts'
+import { errorText, isMissingBooking } from '@/features/visits/useVisitFacts.ts'
+import { VisitCard } from '@/features/visits/VisitCard.tsx'
+import { LoadingBlock } from '@/ui/LoadingBlock.tsx'
+import { RetryBlock } from '@/ui/RetryBlock.tsx'
 import './visits.css'
 
-export function VisitPage() {
-  const { id = '' } = useParams()
-  const auth = useAuth()
-  const role = auth.user?.role
-  const booking = useQuery({
+type BookingQuery = ReturnType<typeof useBooking>
+
+function useBooking(id: string) {
+  return useQuery({
     queryKey: ['booking', id],
     enabled: id !== '',
     retry: false,
-    queryFn: ({ signal }) => getBooking(id, { auth: true, signal }),
+    queryFn: ({ signal }) => bookingsApi.getById(id, { auth: true, signal }),
   })
+}
 
-  const foreign =
-    role === 'staff' && booking.isSuccess && !isOwnStaffVisit(auth.user?.personnel_id, booking.data)
-  const refused =
-    role === 'staff' &&
-    booking.isError &&
-    isApiError(booking.error) &&
-    (booking.error.status === 403 || booking.error.status === 404 || booking.error.status === 422)
+/** Where a person goes back to from a visit: a client to their visits, a master to their day. */
+function backLink(role: Role | undefined): { to: string; label: string } | null {
+  if (can(role, 'shopAsClient')) return { to: '/visits', label: 'Мои визиты' }
+  if (can(role, 'actForOwnMasterOnly')) return { to: '/work', label: 'Сегодня' }
+  return null
+}
 
-  if (id === '' || foreign || refused || (booking.isError && isMissingBooking(booking.error))) {
-    return <VisitMissing role={role} />
-  }
+/** A master sees only their own visits; another master's (or a refused one) looks missing. */
+function isHidden(user: User | null, booking: BookingQuery): boolean {
+  if (booking.isError && isMissingBooking(booking.error)) return true
+  if (!can(user?.role, 'actForOwnMasterOnly')) return false
+  if (booking.isSuccess) return !isOwnStaffVisit(user?.personnel_id, booking.data)
+  return booking.isError && isApiError(booking.error) && [403, 404, 422].includes(booking.error.status)
+}
 
+export function VisitPage() {
+  const { id = '' } = useParams()
+  const user = useAuth().user
+  const booking = useBooking(id)
+  const back = backLink(user?.role)
+  if (id === '' || isHidden(user, booking)) return <VisitMissing role={user?.role} />
   return (
     <div className="visits">
       <h1>Визит</h1>
-      {role === 'customer' ? (
-        <Link className="text-link" to="/visits">
-          Мои визиты
+      {back ? (
+        <Link className="text-link" to={back.to}>
+          {back.label}
         </Link>
       ) : null}
-      {role === 'staff' ? (
-        <Link className="text-link" to="/work">
-          Сегодня
-        </Link>
-      ) : null}
-      {booking.isPending ? (
-        <div className="visits__list" aria-busy="true" aria-label="Загружаем">
-          <Skeleton height={240} />
-        </div>
-      ) : booking.isError ? (
-        <div className="visits__list">
-          <ErrorMessage>{errorText(booking.error)}</ErrorMessage>
-          <Button variant="normal" onClick={() => void booking.refetch()}>
-            Повторить
-          </Button>
-        </div>
-      ) : (
-        <VisitCard
-          booking={booking.data}
-          role={role}
-          showClient={role === 'staff' || role === 'admin'}
-          showMoscowDeadline={role === 'admin'}
-        />
-      )}
+      <BookingState booking={booking} role={user?.role} />
     </div>
   )
 }
 
+function BookingState({ booking, role }: { booking: BookingQuery; role: Role | undefined }) {
+  if (booking.isPending) return <LoadingBlock className="visits__list" bars={[240]} />
+  if (booking.isError) {
+    const message = errorText(booking.error)
+    return <RetryBlock className="visits__list" message={message} onRetry={() => void booking.refetch()} />
+  }
+  return <RoleVisitCard booking={booking.data} role={role} />
+}
+
+function RoleVisitCard({ booking, role }: { booking: Booking; role: Role | undefined }) {
+  return (
+    <VisitCard
+      booking={booking}
+      role={role}
+      showClient={can(role, 'workForBusiness')}
+      showMoscowDeadline={can(role, 'confirmVisits')}
+    />
+  )
+}
+
 function VisitMissing({ role }: { role: Role | undefined }) {
+  const back = backLink(role)
   return (
     <div className="visits">
       <h1>Запись не найдена</h1>
       <p className="visits__note">Этой записи нет или она вам недоступна.</p>
-      {role === 'customer' ? (
-        <Link className="button button--normal" to="/visits">
-          Мои визиты
-        </Link>
-      ) : null}
-      {role === 'staff' ? (
-        <Link className="button button--normal" to="/work">
-          Сегодня
+      {back ? (
+        <Link className="button button--normal" to={back.to}>
+          {back.label}
         </Link>
       ) : null}
     </div>

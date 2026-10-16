@@ -77,7 +77,8 @@ export function formatMoney(amount: string | null, currency: string | null): str
 }
 
 export const prepaymentNote =
-  'Один раз, когда администратор подтвердит запись. Нет средств — запись отменится. Срок подтверждения вышел — запись тоже отменится.'
+  'Один раз, когда администратор подтвердит запись. Нет средств — запись отменится. ' +
+  'Срок подтверждения вышел — запись тоже отменится.'
 
 export const moscowTimeZone = 'Europe/Moscow'
 

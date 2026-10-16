@@ -1,64 +1,78 @@
-import { useId, useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 
-type TextFieldProps = Omit<ComponentProps<'input'>, 'id' | 'className' | 'size'> & {
+import { FieldLabel, FieldMessages, useFieldIds, type FieldIds } from '@/ui/FieldParts.tsx'
+
+type InputProps = Omit<ComponentProps<'input'>, 'id' | 'className' | 'size'>
+
+export type TextFieldProps = InputProps & {
   label: string
   hint?: string
   error?: string
 }
 
 export function TextField({ label, hint, error, ...inputProps }: TextFieldProps) {
-  const id = useId()
-  const hintId = `${id}-hint`
-  const errorId = `${id}-error`
-  const describedBy = [inputProps['aria-describedby'], error ? errorId : '', hint ? hintId : '']
-    .filter(Boolean)
-    .join(' ')
-  const isPassword = inputProps.type === 'password'
-  const [visible, setVisible] = useState(false)
-
-  const control = (
-    <input
-      {...inputProps}
-      id={id}
-      type={isPassword && visible ? 'text' : inputProps.type}
-      className={isPassword ? 'field__control field__control--reveal' : 'field__control'}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={describedBy || undefined}
-    />
-  )
-
+  const ids = useFieldIds(hint, error, inputProps['aria-describedby'])
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {isPassword ? (
-        <div className="field__control-wrap">
-          {control}
-          <button
-            type="button"
-            className="field__reveal"
-            aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
-            aria-pressed={visible}
-            onClick={() => setVisible((current) => !current)}
-          >
-            <EyeIcon slashed={visible} />
-          </button>
-        </div>
+      <FieldLabel ids={ids} label={label} />
+      {inputProps.type === 'password' ? (
+        <PasswordControl ids={ids} error={error} inputProps={inputProps} />
       ) : (
-        control
+        <Control ids={ids} error={error} inputProps={inputProps} className="field__control" />
       )}
-      {hint ? (
-        <p id={hintId} className="field__hint">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} className="field__error">
-          {error}
-        </p>
-      ) : null}
+      <FieldMessages ids={ids} hint={hint} error={error} />
     </div>
+  )
+}
+
+type ControlProps = {
+  ids: FieldIds
+  error?: string
+  inputProps: InputProps
+  className?: string
+  type?: string
+}
+
+function Control({ ids, error, inputProps, className, type }: ControlProps) {
+  return (
+    <input
+      {...inputProps}
+      id={ids.id}
+      type={type ?? inputProps.type}
+      className={className}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={ids.describedBy}
+    />
+  )
+}
+
+function PasswordControl({ ids, error, inputProps }: ControlProps) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="field__control-wrap">
+      <Control
+        ids={ids}
+        error={error}
+        inputProps={inputProps}
+        className="field__control field__control--reveal"
+        type={visible ? 'text' : inputProps.type}
+      />
+      <RevealButton visible={visible} onToggle={() => setVisible((current) => !current)} />
+    </div>
+  )
+}
+
+function RevealButton({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="field__reveal"
+      aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+      aria-pressed={visible}
+      onClick={onToggle}
+    >
+      <EyeIcon slashed={visible} />
+    </button>
   )
 }
 

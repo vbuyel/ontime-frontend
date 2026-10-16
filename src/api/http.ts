@@ -135,18 +135,20 @@ function fieldName(loc: unknown): string | null {
   return name === '' ? null : name
 }
 
+const FAILED = 'Запрос не выполнен'
+
 function parseDetail(detail: unknown): { detail: string; fields: Record<string, string> } {
-  if (typeof detail === 'string' && detail.trim() !== '') {
-    return { detail, fields: {} }
-  }
+  if (typeof detail === 'string' && detail.trim() !== '') return { detail, fields: {} }
+  if (!Array.isArray(detail)) return { detail: FAILED, fields: {} }
+  const { messages, fields } = collectMessages(detail)
+  return { detail: messages.length === 0 ? FAILED : messages.join('\n'), fields }
+}
 
-  if (!Array.isArray(detail)) {
-    return { detail: 'Запрос не выполнен', fields: {} }
-  }
-
+/** FastAPI validation items: every message, and the first one per form field. */
+function collectMessages(items: unknown[]): { messages: string[]; fields: Record<string, string> } {
   const fields: Record<string, string> = {}
   const messages: string[] = []
-  for (const item of detail) {
+  for (const item of items) {
     if (typeof item === 'string') {
       if (item.trim() !== '') messages.push(item)
       continue
@@ -156,9 +158,7 @@ function parseDetail(detail: unknown): { detail: string; fields: Record<string, 
     const field = fieldName(item.loc)
     if (field && fields[field] === undefined) fields[field] = item.msg
   }
-
-  if (messages.length === 0) return { detail: 'Запрос не выполнен', fields }
-  return { detail: messages.join('\n'), fields }
+  return { messages, fields }
 }
 
 function readRetryAfter(status: number, header: string | null): number | null {
@@ -168,14 +168,6 @@ function readRetryAfter(status: number, header: string | null): number | null {
   const at = Date.parse(trimmed)
   if (Number.isNaN(at)) return null
   return Math.max(0, Math.ceil((at - Date.now()) / 1000))
-}
-
-function definedBody(changes: object): Record<string, unknown> | null {
-  const body: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(changes)) {
-    if (value !== undefined) body[key] = value
-  }
-  return Object.keys(body).length === 0 ? null : body
 }
 
 async function readPayload(response: Response): Promise<unknown> {
@@ -189,13 +181,18 @@ async function readPayload(response: Response): Promise<unknown> {
 }
 
 function fallbackDetail(payload: unknown): string {
-  if (typeof payload !== 'string') return 'Запрос не выполнен'
+  if (typeof payload !== 'string') return FAILED
   const text = payload.trim()
-  if (text === '' || text.startsWith('<') || text.length > 500) return 'Запрос не выполнен'
+  if (text === '' || text.startsWith('<') || text.length > 500) return FAILED
   return text
 }
 
-function errorFromPayload(status: number, payload: unknown, retryAfterHeader: string | null, requestId: string): ApiError {
+function errorFromPayload(
+  status: number,
+  payload: unknown,
+  retryAfterHeader: string | null,
+  requestId: string,
+): ApiError {
   const record = isRecord(payload) ? payload : null
   const parsed =
     record && 'detail' in record
@@ -222,17 +219,19 @@ function localError(status: number, detail: string, requestId = ''): ApiError {
   })
 }
 
+const SIGN_IN = 'Нужно войти'
+const OFFLINE = 'Нет соединения с сервером'
+
+/** Send with the session's access token: refresh once when missing, once more after a 401. */
 async function withAccess<T>(method: Method, path: string, options: RequestBody): Promise<T> {
   const bridge = accessRefresh
-  if (!bridge) throw localError(401, 'Нужно войти')
-
+  if (!bridge) throw localError(401, SIGN_IN)
   const first = await bridge.refresh(false)
-  if (first.status === 'offline') throw localError(0, 'Нет соединения с сервером')
+  if (first.status === 'offline') throw localError(0, OFFLINE)
   if (first.status !== 'token') {
     bridge.expire()
-    throw localError(401, 'Нужно войти')
+    throw localError(401, SIGN_IN)
   }
-
   try {
     return await send<T>(method, path, { ...options, auth: false, token: first.token })
   } catch (error) {
@@ -241,89 +240,74 @@ async function withAccess<T>(method: Method, path: string, options: RequestBody)
       bridge.expire()
       throw error
     }
+    return retryWithFreshToken<T>(bridge, error, () => [method, path, options])
+  }
+}
 
-    const second = await bridge.refresh(true)
-    if (second.status === 'offline') throw localError(0, 'Нет соединения с сервером', error.requestId)
-    if (second.status !== 'token') {
-      bridge.expire()
-      throw error
-    }
-
-    try {
-      return await send<T>(method, path, { ...options, auth: false, token: second.token })
-    } catch (retryError) {
-      if (isApiError(retryError) && retryError.status === 401) bridge.expire()
-      throw retryError
-    }
+async function retryWithFreshToken<T>(
+  bridge: AccessRefresh,
+  rejected: ApiError,
+  call: () => [Method, string, RequestBody],
+): Promise<T> {
+  const second = await bridge.refresh(true)
+  if (second.status === 'offline') throw localError(0, OFFLINE, rejected.requestId)
+  if (second.status !== 'token') {
+    bridge.expire()
+    throw rejected
+  }
+  const [method, path, options] = call()
+  try {
+    return await send<T>(method, path, { ...options, auth: false, token: second.token })
+  } catch (retryError) {
+    if (isApiError(retryError) && retryError.status === 401) bridge.expire()
+    throw retryError
   }
 }
 
 async function send<T>(method: Method, path: string, options: RequestBody): Promise<T> {
   const sentId = crypto.randomUUID()
-  const headers = new Headers({
-    Accept: 'application/json',
-    'X-Request-ID': sentId,
-  })
+  const init = requestInit(method, options, sentId)
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path, options.query), init)
+  } catch (error) {
+    console.error(`API network ${method} ${path} X-Request-ID=${sentId}`, error)
+    throw localError(0, OFFLINE, sentId)
+  }
+  return readResult<T>(response, `${method} ${path}`, sentId)
+}
+
+function requestInit(method: Method, options: RequestBody, sentId: string): RequestInit {
+  const headers = new Headers({ Accept: 'application/json', 'X-Request-ID': sentId })
   const token = options.token?.trim()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-
   let body: string | undefined
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')
     body = JSON.stringify(options.body)
   }
+  return { method, headers, body, signal: options.signal }
+}
 
-  let response: Response
-  try {
-    response = await fetch(buildUrl(path, options.query), {
-      method,
-      headers,
-      body,
-      signal: options.signal,
-    })
-  } catch (error) {
-    console.error(`API network ${method} ${path} X-Request-ID=${sentId}`, error)
-    throw new ApiError({
-      status: 0,
-      detail: 'Нет соединения с сервером',
-      requestId: sentId,
-      retryAfter: null,
-      fields: {},
-    })
-  }
-
+async function readResult<T>(response: Response, call: string, sentId: string): Promise<T> {
   const requestId = response.headers.get('X-Request-ID')?.trim() || sentId
   const payload = await readPayload(response)
   if (!response.ok) {
-    const apiError = errorFromPayload(response.status, payload, response.headers.get('Retry-After'), requestId)
-    console.error(`API ${apiError.status} ${method} ${path} X-Request-ID=${apiError.requestId} ${apiError.detail}`)
+    const retryAfter = response.headers.get('Retry-After')
+    const apiError = errorFromPayload(response.status, payload, retryAfter, requestId)
+    console.error(`API ${apiError.status} ${call} X-Request-ID=${apiError.requestId} ${apiError.detail}`)
     throw apiError
   }
-
   if (typeof payload === 'string') {
-    console.error(`API ${response.status} ${method} ${path} X-Request-ID=${requestId} unexpected response`)
-    throw new ApiError({
-      status: response.status,
-      detail: 'Сервер вернул непонятный ответ',
-      requestId,
-      retryAfter: null,
-      fields: {},
-    })
+    console.error(`API ${response.status} ${call} X-Request-ID=${requestId} unexpected response`)
+    throw localError(response.status, 'Сервер вернул непонятный ответ', requestId)
   }
-
   return payload as T
 }
 
 export async function request<T>(method: Method, path: string, options: RequestBody = {}): Promise<T> {
   if (options.auth) return withAccess<T>(method, path, options)
   return send<T>(method, path, options)
-}
-
-/** Sends only keys whose values are not `undefined`. An empty body is not sent. */
-export async function patch<T>(path: string, changes: object, options?: RequestOptions): Promise<T | undefined> {
-  const body = definedBody(changes)
-  if (body == null) return undefined
-  return request<T>('PATCH', path, { ...options, body })
 }
 
 /** Keys of `next` whose values differ from `current`. `undefined` means the key was not edited. */

@@ -1,4 +1,5 @@
 import type { Booking, BookingStatus, Role } from '@/api/types.ts'
+import { can } from '@/auth/roles.ts'
 
 const reviewWindowMs = 2 * 24 * 60 * 60 * 1000
 
@@ -22,12 +23,12 @@ export function reviewClosesAt(end: string): number | null {
   return ended + reviewWindowMs
 }
 
-export function canChangeVisit(role: Role, status: BookingStatus): boolean {
-  return (role === 'customer' || role === 'admin') && (status === 'held' || status === 'confirmed')
+export function canChangeVisit(role: Role | undefined, status: BookingStatus): boolean {
+  return can(role, 'changeVisits') && (status === 'held' || status === 'confirmed')
 }
 
-export function canConfirmVisit(role: Role, booking: Booking, now: number): boolean {
-  return role === 'admin' && booking.status === 'held' && confirmationOpen(booking.held_until, now)
+export function canConfirmVisit(role: Role | undefined, booking: Booking, now: number): boolean {
+  return can(role, 'confirmVisits') && booking.status === 'held' && confirmationOpen(booking.held_until, now)
 }
 
 export function isOwnStaffVisit(personnelId: string | null | undefined, booking: Booking): boolean {
@@ -44,8 +45,17 @@ export function canFinishVisit(
   if (booking.status !== 'confirmed') return false
   const start = Date.parse(booking.start)
   if (Number.isNaN(start) || start > now) return false
-  if (role === 'admin') return true
-  return role === 'staff' && isOwnStaffVisit(personnelId, booking)
+  return mayFinishVisit(role, booking, personnelId)
+}
+
+/** Who finishes a visit at all: an admin any visit, a master only their own. */
+export function mayFinishVisit(
+  role: Role | undefined,
+  booking: Booking,
+  personnelId: string | null | undefined,
+): boolean {
+  if (!can(role, 'finishVisits')) return false
+  return !can(role, 'actForOwnMasterOnly') || isOwnStaffVisit(personnelId, booking)
 }
 
 export function finishOpensAt(booking: Booking): number | null {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { NotFoundPage } from '@/app/NotFoundPage.tsx'
@@ -69,74 +70,48 @@ const screens = [
   { path: '/settings', title: 'Настройки' },
 ] as const
 
-function elementFor(path: (typeof screens)[number]['path'], title: string) {
-  switch (path) {
-    case '/':
-      return <LandingPage />
-    case '/catalog':
-      return <CatalogPage />
-    case '/login':
-      return <LoginPage />
-    case '/register':
-      return <CustomerRegisterPage />
-    case '/register/individual':
-      return <BusinessRegisterPage legalForm="individual" />
-    case '/register/business':
-      return <BusinessRegisterPage legalForm="legal_entity" />
-    case '/forgot-password':
-      return <ForgotPasswordPage />
-    case '/reset-password':
-      return <ResetPasswordPage />
-    case '/accept-invitation':
-      return <AcceptInvitationPage />
-    case '/confirm-email':
-      return <ConfirmEmailPage />
-    case '/b/:orgId/masters/:id':
-      return <MasterPage />
-    case '/b/:orgId':
-      return <StorefrontPage />
-    case '/visits/:id/reschedule':
-      return <ReschedulePage />
-    case '/visits/:id':
-      return <VisitPage />
-    case '/visits':
-      return <VisitsPage />
-    case '/book':
-      return <BookRoute />
-    case '/ai/camera':
-      return <AiCameraPage />
-    case '/ai':
-      return <AiPage />
-    case '/work/portfolio':
-      return <PortfolioPage />
-    case '/work':
-      return <WorkPage />
-    case '/clients/:id':
-      return <ClientPage />
-    case '/clients':
-      return <ClientsPage />
-    case '/manage/analytics':
-      return <AnalyticsPage />
-    case '/manage/billing':
-    case '/billing':
-    case '/billing/connect':
-      return <BillingPage />
-    case '/manage/schedule':
-      return <SchedulePage />
-    case '/manage/services':
-      return <ServicesPage />
-    case '/manage/team/:id':
-      return <TeamMemberPage />
-    case '/manage/team':
-      return <TeamPage />
-    case '/manage':
-      return <OverviewPage />
-    case '/settings':
-    case '/settings/integrations':
-      return <SettingsPage />
-    default:
-      return <Screen title={title} />
-  }
+type ScreenPath = (typeof screens)[number]['path']
+
+/** The page of each path; a path without one shows the placeholder screen. */
+const PAGES: Partial<Record<ScreenPath, () => ReactNode>> = {
+  '/': () => <LandingPage />,
+  '/catalog': () => <CatalogPage />,
+  '/login': () => <LoginPage />,
+  '/register': () => <CustomerRegisterPage />,
+  '/register/individual': () => <BusinessRegisterPage legalForm="individual" />,
+  '/register/business': () => <BusinessRegisterPage legalForm="legal_entity" />,
+  '/forgot-password': () => <ForgotPasswordPage />,
+  '/reset-password': () => <ResetPasswordPage />,
+  '/accept-invitation': () => <AcceptInvitationPage />,
+  '/confirm-email': () => <ConfirmEmailPage />,
+  '/b/:orgId/masters/:id': () => <MasterPage />,
+  '/b/:orgId': () => <StorefrontPage />,
+  '/visits/:id/reschedule': () => <ReschedulePage />,
+  '/visits/:id': () => <VisitPage />,
+  '/visits': () => <VisitsPage />,
+  '/book': () => <BookRoute />,
+  '/ai/camera': () => <AiCameraPage />,
+  '/ai': () => <AiPage />,
+  '/work/portfolio': () => <PortfolioPage />,
+  '/work': () => <WorkPage />,
+  '/clients/:id': () => <ClientPage />,
+  '/clients': () => <ClientsPage />,
+  '/manage/analytics': () => <AnalyticsPage />,
+  '/manage/billing': () => <BillingPage />,
+  '/billing': () => <BillingPage />,
+  '/billing/connect': () => <BillingPage />,
+  '/manage/schedule': () => <SchedulePage />,
+  '/manage/services': () => <ServicesPage />,
+  '/manage/team/:id': () => <TeamMemberPage />,
+  '/manage/team': () => <TeamPage />,
+  '/manage': () => <OverviewPage />,
+  '/settings': () => <SettingsPage />,
+  '/settings/integrations': () => <SettingsPage />,
+}
+
+function elementFor(path: ScreenPath, title: string) {
+  const page = PAGES[path]
+  return page ? page() : <Screen title={title} />
 }
 
 const router = createBrowserRouter([

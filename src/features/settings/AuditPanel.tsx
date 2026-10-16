@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { listAudit } from '@/api/analytics.ts'
-import { getOrganization } from '@/api/organizations.ts'
+import { auditApi } from '@/api/audit.ts'
+import { organizationsApi } from '@/api/organizations.ts'
 import type { AuditEntry } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { eventLabel, formatAuditData } from '@/features/settings/copy.ts'
@@ -18,13 +18,13 @@ export function AuditPanel() {
     enabled: organizationId !== '',
     retry: false,
     staleTime: 60_000,
-    queryFn: ({ signal }) => getOrganization(organizationId, { signal }),
+    queryFn: ({ signal }) => organizationsApi.getById(organizationId, { signal }),
   })
   const audit = useInfiniteQuery({
     queryKey: ['audit'],
     initialPageParam: null as string | null,
     retry: false,
-    queryFn: ({ pageParam, signal }) => listAudit({ cursor: pageParam, limit: pageLimit }, { auth: true, signal }),
+    queryFn: ({ pageParam, signal }) => auditApi.list({ cursor: pageParam, limit: pageLimit }, { auth: true, signal }),
     getNextPageParam: (page) => page.next_cursor || undefined,
   })
 

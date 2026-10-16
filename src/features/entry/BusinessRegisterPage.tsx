@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
-import { registerBusiness } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import type { LegalForm } from '@/api/types.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { zodResolver } from '@/auth/zodResolver.ts'
@@ -84,7 +84,7 @@ export function BusinessRegisterPage({ legalForm }: { legalForm: LegalForm }) {
             })
           : undefined
       if (!address || (legalForm === 'legal_entity' && !legalAddress)) return
-      const createdUser = await registerBusiness({
+      const createdUser = await authApi.registerBusiness({
         organization_name: values.organization_name,
         timezone: values.timezone,
         email: values.email,

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useLocation } from 'react-router'
 import { NavList } from '@/shells/NavList.tsx'
 import { SideAside } from '@/shells/SideAside.tsx'
@@ -16,45 +16,38 @@ type SideShellProps = {
   children: ReactNode
 }
 
-export function SideShell({
-  items,
-  moreItems = [],
-  navLabel,
-  homeTo,
-  personName,
-  logoutPending = false,
-  onLogout,
-  children,
-}: SideShellProps) {
+export function SideShell({ items, moreItems = [], navLabel, children, ...header }: SideShellProps) {
+  const drawer = useDrawer()
+  return (
+    <div className="side-shell">
+      <a className="skip-link" href="#content">
+        К содержанию
+      </a>
+      <SideHeader drawer={drawer} {...header} />
+      <nav id={drawer.id} className="side-drawer" hidden={!drawer.open} aria-label={navLabel}>
+        <NavList items={[...items, ...moreItems]} firstRef={drawer.firstLinkRef} />
+      </nav>
+      <SideFrame items={items} moreItems={moreItems} navLabel={navLabel}>
+        {children}
+      </SideFrame>
+    </div>
+  )
+}
+
+type Drawer = ReturnType<typeof useDrawer>
+
+/** The small-screen drawer: closes on navigation and Escape, focuses its first link on open. */
+function useDrawer() {
   const location = useLocation()
-  const drawerId = useId()
+  const id = useId()
   const [open, setOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const firstLinkRef = useRef<HTMLAnchorElement>(null)
   const shouldFocusMenu = useRef(false)
-
-  useEffect(() => {
-    setOpen(false)
-  }, [location.pathname])
-
-  useEffect(() => {
-    if (!open || !shouldFocusMenu.current) return
-    shouldFocusMenu.current = false
-    firstLinkRef.current?.focus()
-  }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      moreRef.current?.focus()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
-
-  function toggleMenu() {
+  useEffect(() => setOpen(false), [location.pathname])
+  useFocusFirstLink(open, shouldFocusMenu, firstLinkRef)
+  useCloseOnEscape(open, setOpen, moreRef)
+  function toggle() {
     setOpen((current) => {
       const next = !current
       shouldFocusMenu.current = next
@@ -62,64 +55,118 @@ export function SideShell({
       return next
     })
   }
+  return { id, open, toggle, moreRef, firstLinkRef }
+}
 
+function useFocusFirstLink(
+  open: boolean,
+  shouldFocus: RefObject<boolean>,
+  firstLinkRef: RefObject<HTMLAnchorElement | null>,
+) {
+  useEffect(() => {
+    if (!open || !shouldFocus.current) return
+    shouldFocus.current = false
+    firstLinkRef.current?.focus()
+  }, [open, shouldFocus, firstLinkRef])
+}
+
+function useCloseOnEscape(
+  open: boolean,
+  setOpen: (open: boolean) => void,
+  returnFocusRef: RefObject<HTMLButtonElement | null>,
+) {
+  useEffect(() => {
+    if (!open) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      returnFocusRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, setOpen, returnFocusRef])
+}
+
+type SideHeaderProps = {
+  drawer: Drawer
+  homeTo: string
+  personName?: string
+  logoutPending?: boolean
+  onLogout: () => void
+}
+
+function SideHeader({ drawer, homeTo, personName, logoutPending = false, onLogout }: SideHeaderProps) {
   return (
-    <div className="side-shell">
-      <a className="skip-link" href="#content">
-        К содержанию
-      </a>
-      <header className="side-header">
-        <div className="side-header__start">
-          <Button
-            ref={moreRef}
-            variant="normal"
-            className="side-header__more"
-            aria-expanded={open}
-            aria-controls={drawerId}
-            onClick={toggleMenu}
-          >
-            Ещё
-          </Button>
-          <Link to={homeTo} className="side-header__brand brand-mark">
-            On<b>Time</b>
-          </Link>
-        </div>
-        <div className="side-header__end">
-          {personName ? <p className="side-header__name">{personName}</p> : null}
-          <Button variant="quiet" onClick={onLogout} disabled={logoutPending}>
-            {logoutPending ? 'Выходим…' : 'Выйти'}
-          </Button>
-        </div>
-      </header>
-      <nav id={drawerId} className="side-drawer" hidden={!open} aria-label={navLabel}>
-        <NavList items={[...items, ...moreItems]} firstRef={firstLinkRef} />
-      </nav>
-      <div className="side-frame">
-        <nav className="side-nav" aria-label={navLabel}>
-          <NavList items={items} />
-          {moreItems.length > 0 ? <MoreGroup items={moreItems} /> : null}
-        </nav>
-        <main id="content" className="side-main">
-          <div className="side-content">
-            {children}
-          </div>
-        </main>
-        <SideAside />
+    <header className="side-header">
+      <div className="side-header__start">
+        <DrawerToggle drawer={drawer} />
+        <Link to={homeTo} className="side-header__brand brand-mark">
+          On<b>Time</b>
+        </Link>
       </div>
+      <div className="side-header__end">
+        {personName ? <p className="side-header__name">{personName}</p> : null}
+        <Button variant="quiet" onClick={onLogout} disabled={logoutPending}>
+          {logoutPending ? 'Выходим…' : 'Выйти'}
+        </Button>
+      </div>
+    </header>
+  )
+}
+
+function DrawerToggle({ drawer }: { drawer: Drawer }) {
+  return (
+    <Button
+      ref={drawer.moreRef}
+      variant="normal"
+      className="side-header__more"
+      aria-expanded={drawer.open}
+      aria-controls={drawer.id}
+      onClick={drawer.toggle}
+    >
+      Ещё
+    </Button>
+  )
+}
+
+type SideFrameProps = {
+  items: readonly NavItem[]
+  moreItems: readonly NavItem[]
+  navLabel: string
+  children: ReactNode
+}
+
+function SideFrame({ items, moreItems, navLabel, children }: SideFrameProps) {
+  return (
+    <div className="side-frame">
+      <nav className="side-nav" aria-label={navLabel}>
+        <NavList items={items} />
+        {moreItems.length > 0 ? <MoreGroup items={moreItems} /> : null}
+      </nav>
+      <main id="content" className="side-main">
+        <div className="side-content">
+          {children}
+        </div>
+      </main>
+      <SideAside />
     </div>
   )
 }
 
-function MoreGroup({ items }: { items: readonly NavItem[] }) {
+/** Opens by itself while one of its pages is the current one. */
+function useMoreGroupOpen(items: readonly NavItem[]): [boolean, () => void] {
   const location = useLocation()
-  const panelId = useId()
   const activeInside = items.some((item) => navItemIsActive(location.pathname, item))
   const [open, setOpen] = useState(activeInside)
-
   useEffect(() => {
     if (activeInside) setOpen(true)
   }, [activeInside])
+  return [open, () => setOpen((value) => !value)]
+}
 
+function MoreGroup({ items }: { items: readonly NavItem[] }) {
+  const panelId = useId()
+  const [open, toggle] = useMoreGroupOpen(items)
   return (
     <div className="side-nav__group">
       <button
@@ -127,7 +174,7 @@ function MoreGroup({ items }: { items: readonly NavItem[] }) {
         className="nav-link side-nav__more"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         Ещё
       </button>

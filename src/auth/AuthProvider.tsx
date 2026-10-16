@@ -28,69 +28,72 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+type Phase = 'loading' | 'ready' | 'offline'
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => getUser())
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'offline'>(() =>
-    hasRefreshToken() ? 'loading' : 'ready',
+  const user = useSessionUser()
+  const { phase, setPhase, retry } = useRestorePhase()
+  const { logoutPending, logout, logoutAll } = useLogout()
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const next = await signIn(email, password)
+      setPhase('ready')
+      return next
+    },
+    [setPhase],
   )
-  const [logoutPending, setLogoutPending] = useState(false)
+  const status: AuthStatus = phase !== 'ready' ? phase : user ? 'authenticated' : 'anonymous'
+  const value = useMemo<AuthContextValue>(
+    () => ({ status, user, logoutPending, login, logout, logoutAll, retry }),
+    [status, user, logoutPending, login, logout, logoutAll, retry],
+  )
+  return <AuthContext value={value}>{children}</AuthContext>
+}
 
+function useSessionUser(): User | null {
+  const [user, setUser] = useState<User | null>(() => getUser())
   useEffect(() => subscribe(() => setUser(getUser())), [])
+  return user
+}
 
+function phaseAfterRestore(next: User | null): Phase {
+  return next || getRestoreProblem() !== 'offline' ? 'ready' : 'offline'
+}
+
+/** Restoring a stored session on start; `retry` after an outage. */
+function useRestorePhase() {
+  const [phase, setPhase] = useState<Phase>(() => (hasRefreshToken() ? 'loading' : 'ready'))
   useEffect(() => {
     if (!hasRefreshToken()) return
     let active = true
     restoreSession().then((next) => {
-      if (!active) return
-      setPhase(next ? 'ready' : getRestoreProblem() === 'offline' ? 'offline' : 'ready')
+      if (active) setPhase(phaseAfterRestore(next))
     })
     return () => {
       active = false
     }
   }, [])
-
-  const login = useCallback(async (email: string, password: string) => {
-    const next = await signIn(email, password)
-    setPhase('ready')
-    return next
-  }, [])
-
-  const logout = useCallback(async () => {
-    setLogoutPending(true)
-    try {
-      omitNextReturn()
-      await endCurrentSession()
-    } finally {
-      setLogoutPending(false)
-    }
-  }, [])
-
-  const logoutAll = useCallback(async () => {
-    setLogoutPending(true)
-    try {
-      omitNextReturn()
-      await endAllSessions()
-    } finally {
-      setLogoutPending(false)
-    }
-  }, [])
-
   const retry = useCallback(() => {
     setPhase('loading')
-    retryRestore().then((next) => {
-      setPhase(next ? 'ready' : getRestoreProblem() === 'offline' ? 'offline' : 'ready')
-    })
+    retryRestore().then((next) => setPhase(phaseAfterRestore(next)))
   }, [])
+  return { phase, setPhase, retry }
+}
 
-  const status: AuthStatus =
-    phase === 'loading' ? 'loading' : phase === 'offline' ? 'offline' : user ? 'authenticated' : 'anonymous'
-
-  const value = useMemo<AuthContextValue>(
-    () => ({ status, user, logoutPending, login, logout, logoutAll, retry }),
-    [status, user, logoutPending, login, logout, logoutAll, retry],
-  )
-
-  return <AuthContext value={value}>{children}</AuthContext>
+function useLogout() {
+  const [logoutPending, setLogoutPending] = useState(false)
+  const run = useCallback(async (end: () => Promise<void>) => {
+    setLogoutPending(true)
+    try {
+      omitNextReturn()
+      await end()
+    } finally {
+      setLogoutPending(false)
+    }
+  }, [])
+  const logout = useCallback(() => run(endCurrentSession), [run])
+  const logoutAll = useCallback(() => run(endAllSessions), [run])
+  return { logoutPending, logout, logoutAll }
 }
 
 export function useAuth(): AuthContextValue {

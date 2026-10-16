@@ -1,4 +1,4 @@
-import { patch, request } from '@/api/http.ts'
+import { ApiResource } from '@/api/base/ApiResource.ts'
 import type { Page, RequestOptions } from '@/api/http.ts'
 import type {
   Invitation,
@@ -8,40 +8,37 @@ import type {
   OrganizationSettingsPatch,
 } from '@/api/types.ts'
 
-export function listOrganizations(options?: RequestOptions): Promise<Page<Organization>> {
-  return request<Page<Organization>>('GET', '/organizations', options)
+/** Organizations are created by business registration (`AuthApi`), so this is not a `CrudResource`. */
+export class OrganizationsApi extends ApiResource {
+  protected readonly basePath = '/organizations'
+
+  list(options?: RequestOptions): Promise<Page<Organization>> {
+    return this.get<Page<Organization>>(this.path(), options)
+  }
+
+  updateMine(changes: OrganizationPatch, options?: RequestOptions): Promise<Organization | undefined> {
+    return this.patch<Organization>(this.path('me'), changes, options)
+  }
+
+  getById(id: string, options?: RequestOptions): Promise<Organization> {
+    return this.get<Organization>(this.path(id), options)
+  }
+
+  updateSettings(
+    id: string,
+    changes: OrganizationSettingsPatch,
+    options?: RequestOptions,
+  ): Promise<Organization | undefined> {
+    return this.patch<Organization>(this.path(id, 'settings'), changes, options)
+  }
+
+  inviteStaff(organizationId: string, body: InvitationRequest, options?: RequestOptions): Promise<Invitation> {
+    return this.post<Invitation>(this.path(organizationId, 'invitations'), body, options)
+  }
+
+  remove(id: string, options?: RequestOptions): Promise<void> {
+    return this.delete(this.path(id), options)
+  }
 }
 
-export function updateMyOrganization(
-  changes: OrganizationPatch,
-  options?: RequestOptions,
-): Promise<Organization | undefined> {
-  return patch<Organization>('/organizations/me', changes, options)
-}
-
-export function getOrganization(id: string, options?: RequestOptions): Promise<Organization> {
-  return request<Organization>('GET', `/organizations/${encodeURIComponent(id)}`, options)
-}
-
-export function updateOrganizationSettings(
-  id: string,
-  changes: OrganizationSettingsPatch,
-  options?: RequestOptions,
-): Promise<Organization | undefined> {
-  return patch<Organization>(`/organizations/${encodeURIComponent(id)}/settings`, changes, options)
-}
-
-export function inviteStaff(
-  organizationId: string,
-  body: InvitationRequest,
-  options?: RequestOptions,
-): Promise<Invitation> {
-  return request<Invitation>('POST', `/organizations/${encodeURIComponent(organizationId)}/invitations`, {
-    ...options,
-    body,
-  })
-}
-
-export function deleteOrganization(id: string, options?: RequestOptions): Promise<void> {
-  return request<void>('DELETE', `/organizations/${encodeURIComponent(id)}`, options)
-}
+export const organizationsApi = new OrganizationsApi()

@@ -1,4 +1,5 @@
 import type { ImageContentType, UploadTarget } from '@/api/types.ts'
+import { isHttpUrl } from '@/api/url.ts'
 
 const jpeg = new Set(['image/jpeg', 'image/jpg'])
 
@@ -13,14 +14,6 @@ export function imageContentType(file: File): ImageContentType | null {
   return null
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-  } catch {
-    return false
-  }
-}
 
 const LOCAL_STORAGE_HOSTS = new Set(['rustfs', 'localhost', '127.0.0.1'])
 

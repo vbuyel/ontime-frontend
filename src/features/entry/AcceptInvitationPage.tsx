@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useSearchParams } from 'react-router'
-import { acceptInvitation } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { EntryForm, EntryStatus, LoginLink } from '@/features/entry/EntryForm.tsx'
@@ -39,7 +39,7 @@ export function AcceptInvitationPage() {
     if (paused || token === '') return
     setBanner(null)
     try {
-      const staff = await acceptInvitation({ token, password: values.password })
+      const staff = await authApi.acceptInvitation({ token, password: values.password })
       try {
         await auth.login(staff.email, values.password)
         navigate('/work', { replace: true })

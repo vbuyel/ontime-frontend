@@ -1,10 +1,10 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { isApiError } from '@/api/http.ts'
-import { getCustomer } from '@/api/customers.ts'
-import { getOrganization } from '@/api/organizations.ts'
-import { getPersonnel } from '@/api/personnel.ts'
-import { getService } from '@/api/services.ts'
+import { customersApi } from '@/api/customers.ts'
+import { personnelApi } from '@/api/personnel.ts'
+import { servicesApi } from '@/api/services.ts'
 import type { Booking, Customer, Organization, Personnel, Service } from '@/api/types.ts'
+import { useOrganization } from '@/features/common/useOrganization.ts'
 
 const catalogStaleTime = 60_000
 
@@ -15,37 +15,34 @@ export type VisitFacts = {
   customer: UseQueryResult<Customer>
 }
 
-export function useVisitFacts(booking: Booking, client: boolean): VisitFacts {
-  const organization = useQuery({
-    queryKey: ['organization', booking.organization_id],
-    staleTime: catalogStaleTime,
-    retry: false,
-    queryFn: ({ signal }) => getOrganization(booking.organization_id, { signal }),
-  })
-
+/** The visit's service and master (public catalog rows, cached for a minute). */
+function useCatalogRows(booking: Booking) {
   const service = useQuery({
     queryKey: ['service', booking.service_id],
     staleTime: catalogStaleTime,
     retry: false,
-    queryFn: ({ signal }) => getService(booking.service_id, { signal }),
+    queryFn: ({ signal }) => servicesApi.getById(booking.service_id, { signal }),
   })
-
   const personnel = useQuery({
     queryKey: ['personnel', booking.personnel_id],
     staleTime: catalogStaleTime,
     retry: false,
-    queryFn: ({ signal }) => getPersonnel(booking.personnel_id, { signal }),
+    queryFn: ({ signal }) => personnelApi.getById(booking.personnel_id, { signal }),
   })
+  return { service, personnel }
+}
 
+/** Everything a visit row or card shows besides the booking itself; the client only when asked. */
+export function useVisitFacts(booking: Booking, client: boolean): VisitFacts {
+  const organization = useOrganization(booking.organization_id)
   const customer = useQuery({
     queryKey: ['customer', booking.customer_id],
     enabled: client,
     staleTime: catalogStaleTime,
     retry: false,
-    queryFn: ({ signal }) => getCustomer(booking.customer_id, { auth: true, signal }),
+    queryFn: ({ signal }) => customersApi.getById(booking.customer_id, { auth: true, signal }),
   })
-
-  return { organization, service, personnel, customer }
+  return { organization, ...useCatalogRows(booking), customer }
 }
 
 export function errorText(error: unknown): string {

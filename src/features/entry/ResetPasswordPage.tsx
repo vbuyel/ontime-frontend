@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router'
-import { resetPassword } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { EntryForm, EntryStatus, LoginLink } from '@/features/entry/EntryForm.tsx'
 import {
@@ -36,7 +36,7 @@ export function ResetPasswordPage() {
     if (paused || token === '') return
     setBanner(null)
     try {
-      await resetPassword({ token, new_password: values.password })
+      await authApi.resetPassword({ token, new_password: values.password })
       setSaved(true)
     } catch (error) {
       const failure = readFormFailure(error, 'reset')

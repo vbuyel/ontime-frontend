@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { getMyProfile, updateMyProfile } from '@/api/customers.ts'
+import { customersApi } from '@/api/customers.ts'
 import { isApiError } from '@/api/http.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { nameSchema, type NameValues } from '@/features/settings/profileForm.ts'
@@ -18,7 +18,7 @@ export function NamePanel() {
   const profile = useQuery({
     queryKey,
     retry: false,
-    queryFn: ({ signal }) => getMyProfile({ signal }),
+    queryFn: ({ signal }) => customersApi.getMyProfile({ signal }),
   })
   const [failure, setFailure] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -52,7 +52,7 @@ export function NamePanel() {
       return
     }
     try {
-      const next = await updateMyProfile(changes)
+      const next = await customersApi.updateMyProfile(changes)
       if (next) queryClient.setQueryData(queryKey, next)
       setSaved(true)
     } catch (error) {

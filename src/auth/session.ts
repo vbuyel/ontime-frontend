@@ -1,7 +1,8 @@
-import { logout as logoutRequest, logoutAll as logoutAllRequest, login as loginRequest, me, refreshSession } from '@/api/auth.ts'
+import { isRole } from '@/auth/roles.ts'
+import { authApi } from '@/api/auth.ts'
 import { ApiError, isApiError, setAccessRefresh } from '@/api/http.ts'
 import type { AccessRefreshResult } from '@/api/http.ts'
-import type { Role, User } from '@/api/types.ts'
+import type { User } from '@/api/types.ts'
 import { queryClient } from '@/app/queryClient.ts'
 
 const REFRESH_KEY = 'ontime.refresh'
@@ -39,10 +40,6 @@ function writeRefresh(token: string | null) {
 
 function emit() {
   for (const listener of listeners) listener()
-}
-
-function isRole(value: string): value is Role {
-  return value === 'admin' || value === 'staff' || value === 'customer'
 }
 
 function asUser(value: User): User | null {
@@ -92,7 +89,7 @@ function clearSession() {
 
 async function runRefresh(current: string): Promise<AccessRefreshResult> {
   try {
-    const pair = await refreshSession({ refresh_token: current })
+    const pair = await authApi.refreshSession({ refresh_token: current })
     if (!pair.access_token || !pair.refresh_token) {
       expire()
       return { status: 'rejected' }
@@ -159,9 +156,13 @@ async function doRestore(): Promise<User | null> {
     return null
   }
   if (outcome.status !== 'token') return null
+  return loadRestoredUser(outcome.token)
+}
 
+/** `me` with a fresh access token; a rejected token ends the session, an outage does not. */
+async function loadRestoredUser(token: string): Promise<User | null> {
   try {
-    const next = asUser(await me({ token: outcome.token, auth: false }))
+    const next = asUser(await authApi.me({ token, auth: false }))
     if (!next) {
       expire()
       return null
@@ -170,11 +171,8 @@ async function doRestore(): Promise<User | null> {
     emit()
     return next
   } catch (error) {
-    if (isApiError(error) && error.status === 401) {
-      expire()
-      return null
-    }
-    restoreProblem = 'offline'
+    if (isApiError(error) && error.status === 401) expire()
+    else restoreProblem = 'offline'
     return null
   }
 }
@@ -240,35 +238,34 @@ function failedSignIn(): ApiError {
 }
 
 export async function signIn(email: string, password: string): Promise<User> {
-  const pair = await loginRequest({ email, password })
+  const pair = await authApi.login({ email, password })
   if (!pair.access_token || !pair.refresh_token) throw failedSignIn()
-
   accessToken = pair.access_token
   writeRefresh(pair.refresh_token)
   refreshBlocked = false
   redirectToLogin = false
-
   try {
-    const next = asUser(await me({ token: pair.access_token, auth: false }))
-    if (!next) {
-      clearSession()
-      throw failedSignIn()
-    }
-    user = next
-    restoreFlight = Promise.resolve(next)
-    emit()
-    return next
+    return await loadSignedInUser(pair.access_token)
   } catch (error) {
     clearSession()
     throw error
   }
 }
 
+async function loadSignedInUser(token: string): Promise<User> {
+  const next = asUser(await authApi.me({ token, auth: false }))
+  if (!next) throw failedSignIn()
+  user = next
+  restoreFlight = Promise.resolve(next)
+  emit()
+  return next
+}
+
 export async function endCurrentSession(): Promise<void> {
   const refreshToken = readRefresh()
   refreshBlocked = true
   try {
-    if (refreshToken) await logoutRequest(refreshToken)
+    if (refreshToken) await authApi.logout(refreshToken)
   } finally {
     clearSession()
   }
@@ -276,7 +273,7 @@ export async function endCurrentSession(): Promise<void> {
 
 export async function endAllSessions(): Promise<void> {
   try {
-    await logoutAllRequest()
+    await authApi.logoutAll()
   } finally {
     clearSession()
   }

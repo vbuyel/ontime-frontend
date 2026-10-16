@@ -1,4 +1,6 @@
-import { useId, type ComponentProps } from 'react'
+import { type ComponentProps } from 'react'
+
+import { FieldLabel, FieldMessages, useFieldIds } from '@/ui/FieldParts.tsx'
 
 type SelectOption = {
   value: string
@@ -13,48 +15,34 @@ type SelectFieldProps = Omit<ComponentProps<'select'>, 'id' | 'className' | 'chi
   placeholder?: string
 }
 
-export function SelectField({
-  label,
-  options,
-  hint,
-  error,
-  placeholder,
-  ...selectProps
-}: SelectFieldProps) {
-  const id = useId()
-  const hintId = `${id}-hint`
-  const errorId = `${id}-error`
-  const describedBy = [error ? errorId : '', hint ? hintId : ''].filter(Boolean).join(' ')
-
+export function SelectField({ label, options, hint, error, placeholder, ...selectProps }: SelectFieldProps) {
+  const ids = useFieldIds(hint, error)
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
+      <FieldLabel ids={ids} label={label} />
       <select
         {...selectProps}
-        id={id}
+        id={ids.id}
         className="field__control"
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
+        aria-describedby={ids.describedBy}
       >
-        {placeholder ? <option value="">{placeholder}</option> : null}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        <Options options={options} placeholder={placeholder} />
       </select>
-      {hint ? (
-        <p id={hintId} className="field__hint">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} className="field__error">
-          {error}
-        </p>
-      ) : null}
+      <FieldMessages ids={ids} hint={hint} error={error} />
     </div>
+  )
+}
+
+function Options({ options, placeholder }: { options: readonly SelectOption[]; placeholder?: string }) {
+  return (
+    <>
+      {placeholder ? <option value="">{placeholder}</option> : null}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { registerCustomer } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import { destinationAfterCustomerRegister, safeInternalPath } from '@/auth/access.ts'
 import { useAuth } from '@/auth/AuthProvider.tsx'
 import { zodResolver } from '@/auth/zodResolver.ts'
@@ -37,7 +37,7 @@ export function CustomerRegisterPage() {
     if (paused) return
     setBanner(null)
     try {
-      const createdUser = await registerCustomer({
+      const createdUser = await authApi.registerCustomer({
         first_name: values.first_name,
         last_name: values.last_name,
         phone: values.phone,

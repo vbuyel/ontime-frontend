@@ -1,5 +1,5 @@
-import { patch, request } from '@/api/http.ts'
-import type { Page, PageQuery, RequestOptions } from '@/api/http.ts'
+import { CrudResource } from '@/api/base/CrudResource.ts'
+import type { PageQuery, Query } from '@/api/http.ts'
 import type { Service, ServiceCreateRequest, ServicePatch } from '@/api/types.ts'
 
 export type ServiceListQuery = PageQuery & {
@@ -8,35 +8,18 @@ export type ServiceListQuery = PageQuery & {
   q?: string
 }
 
-export function createService(body: ServiceCreateRequest, options?: RequestOptions): Promise<Service> {
-  return request<Service>('POST', '/services', { ...options, body })
-}
+export class ServicesApi extends CrudResource<Service, ServiceCreateRequest, ServicePatch, ServiceListQuery> {
+  protected readonly basePath = '/services'
 
-export function listServices(query: ServiceListQuery = {}, options?: RequestOptions): Promise<Page<Service>> {
-  return request<Page<Service>>('GET', '/services', {
-    ...options,
-    query: {
+  protected listQuery(query: ServiceListQuery): Query {
+    return {
       organization_id: query.organization_id,
       active: query.active,
       q: query.q,
       cursor: query.cursor,
       limit: query.limit,
-    },
-  })
+    }
+  }
 }
 
-export function getService(id: string, options?: RequestOptions): Promise<Service> {
-  return request<Service>('GET', `/services/${encodeURIComponent(id)}`, options)
-}
-
-export function updateService(
-  id: string,
-  changes: ServicePatch,
-  options?: RequestOptions,
-): Promise<Service | undefined> {
-  return patch<Service>(`/services/${encodeURIComponent(id)}`, changes, options)
-}
-
-export function deleteService(id: string, options?: RequestOptions): Promise<void> {
-  return request<void>('DELETE', `/services/${encodeURIComponent(id)}`, options)
-}
+export const servicesApi = new ServicesApi()

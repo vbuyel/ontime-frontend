@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { forgotPassword } from '@/api/auth.ts'
+import { authApi } from '@/api/auth.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { EntryForm, EntryStatus, LoginLink } from '@/features/entry/EntryForm.tsx'
 import {
@@ -31,7 +31,7 @@ export function ForgotPasswordPage() {
     if (paused) return
     setBanner(null)
     try {
-      await forgotPassword({ email: values.email })
+      await authApi.forgotPassword({ email: values.email })
       setSent(true)
     } catch (error) {
       const failure = readFormFailure(error)

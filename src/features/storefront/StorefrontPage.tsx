@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { getOrganization } from '@/api/organizations.ts'
-import { listPersonnel } from '@/api/personnel.ts'
-import { listServices } from '@/api/services.ts'
+import { organizationsApi } from '@/api/organizations.ts'
+import { personnelApi } from '@/api/personnel.ts'
+import { servicesApi } from '@/api/services.ts'
 import type { Personnel, Service } from '@/api/types.ts'
 import { formatRating, serviceBookingPath } from '@/features/storefront/format.ts'
 import { CursorList, QueryAlert, SalonMissing, StorefrontFrame, isMissing, useCursorQuery } from '@/features/storefront/parts.tsx'
@@ -90,20 +90,20 @@ export function StorefrontPage() {
     queryKey: ['storefront', 'organization', orgId],
     enabled: orgId !== '',
     retry: false,
-    queryFn: ({ signal }) => getOrganization(orgId, { signal }),
+    queryFn: ({ signal }) => organizationsApi.getById(orgId, { signal }),
   })
 
   const catalogReady = orgId !== ''
 
   const services = useCursorQuery<Service>(
     ['storefront', 'services', orgId, q],
-    (cursor, signal) => listServices({ organization_id: orgId, active: true, q, cursor, limit: 50 }, { signal }),
+    (cursor, signal) => servicesApi.list({ organization_id: orgId, active: true, q, cursor, limit: 50 }, { signal }),
     catalogReady,
   )
 
   const personnel = useCursorQuery<Personnel>(
     ['storefront', 'personnel', orgId],
-    (cursor, signal) => listPersonnel({ organization_id: orgId, cursor, limit: 50 }, { signal }),
+    (cursor, signal) => personnelApi.list({ organization_id: orgId, cursor, limit: 50 }, { signal }),
     catalogReady,
   )
 
