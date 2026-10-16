@@ -13,9 +13,6 @@ import {
 import { readIntentType } from '@/features/booking/query.ts'
 import { stripePublishableKey } from '@/features/booking/stripe.ts'
 
-const noCardSetup =
-  'Организация не прислала сохранение карты. Деньги сейчас не списываются, запись не подтверждена.'
-
 /** A refused booking: the text to show and whether the chosen time is gone. */
 function paymentFailure(error: unknown): { text: string; backToSlots: boolean } {
   if (!isApiError(error)) return { text: 'Нет соединения с сервером', backToSlots: false }
@@ -72,20 +69,26 @@ function useFailBooking({ setScreen, patchWizard }: SubmitTargets) {
   }
 }
 
-/** Creates the booking and opens the card form; a taken time sends the client back to the times. */
+/** Creates the booking and opens the card form; a taken time sends the client back to the times.
+ *  No payment instructions (e.g. development mode) → done without Stripe. */
 export function useSubmitBooking({ setScreen, patchWizard }: SubmitTargets) {
   const queryClient = useQueryClient()
   const fail = useFailBooking({ setScreen, patchWizard })
   return async (current: Wizard) => {
     if (current.pending || !isReady(current)) return
-    if (stripePublishableKey() === '') return patchWizard((state) => ({ ...state, notice: missingStripeKey }))
     patchWizard((state) => ({ ...state, pending: true, notice: null }))
     try {
       const created = await createBooking(current)
       queryClient.setQueryData(['booking', created.id], created)
       const card = cardScreen(created, current)
-      if (card) setScreen(card)
-      else patchWizard((state) => ({ ...state, pending: false, notice: noCardSetup }))
+      if (card) {
+        if (stripePublishableKey() === '') {
+          return patchWizard((state) => ({ ...state, pending: false, notice: missingStripeKey }))
+        }
+        setScreen(card)
+        return
+      }
+      setScreen({ kind: 'done', booking: created, intentType: null })
     } catch (error) {
       fail(current, error)
     }
