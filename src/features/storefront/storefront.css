@@ -81,12 +81,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
-  align-items: stretch;
+  /* Sit next to the search input (under the label), not stacked below the field. */
+  align-items: end;
   width: 100%;
 }
 
 .service-find__row .service-find__filter-btn {
-  align-self: stretch;
+  align-self: end;
   min-height: 44px;
   width: auto;
 }

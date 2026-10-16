@@ -8,7 +8,7 @@ import { formatAddressLine } from '@/features/settings/addressForm.ts'
 import { useCursorQuery } from '@/features/storefront/parts.tsx'
 import { addressFilterActive, findServices, matchesAddressFilter } from '@/features/storefront/serviceFind.ts'
 
-export type SalonLabel = { name: string; address: string | null }
+export type SalonLabel = { name: string; address: string | null; country: string | null }
 
 /** auth:false so staff/admin also see every organization, not only their own. */
 function useCatalogServices(q: string) {
@@ -51,7 +51,11 @@ function salonLabels(visible: Service[], orgById: Map<string, Organization>): Ma
   for (const service of visible) {
     const organization = orgById.get(service.organization_id)
     if (!organization || labels.has(organization.id)) continue
-    labels.set(organization.id, { name: organization.name, address: formatAddressLine(organization.address) })
+    labels.set(organization.id, {
+      name: organization.name,
+      address: formatAddressLine(organization.address),
+      country: organization.address?.country ?? null,
+    })
   }
   return labels
 }

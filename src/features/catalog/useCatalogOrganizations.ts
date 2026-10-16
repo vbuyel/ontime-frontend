@@ -40,20 +40,20 @@ export function useCatalogOrganizations(loaded: readonly Service[]) {
 }
 
 function addressLinesOf(orgById: Map<string, Organization>) {
-  const lines: { id: string; line: string }[] = []
+  const lines: { id: string; line: string; country: string | null }[] = []
   for (const [id, organization] of orgById) {
     const line = formatAddressLine(organization.address)
-    if (line) lines.push({ id, line })
+    if (line) lines.push({ id, line, country: organization.address?.country ?? null })
   }
   return lines
 }
 
 /** Address lines geocoded (and cached for good) only while `enabled`. */
-function useGeocoded(addressLines: { line: string }[], enabled: boolean) {
+function useGeocoded(addressLines: { line: string; country: string | null }[], enabled: boolean) {
   return useQueries({
-    queries: addressLines.map(({ line }) => ({
-      queryKey: ['geocode', line],
-      queryFn: ({ signal }: { signal: AbortSignal }) => geocodeAddressLine(line, signal),
+    queries: addressLines.map(({ line, country }) => ({
+      queryKey: ['geocode', country, line],
+      queryFn: ({ signal }: { signal: AbortSignal }) => geocodeAddressLine(line, signal, country),
       enabled,
       staleTime: Infinity,
       retry: false,

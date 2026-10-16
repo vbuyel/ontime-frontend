@@ -13,7 +13,7 @@ export function MoneyFacts({ booking, currency }: { booking: Booking; currency: 
       <dd>{formatMoney(booking.service_amount, currency)}</dd>
       <dt>Комиссия</dt>
       <dd>{formatMoney(booking.platform_fee_amount, currency)}</dd>
-      <dt>Холд онлайн</dt>
+      <dt>Онлайн</dt>
       <dd><strong>{formatMoney(booking.total_amount, currency)}</strong></dd>
       <dt>В организации</dt>
       <dd>{isPrepaid ? '0.00 BYN' : formatMoney(booking.service_amount, currency)}</dd>
@@ -29,14 +29,16 @@ export function HoldClock({ until, timeZone }: { until: string | null; timeZone:
     return () => window.clearInterval(timer)
   }, [])
 
-  if (!until) return <p className="book__note">Срок холда не пришёл от организации.</p>
+  if (!until) return <p className="book__note">Срок подтверждения заявки не пришёл от организации.</p>
 
   const left = formatRemaining(until, now)
   const absolute = formatVisitMoment(until, timeZone)
 
   return (
     <div className="book__stack">
-      <p className="book__note">{left && left !== '0:00' ? `Холд держится ещё ${left}` : 'Время холда вышло'}</p>
+      <p className="book__note">
+        {left && left !== '0:00' ? `Время на подтверждение заявки: ${left}` : 'Время на подтверждение заявки вышло'}
+      </p>
       {absolute ? <p className="book__note">До {absolute}</p> : null}
     </div>
   )

@@ -6,6 +6,7 @@ import type { Personnel } from '@/api/types.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { applyFieldNotice } from '@/features/entry/form.ts'
 import {
+  masterEmailHint,
   personnelPatch,
   profileSchema,
   profileValues,
@@ -40,13 +41,13 @@ function usePersistProfile(person: Personnel, form: ProfileForm) {
   }
 }
 
-/** Saves the name and bio; returns the field errors back into the form. */
+/** Saves the name, e-mail and bio; returns the field errors back into the form. */
 function useSaveProfile(person: Personnel, form: ProfileForm, setBanner: (text: string | null) => void) {
   const persist = usePersistProfile(person, form)
   return async (values: ProfileValues) => {
     setBanner(null)
     const changes = personnelPatch(person, values)
-    if (!changes) return setBanner('Измените имя или текст о мастере')
+    if (!changes) return setBanner('Измените имя, почту или текст о мастере')
     try {
       await persist(changes)
     } catch (error) {
@@ -63,10 +64,19 @@ export function ProfileForm({ person }: { person: Personnel }) {
   const onSubmit = useGuardedSubmit(form, useSaveProfile(person, form, setBanner))
   return (
     <section className="manage__section" aria-labelledby="team-profile">
-      <h2 id="team-profile">Имя и текст</h2>
+      <h2 id="team-profile">Профиль</h2>
       <form className="manage__form" noValidate onSubmit={onSubmit}>
         {banner ? <ErrorMessage>{banner}</ErrorMessage> : null}
         <FormTextField form={form} name="name" label="Имя" autoComplete="off" maxLength={200} />
+        <FormTextField
+          form={form}
+          name="email"
+          type="email"
+          label="Почта мастера"
+          hint={masterEmailHint}
+          autoComplete="off"
+          maxLength={320}
+        />
         <FormAreaField form={form} name="bio" label="О мастере" hint="Этот текст виден на витрине" maxLength={2000} />
         <BusyButton type="submit" variant="primary" pending={form.formState.isSubmitting} busyLabel="Сохраняем…">
           Сохранить

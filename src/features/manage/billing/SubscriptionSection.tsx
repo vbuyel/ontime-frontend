@@ -3,12 +3,16 @@ import { billingApi } from '@/api/billing.ts'
 import {
   formatBillingMoment,
   formatBillingMoney,
+  formatPlanMoney,
   overdueDeletion,
   overdueScale,
-  readMonthQuote,
+  planTotal,
+  readPlan,
+  readPlanPrices,
   readSubscription,
   subscriptionStatusView,
-  type MonthQuote,
+  type PlanPrices,
+  type PlanView,
   type SubscriptionView,
 } from '@/features/manage/billingView.ts'
 import { RedirectButton } from '@/features/manage/billing/RedirectButton.tsx'
@@ -23,18 +27,25 @@ export function SubscriptionSection({ page }: { page: BillingPageState }) {
   const { subscription } = page
   const view = subscription.data ? readSubscription(subscription.data) : null
   return (
-    <section id="subscription" className="manage__section manage__anchor" aria-label="Подписка">
-      <h2>Подписка</h2>
+    <section id="subscription" className="billing-card manage__anchor" aria-label="Подписка">
+      <div className="billing-card__head">
+        <h2>Подписка</h2>
+        {view ? <SubscriptionStatus view={view} /> : null}
+      </div>
       {page.returnKind === 'card' ? (
-        <p className="manage__note" role="status">
+        <p className="billing-card__note" role="status">
           Возврат из привязки карты. Статус подписки обновлён.
         </p>
       ) : null}
       <SubscriptionState page={page} view={view} />
-      <OverdueScale currentPercent={view?.overdue ? view.penaltyPercentage : null} />
       <CardButton />
     </section>
   )
+}
+
+function SubscriptionStatus({ view }: { view: SubscriptionView }) {
+  const status = subscriptionStatusView[view.status]
+  return <Status tone={status.tone}>{status.label}</Status>
 }
 
 function CardButton() {
@@ -59,59 +70,108 @@ function SubscriptionState({ page, view }: { page: BillingPageState; view: Subsc
     const message = errorText(subscription.error)
     return <RetryBlock className="manage__list" message={message} onRetry={() => void subscription.refetch()} />
   }
-  if (!view) return <ErrorMessage>Сервер вернул непонятный ответ</ErrorMessage>
-  const quote = subscription.data ? readMonthQuote(subscription.data) : null
-  return <SubscriptionFacts view={view} quote={quote} zone={page.zone} quoteMissing={quote === null} />
-}
-
-type SubscriptionFactsProps = { view: SubscriptionView; quote: MonthQuote | null; quoteMissing: boolean; zone: Zone }
-
-function SubscriptionFacts({ view, quote, quoteMissing, zone }: SubscriptionFactsProps) {
-  const status = subscriptionStatusView[view.status]
+  if (!view || !subscription.data) return <ErrorMessage>Сервер вернул непонятный ответ</ErrorMessage>
+  const plan = readPlan(subscription.data)
+  const prices = readPlanPrices(subscription.data)
   return (
     <>
-      <dl className="manage__facts">
-        <Fact label="Статус">
-          <Status tone={status.tone}>{status.label}</Status>
-        </Fact>
-        <Fact label="Конец пробного периода">
-          {formatBillingMoment(view.trialEnd, zone.timeZone, zone.zonePending)}
-        </Fact>
-        <Fact label="Дней просрочки">{view.daysOverdue}</Fact>
-        <Fact label="Надбавка">{view.penaltyPercentage}%</Fact>
-        <PenaltyFacts view={view} quote={quote} />
-      </dl>
-      {quote ? <MonthFacts quote={quote} /> : null}
-      {quoteMissing ? <p className="manage__note">Суммы месяца в ответе сервера не пришли.</p> : null}
+      {plan && prices ? <PlanBill plan={plan} prices={prices} /> : <PlanMissing />}
+      <SubscriptionFacts view={view} zone={page.zone} currency={subscription.data.currency ?? 'USD'} />
+      <OverdueScale currentPercent={view.overdue ? view.penaltyPercentage : null} open={view.overdue} />
     </>
   )
 }
 
-function PenaltyFacts({ view, quote }: { view: SubscriptionView; quote: MonthQuote | null }) {
-  const penaltyMoney = view.penaltyAmount
-    ? formatBillingMoney(view.penaltyAmount, quote?.sourceCurrency ?? 'USD')
-    : null
+function PlanMissing() {
+  return <p className="billing-card__note">Тариф в ответе сервера не пришёл.</p>
+}
+
+/** What the organization pays for: the fixed plan, line by line, and how much of it is in use. */
+function PlanBill({ plan, prices }: { plan: PlanView; prices: PlanPrices }) {
+  const money = (value: number) => formatPlanMoney(value, prices.currency)
+  if (!plan.chosen) {
+    return (
+      <p className="billing-card__note">
+        Тариф ещё не выбран. Пока его нет, нельзя добавить мастеров и услуги — выберите тариф справа.
+      </p>
+    )
+  }
   return (
     <>
-      {penaltyMoney ? <Fact label="Сумма надбавки">{penaltyMoney}</Fact> : null}
-      {view.daysUntilDeletion !== null ? <Fact label="До удаления">{view.daysUntilDeletion} дн.</Fact> : null}
+      <ul className="billing-prices">
+        <PriceLine label="База (администратор)" price={money(prices.base)} />
+        <PriceLine
+          label={`Мастера · ${plan.personnel} × ${money(prices.personnel)}`}
+          price={money(prices.personnel * plan.personnel)}
+        />
+        <PriceLine
+          label={`Услуги · ${plan.services} × ${money(prices.service)}`}
+          price={money(prices.service * plan.services)}
+        />
+      </ul>
+      <p className="billing-total">
+        <span>Итого:</span> <strong>{money(planTotal(prices, plan.personnel, plan.services))}</strong>
+        <span>/мес</span>
+      </p>
+      <div className="billing-usage">
+        <Usage label="Мастера" used={plan.usedPersonnel} limit={plan.personnel} />
+        <Usage label="Услуги" used={plan.usedServices} limit={plan.services} />
+      </div>
     </>
   )
 }
 
-function MonthFacts({ quote }: { quote: MonthQuote }) {
+function PriceLine({ label, price }: { label: string; price: string }) {
   return (
-    <>
-      <h3 className="manage__subhead">Месяц</h3>
-      <dl className="manage__facts">
-        {quote.lines.map((line) => (
-          <Fact key={line.label} label={line.label}>
-            {line.text}
-          </Fact>
-        ))}
-        <Fact label="Итог">{quote.total}</Fact>
-      </dl>
-    </>
+    <li>
+      <span>{label}</span>
+      <b>{price}</b>
+    </li>
+  )
+}
+
+function Usage({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100
+  return (
+    <div className="billing-usage__row">
+      <span className="billing-usage__label">
+        {label}
+        <b>
+          {used} из {limit}
+        </b>
+      </span>
+      <span
+        className={`billing-usage__bar${used >= limit ? ' billing-usage__bar--full' : ''}`}
+        role="meter"
+        aria-label={`${label}: ${used} из ${limit}`}
+        aria-valuemin={0}
+        aria-valuemax={limit}
+        aria-valuenow={used}
+      >
+        <span style={{ width: `${percent}%` }} />
+      </span>
+    </div>
+  )
+}
+
+type SubscriptionFactsProps = { view: SubscriptionView; zone: Zone; currency: string }
+
+function SubscriptionFacts({ view, zone, currency }: SubscriptionFactsProps) {
+  const penaltyMoney = view.penaltyAmount ? formatBillingMoney(view.penaltyAmount, currency) : null
+  return (
+    <dl className="manage__facts billing-facts">
+      {view.status === 'trialing' ? (
+        <Fact label="Конец пробного периода">{formatBillingMoment(view.trialEnd, zone.timeZone, zone.zonePending)}</Fact>
+      ) : null}
+      {view.overdue ? (
+        <>
+          <Fact label="Дней просрочки">{view.daysOverdue}</Fact>
+          <Fact label="Надбавка">{view.penaltyPercentage}%</Fact>
+          {penaltyMoney ? <Fact label="Сумма надбавки">{penaltyMoney}</Fact> : null}
+          {view.daysUntilDeletion !== null ? <Fact label="До удаления">{view.daysUntilDeletion} дн.</Fact> : null}
+        </>
+      ) : null}
+    </dl>
   )
 }
 
@@ -124,10 +184,10 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function OverdueScale({ currentPercent }: { currentPercent: number | null }) {
+function OverdueScale({ currentPercent, open }: { currentPercent: number | null; open: boolean }) {
   return (
-    <div className="manage__list">
-      <h3 className="manage__subhead">Шкала просрочки</h3>
+    <details className="billing-scale" open={open}>
+      <summary>Что будет при просрочке</summary>
       <ul className="manage__scale">
         {overdueScale.map((band) => (
           <li key={band.percent} aria-current={currentPercent === band.percent ? 'true' : undefined}>
@@ -136,7 +196,6 @@ function OverdueScale({ currentPercent }: { currentPercent: number | null }) {
         ))}
         <li>{overdueDeletion}</li>
       </ul>
-    </div>
+    </details>
   )
 }
-

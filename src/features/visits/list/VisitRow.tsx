@@ -69,10 +69,7 @@ function TimeLine({ facts, booking }: RowProps) {
 function MoneyLines({ facts, booking }: RowProps) {
   const currency = visitCurrency(booking.currency, facts.service.data?.currency)
   return (
-    <>
-      <span className="visit-row__line">Комиссия {formatMoney(booking.platform_fee_amount, currency)}</span>
-      <span className="visit-row__line">Стоимость услуги {formatMoney(booking.total_amount, currency)}</span>
-    </>
+    <span className="visit-row__line">Стоимость услуги {formatMoney(booking.service_amount, currency)}</span>
   )
 }
 

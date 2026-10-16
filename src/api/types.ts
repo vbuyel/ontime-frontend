@@ -168,6 +168,8 @@ export type Personnel = {
   work_start: string
   work_end: string
   bio: string
+  /** Shown to the organization's admin only; `null` for everybody else. */
+  email?: string | null
   rating_avg: number
   rating_count: number
 }
@@ -178,11 +180,14 @@ export type PersonnelCreateRequest = {
   service_ids: string[]
   work_start?: string
   work_end?: string
+  email?: string | null
 }
 
 export type PersonnelPatch = {
   name?: string
   bio?: string
+  /** `null` removes the e-mail. */
+  email?: string | null
 }
 
 export type WorkingHoursEntry = {
@@ -472,6 +477,20 @@ export type Subscription = {
   service_unit_amount?: Money
   service_amount?: Money
   monthly_amount?: Money
+  /**
+   * The fixed plan. `personnel_count` / `service_count` above are its limits (what is billed);
+   * these are what is in use and when the plan may change (once per subscription month).
+   */
+  plan_chosen?: boolean
+  used_personnel?: number
+  used_services?: number
+  plan_change_available?: boolean
+  next_plan_change_at?: string | null
+}
+
+export type PlanRequest = {
+  personnel: number
+  services: number
 }
 
 export type Invoice = {

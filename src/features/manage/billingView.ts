@@ -1,5 +1,6 @@
 import { isApiError } from '@/api/http.ts'
 import type { Invoice, Subscription, SubscriptionStatus } from '@/api/types.ts'
+import { planErrorText } from '@/features/common/planErrors.ts'
 import { formatReportDay } from '@/features/manage/analytics.ts'
 import { formatMoney } from '@/features/visits/format.ts'
 import type { StatusTone } from '@/ui/Status.tsx'
@@ -39,20 +40,6 @@ export type SubscriptionView = {
   penaltyAmount: string | null
   daysUntilDeletion: number | null
   overdue: boolean
-}
-
-export type MonthLine = {
-  label: string
-  text: string
-}
-
-export type MonthQuote = {
-  /** Currency shown on screen (BYN when API sent USD). */
-  currency: string
-  /** Currency from the API response, before display conversion. */
-  sourceCurrency: string
-  lines: readonly MonthLine[]
-  total: string
 }
 
 export type InvoiceView = {
@@ -101,6 +88,65 @@ export function formatBillingMoney(amount: string | null, currency: string | nul
   return formatMoney(shown.amount, shown.currency)
 }
 
+export type PlanView = {
+  chosen: boolean
+  /** Limits of the plan: what the organization pays for. */
+  personnel: number
+  services: number
+  usedPersonnel: number
+  usedServices: number
+  changeAvailable: boolean
+  nextChangeAt: string | null
+}
+
+/** The fixed plan, or null when the response does not carry it. */
+export function readPlan(subscription: Subscription): PlanView | null {
+  const s = subscription
+  if (typeof s.plan_chosen !== 'boolean' || typeof s.plan_change_available !== 'boolean') return null
+  if (!isWhole(s.personnel_count) || !isWhole(s.service_count)) return null
+  if (!isWhole(s.used_personnel) || !isWhole(s.used_services)) return null
+  const next = s.next_plan_change_at ?? null
+  if (next !== null && typeof next !== 'string') return null
+  return {
+    chosen: s.plan_chosen,
+    personnel: s.personnel_count,
+    services: s.service_count,
+    usedPersonnel: s.used_personnel,
+    usedServices: s.used_services,
+    changeAvailable: s.plan_change_available,
+    nextChangeAt: next,
+  }
+}
+
+/** Unit prices for the plan calculator, already in the screen currency. */
+export type PlanPrices = { base: number; personnel: number; service: number; currency: string }
+
+function shownNumber(value: unknown, currency: string): number | null {
+  const text = moneyText(value)
+  if (!text) return null
+  const n = Number(toDisplayCurrency(text, currency).amount.replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+export function readPlanPrices(subscription: Subscription): PlanPrices | null {
+  const currency = typeof subscription.currency === 'string' ? subscription.currency.trim() : ''
+  if (!currency) return null
+  const base = shownNumber(subscription.base_amount, currency)
+  const personnel = shownNumber(subscription.personnel_unit_amount, currency)
+  const service = shownNumber(subscription.service_unit_amount, currency)
+  if (base === null || personnel === null || service === null) return null
+  return { base, personnel, service, currency: toDisplayCurrency('0', currency).currency }
+}
+
+export function planTotal(prices: PlanPrices, personnel: number, services: number): number {
+  return Math.round((prices.base + prices.personnel * personnel + prices.service * services) * 100) / 100
+}
+
+/** Same look as the prices on the website: "45 BYN", "1,5 BYN". */
+export function formatPlanMoney(value: number, currency: string): string {
+  return `${value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${currency}`
+}
+
 export function readSubscription(subscription: Subscription): SubscriptionView | null {
   if (!subscriptionStatuses.has(subscription.status)) return null
   if (!isWhole(subscription.days_overdue) || !isWhole(subscription.penalty_percentage)) return null
@@ -117,58 +163,6 @@ export function readSubscription(subscription: Subscription): SubscriptionView |
     penaltyAmount: moneyText(subscription.penalty_amount),
     daysUntilDeletion: deletion,
     overdue: subscription.is_overdue,
-  }
-}
-
-/**
- * Three month lines and the total, copied from the response.
- * Missing fields stay missing: counts and unit amounts are not multiplied here.
- */
-type MonthAmounts = {
-  currency: string
-  base: string
-  personnelUnit: string
-  personnelAmount: string
-  serviceUnit: string
-  serviceAmount: string
-  monthly: string
-}
-
-/** All month amounts as text, or null when any of them (or the currency) is missing. */
-function monthAmounts(subscription: Subscription): MonthAmounts | null {
-  const amounts = {
-    currency: typeof subscription.currency === 'string' ? subscription.currency.trim() : '',
-    base: moneyText(subscription.base_amount),
-    personnelUnit: moneyText(subscription.personnel_unit_amount),
-    personnelAmount: moneyText(subscription.personnel_amount),
-    serviceUnit: moneyText(subscription.service_unit_amount),
-    serviceAmount: moneyText(subscription.service_amount),
-    monthly: moneyText(subscription.monthly_amount),
-  }
-  return Object.values(amounts).every(Boolean) ? (amounts as MonthAmounts) : null
-}
-
-/** "3 по 9 BYN, сумма 27 BYN" */
-function countLine(count: number, unit: string, sum: string, currency: string): string {
-  return `${count} по ${formatBillingMoney(unit, currency)}, сумма ${formatBillingMoney(sum, currency)}`
-}
-
-export function readMonthQuote(subscription: Subscription): MonthQuote | null {
-  const amounts = monthAmounts(subscription)
-  if (!amounts) return null
-  if (!isWhole(subscription.personnel_count) || !isWhole(subscription.service_count)) return null
-  const { currency, base } = amounts
-  const masters = countLine(subscription.personnel_count, amounts.personnelUnit, amounts.personnelAmount, currency)
-  const services = countLine(subscription.service_count, amounts.serviceUnit, amounts.serviceAmount, currency)
-  return {
-    currency: toDisplayCurrency(base, currency).currency,
-    sourceCurrency: currency,
-    total: formatBillingMoney(amounts.monthly, currency),
-    lines: [
-      { label: 'База администратора', text: formatBillingMoney(base, currency) },
-      { label: 'Мастера', text: masters },
-      { label: 'Услуги', text: services },
-    ],
   }
 }
 
@@ -254,5 +248,5 @@ export function billingFailure(error: unknown): string {
   if (error.detail === 'Billing is not set up for this organization') return 'Оплата для организации ещё не настроена.'
   if (error.detail === 'Only open invoices can be paid') return 'Оплатить можно только неоплаченный счёт.'
   if (error.detail === 'Stripe is not configured') return 'Stripe сейчас не настроен.'
-  return error.detail || 'Запрос не выполнен'
+  return planErrorText(error.detail) ?? (error.detail || 'Запрос не выполнен')
 }

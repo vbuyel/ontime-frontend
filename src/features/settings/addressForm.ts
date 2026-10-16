@@ -98,10 +98,16 @@ export function addressPatch(
   return next
 }
 
-/** Catalog / display line: country, city, street, building only. */
+/**
+ * Catalog / display / map-search line.
+ * Prefer the server's ``formatted`` (street, building, city) — never prefix ISO codes like
+ * ``BY``, which confuse geocoders and Yandex text search.
+ */
 export function formatAddressLine(address: Address | null | undefined): string | null {
   if (!address) return null
-  const parts = [address.country, address.city, address.street, address.building]
+  const formatted = address.formatted?.trim()
+  if (formatted) return formatted
+  const parts = [address.street, address.building, address.city, address.region]
     .map((part) => part?.trim() || '')
     .filter((part) => part !== '')
   return parts.length > 0 ? parts.join(', ') : null
@@ -122,7 +128,7 @@ export function yandexMapsSearchUrl(addressLine: string, point?: GeoPoint | null
 
 /**
  * Embedded Yandex map-widget. With coordinates, `pt` places a red pin at the org.
- * Without coordinates, falls back to address search.
+ * Without coordinates, falls back to address search (Yandex's own geocoder).
  */
 export function yandexMapsWidgetUrl(addressLine: string, point?: GeoPoint | null): string {
   if (point) {
@@ -135,29 +141,47 @@ export function yandexMapsWidgetUrl(addressLine: string, point?: GeoPoint | null
 const geoCache = new Map<string, GeoPoint | null>()
 const geoInflight = new Map<string, Promise<GeoPoint | null>>()
 
-type PhotonAnswer = { features?: Array<{ geometry?: { coordinates?: unknown } }> }
+type NominatimHit = { lat?: string; lon?: string }
 
-/** The point in a Photon answer, or null when it holds no usable coordinates. */
-function pointFrom(data: PhotonAnswer): GeoPoint | null {
-  const coordinates = data.features?.[0]?.geometry?.coordinates
-  if (!Array.isArray(coordinates) || coordinates.length < 2) return null
-  const lon = Number(coordinates[0])
-  const lat = Number(coordinates[1])
+function cacheKey(query: string, countryCode: string | null | undefined): string {
+  const country = countryCode?.trim().toUpperCase() || ''
+  return country ? `${country}|${query}` : query
+}
+
+/** The point in a Nominatim answer, or null when it holds no usable coordinates. */
+function pointFrom(hits: NominatimHit[]): GeoPoint | null {
+  const hit = hits[0]
+  if (!hit) return null
+  const lon = Number(hit.lon)
+  const lat = Number(hit.lat)
   return Number.isFinite(lon) && Number.isFinite(lat) ? { lon, lat } : null
 }
 
-/** One lookup; every outcome, failures included, is remembered for the address. */
-async function lookup(query: string): Promise<GeoPoint | null> {
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`
+/**
+ * One Nominatim lookup (no API key). ``countryCode`` (ISO alpha-2) biases the search so
+ * e.g. ``Немига, 5, Минск`` resolves in Belarus instead of a random OSM match.
+ */
+async function lookup(query: string, countryCode: string | null | undefined): Promise<GeoPoint | null> {
+  const key = cacheKey(query, countryCode)
+  const params = new URLSearchParams({
+    q: query,
+    format: 'json',
+    limit: '1',
+    addressdetails: '0',
+  })
+  const country = countryCode?.trim().toLowerCase()
+  if (country) params.set('countrycodes', country)
   let point: GeoPoint | null = null
   try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (response.ok) point = pointFrom((await response.json()) as PhotonAnswer)
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+      headers: { Accept: 'application/json' },
+    })
+    if (response.ok) point = pointFrom((await response.json()) as NominatimHit[])
   } catch {
     point = null
   }
-  geoCache.set(query, point)
-  geoInflight.delete(query)
+  geoCache.set(key, point)
+  geoInflight.delete(key)
   return point
 }
 
@@ -179,18 +203,33 @@ function waitFor(pending: Promise<GeoPoint | null>, signal?: AbortSignal): Promi
   })
 }
 
-/** Resolve lon/lat for an address (Photon / OSM, no API key). Cached by address line. */
-export async function geocodeAddressLine(addressLine: string, signal?: AbortSignal): Promise<GeoPoint | null> {
+/** Resolve lon/lat for an address line (Nominatim / OSM). Cached by country + line. */
+export async function geocodeAddressLine(
+  addressLine: string,
+  signal?: AbortSignal,
+  countryCode?: string | null,
+): Promise<GeoPoint | null> {
   const query = addressLine.trim()
   if (!query) return null
-  if (geoCache.has(query)) return geoCache.get(query) ?? null
-  let pending = geoInflight.get(query)
+  const key = cacheKey(query, countryCode)
+  if (geoCache.has(key)) return geoCache.get(key) ?? null
+  let pending = geoInflight.get(key)
   if (!pending) {
-    pending = lookup(query)
-    geoInflight.set(query, pending)
+    pending = lookup(query, countryCode)
+    geoInflight.set(key, pending)
   }
   if (signal?.aborted) return null
   return waitFor(pending, signal)
+}
+
+/** Geocode from a structured organization address (preferred over a bare string). */
+export async function geocodeAddress(
+  address: Address | null | undefined,
+  signal?: AbortSignal,
+): Promise<GeoPoint | null> {
+  const line = formatAddressLine(address)
+  if (!line) return null
+  return geocodeAddressLine(line, signal, address?.country)
 }
 
 

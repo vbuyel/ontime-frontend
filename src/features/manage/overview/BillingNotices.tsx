@@ -44,6 +44,9 @@ function SubscriptionNotice({ overview }: { overview: Overview }) {
       <QueryRetry query={subscription} />
       {!subscription.isError && data && typeof data.status !== 'string' ? <Unreadable /> : null}
       {text ? <Banner text={text} to="/manage/billing#subscription" /> : null}
+      {data?.plan_chosen === false ? (
+        <Banner text="Тариф не выбран: мастеров и услуги пока нельзя добавить." to="/manage/billing#plan" />
+      ) : null}
     </>
   )
 }

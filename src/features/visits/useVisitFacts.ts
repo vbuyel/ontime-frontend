@@ -4,6 +4,7 @@ import { customersApi } from '@/api/customers.ts'
 import { personnelApi } from '@/api/personnel.ts'
 import { servicesApi } from '@/api/services.ts'
 import type { Booking, Customer, Organization, Personnel, Service } from '@/api/types.ts'
+import { planErrorText } from '@/features/common/planErrors.ts'
 import { useOrganization } from '@/features/common/useOrganization.ts'
 
 const catalogStaleTime = 60_000
@@ -46,7 +47,7 @@ export function useVisitFacts(booking: Booking, client: boolean): VisitFacts {
 }
 
 export function errorText(error: unknown): string {
-  if (isApiError(error)) return error.detail
+  if (isApiError(error)) return planErrorText(error.detail) ?? error.detail
   return 'Нет соединения с сервером'
 }
 

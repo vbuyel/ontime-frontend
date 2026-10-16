@@ -81,9 +81,10 @@ function FilterButton({ active, open, onOpen }: Omit<SearchRowProps, 'props'>) {
 }
 
 function SearchRow({ props, ...button }: SearchRowProps) {
+  const className = ['service-find__row', props.className].filter(Boolean).join(' ')
   return (
     <form
-      className={props.className}
+      className={className}
       role="search"
       aria-label="Поиск и фильтры услуг"
       onSubmit={(event) => event.preventDefault()}

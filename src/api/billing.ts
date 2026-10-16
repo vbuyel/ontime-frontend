@@ -1,12 +1,16 @@
 import { ApiResource } from '@/api/base/ApiResource.ts'
 import type { RequestOptions } from '@/api/http.ts'
-import type { ConnectStatus, Invoice, PricingManifest, Subscription, UrlResponse } from '@/api/types.ts'
+import type { ConnectStatus, Invoice, PlanRequest, PricingManifest, Subscription, UrlResponse } from '@/api/types.ts'
 
 export class BillingApi extends ApiResource {
   protected readonly basePath = '/billing'
 
   getSubscription(options?: RequestOptions): Promise<Subscription> {
     return this.get<Subscription>(this.path('subscription'), options)
+  }
+
+  changePlan(plan: PlanRequest, options?: RequestOptions): Promise<Subscription> {
+    return this.put<Subscription>(this.path('plan'), plan, options)
   }
 
   listInvoices(options?: RequestOptions): Promise<Invoice[]> {

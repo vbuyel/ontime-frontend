@@ -15,7 +15,7 @@ import { Status } from '@/ui/Status.tsx'
 
 export function InvoicesSection({ page }: { page: BillingPageState }) {
   return (
-    <section id="invoices" className="manage__section manage__anchor" aria-label="Счета">
+    <section id="invoices" className="billing-card manage__anchor" aria-label="Счета">
       <h2>Счета</h2>
       <InvoicesState page={page} />
     </section>
@@ -79,7 +79,7 @@ function InvoiceList({ rows, zone }: { rows: InvoiceView[]; zone: Zone }) {
   return (
     <div className="manage__list">
       {payments.paidNote ? (
-        <p className="manage__note" role="status">
+        <p className="billing-card__note" role="status">
           {payments.paidNote}
         </p>
       ) : null}

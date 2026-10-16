@@ -25,10 +25,10 @@ const returnNotes = {
 export function ConnectSection({ page }: { page: BillingPageState }) {
   const kind = page.returnKind
   return (
-    <section id="connect" className="manage__section manage__anchor" aria-label="Приём оплаты">
+    <section id="connect" className="billing-card manage__anchor" aria-label="Приём оплаты">
       <h2>Приём оплаты</h2>
       {kind === 'connect' || kind === 'refresh' ? (
-        <p className="manage__note" role="status">
+        <p className="billing-card__note" role="status">
           {returnNotes[kind]}
         </p>
       ) : null}

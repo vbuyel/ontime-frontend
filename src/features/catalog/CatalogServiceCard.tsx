@@ -15,7 +15,7 @@ type CatalogServiceCardProps = {
 }
 
 export function CatalogServiceCard({ service, salon, distance }: CatalogServiceCardProps) {
-  const point = useOrgGeoPoint(salon?.address ?? null)
+  const point = useOrgGeoPoint(salon?.address ?? null, salon?.country)
   const salonBlock = salon ? (
     <SalonBlock service={service} salon={salon} point={point} distance={distance} />
   ) : (

@@ -55,7 +55,7 @@ export function OrgAddressMap({ addressLine, organizationName, point = null }: O
 }
 
 /** Resolve coordinates once per address for the pin and the open link. */
-export function useOrgGeoPoint(addressLine: string | null): GeoPoint | null {
+export function useOrgGeoPoint(addressLine: string | null, countryCode?: string | null): GeoPoint | null {
   const [point, setPoint] = useState<GeoPoint | null>(null)
 
   useEffect(() => {
@@ -65,11 +65,11 @@ export function useOrgGeoPoint(addressLine: string | null): GeoPoint | null {
     }
     const controller = new AbortController()
     setPoint(null)
-    void geocodeAddressLine(addressLine, controller.signal).then((next) => {
+    void geocodeAddressLine(addressLine, controller.signal, countryCode).then((next) => {
       if (!controller.signal.aborted) setPoint(next)
     })
     return () => controller.abort()
-  }, [addressLine])
+  }, [addressLine, countryCode])
 
   return point
 }

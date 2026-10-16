@@ -1,10 +1,9 @@
 import type { PaymentType } from '@/api/types.ts'
-import { missingStripeKey, paymentDisclaimer, paymentOptions } from '@/features/booking/copy.ts'
+import { paymentDisclaimer, paymentOptions } from '@/features/booking/copy.ts'
 import { stripePublishableKey } from '@/features/booking/stripe.ts'
 import { PaymentChoices } from '@/features/booking/steps/PaymentChoices.tsx'
 import { QuoteDue, QuoteRetry, useQuotes, type Quotes } from '@/features/booking/steps/quotes.tsx'
 import { Button } from '@/ui/Button.tsx'
-import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
 import { RetryBlock } from '@/ui/RetryBlock.tsx'
 import { Skeleton } from '@/ui/Skeleton.tsx'
 
@@ -30,27 +29,33 @@ type PayStepProps = {
 
 export function PayStep(props: PayStepProps) {
   const { paymentType, pending } = props
-  const blocked = paymentType !== null && stripePublishableKey() === ''
+  // Stripe is only needed if the API returns a SetupIntent. In development mode the
+  // backend waives card setup, so a missing publishable key must not block submit.
+  const needsCardUi = stripePublishableKey() !== ''
   const quotes = useQuotes(props.serviceAmount, props.currency, paymentType)
   return (
     <div className="book__stack book__pay">
       <PriceState {...props} />
-      {blocked ? <ErrorMessage>{missingStripeKey}</ErrorMessage> : null}
       <PaymentChoices quotes={quotes} paymentType={paymentType} onSelect={props.onSelect} />
       <QuoteRetry quotes={quotes} />
       <QuoteDue quotes={quotes} paymentType={paymentType} />
       <PayDetails paymentType={paymentType} />
-      <ToCardButton disabled={pending || blocked || paymentType === null} pending={pending} onClick={props.onSubmit} />
+      <ToCardButton
+        disabled={pending || paymentType === null}
+        pending={pending}
+        label={needsCardUi ? 'Перейти к карте' : 'Записаться'}
+        onClick={props.onSubmit}
+      />
     </div>
   )
 }
 
-type ToCardButtonProps = { disabled: boolean; pending: boolean; onClick: () => void }
+type ToCardButtonProps = { disabled: boolean; pending: boolean; label: string; onClick: () => void }
 
-function ToCardButton({ disabled, pending, onClick }: ToCardButtonProps) {
+function ToCardButton({ disabled, pending, label, onClick }: ToCardButtonProps) {
   return (
     <Button variant="primary" disabled={disabled} onClick={onClick}>
-      {pending ? 'Записываем…' : 'Перейти к карте'}
+      {pending ? 'Записываем…' : label}
     </Button>
   )
 }

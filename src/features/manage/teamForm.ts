@@ -51,7 +51,22 @@ export const weekdayLabels = [
 export const profileSchema = z.object({
   name: z.string().trim().min(1, 'Укажите имя').max(200, 'Имя не длиннее 200 символов'),
   bio: z.string().trim().max(2000, 'О мастере не длиннее 2000 символов'),
+  /** Optional: an empty field means no e-mail. */
+  email: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || z.email().safeParse(value).success, 'Проверьте почту'),
 })
+
+/** Under the master's e-mail field: what the address is for. */
+export const masterEmailHint =
+  'Необязательно. Записи к мастеру появятся в Google Календаре этой почты, когда календарь организации подключён в настройках. Почту видит только администратор.'
+
+/** The e-mail as the API takes it: an empty field is no e-mail. */
+export function masterEmail(value: string): string | null {
+  const email = value.trim().toLowerCase()
+  return email === '' ? null : email
+}
 
 export type ProfileValues = z.infer<typeof profileSchema>
 
@@ -102,14 +117,16 @@ export type TeamFailure =
 
 const inviteKey = (personnelId: string) => `ontime.team-invite.${personnelId}`
 
-export function profileValues(person: Pick<Personnel, 'name' | 'bio'>): ProfileValues {
-  return { name: person.name, bio: person.bio ?? '' }
+export function profileValues(person: Pick<Personnel, 'name' | 'bio' | 'email'>): ProfileValues {
+  return { name: person.name, bio: person.bio ?? '', email: person.email ?? '' }
 }
 
 export function personnelPatch(person: Personnel, values: ProfileValues): PersonnelPatch | null {
   const patch: PersonnelPatch = {}
   if (values.name !== person.name) patch.name = values.name
   if (values.bio !== (person.bio ?? '')) patch.bio = values.bio
+  const email = masterEmail(values.email)
+  if (email !== (person.email ?? null)) patch.email = email
   return Object.keys(patch).length === 0 ? null : patch
 }
 

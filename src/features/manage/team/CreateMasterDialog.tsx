@@ -5,7 +5,13 @@ import { useNavigate } from 'react-router'
 import { personnelApi } from '@/api/personnel.ts'
 import { zodResolver } from '@/auth/zodResolver.ts'
 import { applyFieldNotice } from '@/features/entry/form.ts'
-import { profileSchema, teamSaveFailure, type ProfileValues } from '@/features/manage/teamForm.ts'
+import {
+  masterEmail,
+  masterEmailHint,
+  profileSchema,
+  teamSaveFailure,
+  type ProfileValues,
+} from '@/features/manage/teamForm.ts'
 import { BusyButton } from '@/ui/BusyButton.tsx'
 import { Button } from '@/ui/Button.tsx'
 import { Dialog } from '@/ui/Dialog.tsx'
@@ -22,9 +28,9 @@ type MasterForm = UseFormReturn<ProfileValues>
 function useEnsureCreated(organizationId: string) {
   const queryClient = useQueryClient()
   const [createdId, setCreatedId] = useState<string | null>(null)
-  async function ensureCreated(name: string): Promise<string> {
+  async function ensureCreated(name: string, email: string | null): Promise<string> {
     if (createdId) return createdId
-    const body = { organization_id: organizationId, name, service_ids: [] }
+    const body = { organization_id: organizationId, name, service_ids: [], email }
     const created = await personnelApi.create(body, { auth: true })
     setCreatedId(created.id)
     queryClient.setQueryData(['personnel', created.id], created)
@@ -38,7 +44,7 @@ function useCreateMaster(organizationId: string) {
   const queryClient = useQueryClient()
   const { createdId, ensureCreated } = useEnsureCreated(organizationId)
   async function create(values: ProfileValues) {
-    const personId = await ensureCreated(values.name)
+    const personId = await ensureCreated(values.name, masterEmail(values.email))
     if (values.bio !== '') {
       const saved = await personnelApi.update(personId, { bio: values.bio }, { auth: true })
       if (saved) queryClient.setQueryData(['personnel', personId], saved)
@@ -52,7 +58,7 @@ function useCreateMaster(organizationId: string) {
 
 function useMasterDialog(organizationId: string) {
   const [banner, setBanner] = useState<string | null>(null)
-  const form = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: { name: '', bio: '' } })
+  const form = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: { name: '', bio: '', email: '' } })
   const { createdId, create } = useCreateMaster(organizationId)
   async function save(values: ProfileValues) {
     if (!organizationId) return setBanner('Организация не найдена')
@@ -98,11 +104,21 @@ function DialogActions({ pending, onClose }: { pending: boolean; onClose: () => 
   )
 }
 
-/** The name cannot change once the master exists; only the bio is still saved. */
+/** Name and e-mail cannot change once the master exists; only the bio is still saved. */
 function MasterFields({ form, nameLocked }: { form: MasterForm; nameLocked: boolean }) {
   return (
     <>
       <FormTextField form={form} name="name" label="Имя" autoComplete="off" maxLength={200} disabled={nameLocked} />
+      <FormTextField
+        form={form}
+        name="email"
+        type="email"
+        label="Почта мастера"
+        hint={masterEmailHint}
+        autoComplete="off"
+        maxLength={320}
+        disabled={nameLocked}
+      />
       <FormAreaField
         form={form}
         name="bio"

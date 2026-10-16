@@ -9,7 +9,6 @@ import {
   formatVisitMoment,
   moscowTimeZone,
   paymentLabel,
-  prepaymentNote,
   visitCurrency,
 } from '@/features/visits/format.ts'
 
@@ -48,11 +47,7 @@ export function MoneyFacts({ booking, facts }: Omit<FactsProps, 'zone'>) {
   return (
     <>
       <Fact label="Оплата">{paymentLabel(booking.payment_type)}</Fact>
-      <Fact label="Комиссия">{formatMoney(booking.platform_fee_amount, currency)}</Fact>
-      <Fact label="Стоимость услуги">{formatMoney(booking.total_amount, currency)}</Fact>
-      {booking.status === 'held' || booking.status === 'confirmed' ? (
-        <Fact label="Когда спишется">{prepaymentNote}</Fact>
-      ) : null}
+      <Fact label="Стоимость услуги">{formatMoney(booking.service_amount, currency)}</Fact>
     </>
   )
 }
