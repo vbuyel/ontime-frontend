@@ -11,7 +11,7 @@ export default defineConfig({
     port: 3000,
     strictPort: true,
     // Allow ngrok / Cloudflare quick tunnels (hostnames change per session)
-    allowedHosts: ['.ngrok-free.dev', '.ngrok.io', '.trycloudflare.com'],
+    allowedHosts: ['on-time.by', 'www.on-time.by', '.trycloudflare.com'],
     // Same-origin API through the Vite/ngrok host → local backend.
     // Avoids mixed content, CORS, and client-side localhost when opened via HTTPS tunnel.
     proxy: {
