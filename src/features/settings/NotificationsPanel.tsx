@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { isApiError } from '@/api/http.ts'
 import { notificationsApi } from '@/api/notifications.ts'
 import type { NotificationPreferences, Role } from '@/api/types.ts'
+import { ReminderSection } from '@/features/settings/notifications/ReminderSection.tsx'
 import { TelegramSection } from '@/features/settings/notifications/TelegramSection.tsx'
 import { usePreferenceDraft, type PreferenceDraft } from '@/features/settings/notifications/usePreferenceDraft.ts'
 import { PREFERENCES_KEY, useTelegram, type TelegramState } from '@/features/settings/notifications/useTelegram.ts'
@@ -58,6 +59,7 @@ function PreferencesForm({ role, stored, telegram }: PreferencesFormProps) {
     <div className="settings__panel">
       <EmailSection role={role} draft={draft} />
       <TelegramSection telegram={telegram} draft={draft} />
+      <ReminderSection draft={draft} />
       <BusyButton
         variant="primary"
         pending={draft.pending}

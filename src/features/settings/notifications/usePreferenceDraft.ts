@@ -5,18 +5,28 @@ import { notificationsApi } from '@/api/notifications.ts'
 import type { NotificationPreferences } from '@/api/types.ts'
 import { PREFERENCES_KEY } from '@/features/settings/notifications/useTelegram.ts'
 
-/** The two switches as edited, kept in step with the stored preferences. */
+function sameLeads(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((lead) => b.includes(lead))
+}
+
+/** The switches and reminder times as edited, kept in step with the stored preferences. */
 function useSwitches(stored: NotificationPreferences) {
   const [email, setEmail] = useState<boolean | null>(null)
   const [telegram, setTelegram] = useState<boolean | null>(null)
+  const [leads, setLeads] = useState<number[] | null>(null)
   useEffect(() => {
     setEmail(stored.email_enabled)
     setTelegram(stored.telegram_enabled)
+    setLeads(stored.reminder_leads)
   }, [stored])
   const selectedEmail = email ?? stored.email_enabled
   const selectedTelegram = telegram ?? stored.telegram_enabled
-  const dirty = selectedEmail !== stored.email_enabled || selectedTelegram !== stored.telegram_enabled
-  return { selectedEmail, selectedTelegram, setEmail, setTelegram, dirty }
+  const selectedLeads = leads ?? stored.reminder_leads
+  const dirty =
+    selectedEmail !== stored.email_enabled ||
+    selectedTelegram !== stored.telegram_enabled ||
+    !sameLeads(selectedLeads, stored.reminder_leads)
+  return { selectedEmail, selectedTelegram, selectedLeads, setEmail, setTelegram, setLeads, dirty }
 }
 
 type Switches = ReturnType<typeof useSwitches>
@@ -25,7 +35,11 @@ type Switches = ReturnType<typeof useSwitches>
 function useStore(switches: Switches) {
   const queryClient = useQueryClient()
   return async () => {
-    const body = { email_enabled: switches.selectedEmail, telegram_enabled: switches.selectedTelegram }
+    const body = {
+      email_enabled: switches.selectedEmail,
+      telegram_enabled: switches.selectedTelegram,
+      reminder_leads: switches.selectedLeads,
+    }
     queryClient.setQueryData(PREFERENCES_KEY, await notificationsApi.updatePreferences(body, { auth: true }))
   }
 }
@@ -65,7 +79,11 @@ export function usePreferenceDraft(stored: NotificationPreferences) {
     saving.setSaved(false)
     switches.setTelegram(value)
   }
-  return { ...switches, ...saving, selectEmail, selectTelegram }
+  function selectLeads(value: number[]) {
+    saving.setSaved(false)
+    switches.setLeads(value)
+  }
+  return { ...switches, ...saving, selectEmail, selectTelegram, selectLeads }
 }
 
 export type PreferenceDraft = ReturnType<typeof usePreferenceDraft>

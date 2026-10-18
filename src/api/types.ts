@@ -369,11 +369,14 @@ export type NotificationPreferences = {
   email_enabled: boolean
   telegram_enabled: boolean
   telegram_linked: boolean
+  /** Minutes before a visit to be reminded at (1 to 3 of the REMINDER_CHOICES). */
+  reminder_leads: number[]
 }
 
 export type NotificationPreferencesRequest = {
   email_enabled: boolean
   telegram_enabled: boolean
+  reminder_leads?: number[]
 }
 
 export type TelegramLink = {
