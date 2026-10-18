@@ -282,6 +282,27 @@ export type Slot = {
   end: string
 }
 
+export type SlotWatchStatus = 'active' | 'notified' | 'cancelled' | 'expired'
+
+/** "Tell me when this time is free": a wanted date and time that was busy. */
+export type SlotWatch = {
+  id: string
+  service_id: string
+  personnel_id: string | null
+  window_start: string
+  window_end: string
+  status: SlotWatchStatus
+  created_at: string
+  notified_at: string | null
+}
+
+export type SlotWatchCreateRequest = {
+  service_id: string
+  personnel_id: string | null
+  window_start: string
+  window_end: string
+}
+
 export type BookingStatus = 'held' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'expired'
 
 export type PaymentType = 'on_site' | 'prepaid'

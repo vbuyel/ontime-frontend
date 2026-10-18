@@ -74,3 +74,40 @@ export function formatRemaining(until: string, now: number): string | null {
   const seconds = total % 60
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
+
+/** How far the salon's clock is ahead of UTC at `instant` (ms), or null for an unknown zone. */
+function zoneOffset(instant: number, timeZone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(new Date(instant))
+    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+    const shown = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'))
+    return shown - Math.floor(instant / 1000) * 1000
+  } catch {
+    return null
+  }
+}
+
+/** The instant (ISO, UTC) when the salon's clock shows `clock` (`HH:MM`) on `day`. */
+export function salonInstant(day: string, clock: string, timeZone: string): string | null {
+  const [year, month, date] = day.split('-').map(Number)
+  const [hour, minute] = clock.split(':').map(Number)
+  if ([year, month, date, hour, minute].some((n) => !Number.isFinite(n))) return null
+  const wall = Date.UTC(year, month - 1, date, hour, minute)
+  let guess = wall
+  // Twice: the offset at the first guess may differ from the one at the answer (DST).
+  for (let pass = 0; pass < 2; pass += 1) {
+    const offset = zoneOffset(guess, timeZone)
+    if (offset === null) return null
+    guess = wall - offset
+  }
+  return new Date(guess).toISOString()
+}

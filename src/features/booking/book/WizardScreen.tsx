@@ -15,6 +15,7 @@ import {
   PayStep,
   ServiceStep,
   SlotStep,
+  WatchForm,
   errorText,
   loadedFrom,
 } from '@/features/booking/steps.tsx'
@@ -168,13 +169,24 @@ function SlotChoice({ view }: { view: WizardView }) {
   const slots = useSlots(wizard)
   if (!wizard.serviceId) return null
   return (
-    <SlotStep
-      slots={loadedFrom(slots, [])}
-      people={loadedFrom(sources.people, undefined)}
-      timeZone={view.timeZone}
-      personnelId={wizard.personnelId}
-      onPick={(slot) => patch((current) => flow.pickSlot(current, slot))}
-    />
+    <>
+      <SlotStep
+        slots={loadedFrom(slots, [])}
+        people={loadedFrom(sources.people, undefined)}
+        timeZone={view.timeZone}
+        personnelId={wizard.personnelId}
+        onPick={(slot) => patch((current) => flow.pickSlot(current, slot))}
+      />
+      {wizard.day && view.timeZone ? (
+        <WatchForm
+          key={`${wizard.serviceId}|${wizard.personnelId}|${wizard.day}`}
+          serviceId={wizard.serviceId}
+          personnelId={wizard.personnelId}
+          day={wizard.day}
+          timeZone={view.timeZone}
+        />
+      ) : null}
+    </>
   )
 }
 

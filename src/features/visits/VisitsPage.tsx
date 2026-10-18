@@ -5,6 +5,7 @@ import { bookingsApi } from '@/api/bookings.ts'
 import type { Page } from '@/api/http.ts'
 import type { Booking } from '@/api/types.ts'
 import { VisitRow } from '@/features/visits/list/VisitRow.tsx'
+import { WatchList } from '@/features/visits/WatchList.tsx'
 import { errorText } from '@/features/visits/useVisitFacts.ts'
 import { EmptyState } from '@/ui/EmptyState.tsx'
 import { ErrorMessage } from '@/ui/ErrorMessage.tsx'
@@ -56,6 +57,7 @@ export function VisitsPage() {
   const tabs = [
     { id: 'upcoming', label: 'Предстоящие', content: <BookingList query={upcoming} noSalonYet={noSalonYet} /> },
     { id: 'past', label: 'Прошедшие', content: <BookingList query={past} noSalonYet={noSalonYet} /> },
+    { id: 'watches', label: 'Ожидание', content: <WatchList /> },
   ]
   return (
     <div className="visits">
