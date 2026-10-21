@@ -4,9 +4,9 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { api, formJson, type PublicOrg, type Service, type Slot, type Staff } from "../../api";
 import { AiAdmin } from "../../components/AiAdmin";
 import { Field, PhoneField } from "../../components/Field";
-import { DATES, SlotPicker, useSlots } from "../../components/SlotPicker";
+import { SlotPicker, useSlots } from "../../components/SlotPicker";
 import { WaitlistForm } from "../../components/WaitlistForm";
-import { dayOf, price, timeOf } from "../../format";
+import { dayOf, minskDate, price, timeOf } from "../../format";
 
 const STEPS = ["Услуга", "Мастер и время", "Контакты"];
 
@@ -17,7 +17,7 @@ export function BookingPage() {
   const [step, setStep] = useState(0);
   const [service, setService] = useState<Service | null>(null);
   const [staffId, setStaffId] = useState<number | null>(null);
-  const [date, setDate] = useState(DATES[0]);
+  const [date, setDate] = useState(minskDate);
   const [slot, setSlot] = useState<Slot | null>(null);
 
   const org = useQuery({ queryKey: ["public", slug], queryFn: () => api<PublicOrg>(`/public/${slug}`), retry: false });
@@ -51,7 +51,7 @@ export function BookingPage() {
     if (!wanted) return;
     setService(wanted);
     setStaffId(params.has("staff") ? Number(params.get("staff")) : null);
-    setDate(params.get("date") ?? DATES[0]);
+    setDate(params.get("date") ?? minskDate());
     setStep(1);
   }, [org.data]);
   useEffect(() => {

@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, type PublicBooking, type Slot } from "../../api";
 import { PublicBookingCard } from "../../components/PublicBookingCard";
-import { DATES, SlotPicker } from "../../components/SlotPicker";
-import { timeOf } from "../../format";
+import { SlotPicker } from "../../components/SlotPicker";
+import { minskDate, timeOf } from "../../format";
 
 export function CancelPage() {
   const { token } = useParams() as { token: string };
   const queryClient = useQueryClient();
   const [moving, setMoving] = useState(false);
-  const [date, setDate] = useState(DATES[0]);
+  const [date, setDate] = useState(minskDate);
   const [slot, setSlot] = useState<Slot | null>(null);
   const cancel = useMutation({ mutationFn: (_slug: string) => api(`/public/bookings/${token}/cancel`, {}) });
   const move = useMutation({
