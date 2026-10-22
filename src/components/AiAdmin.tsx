@@ -17,8 +17,16 @@ const linked = (text: string) =>
     ),
   );
 
-/** One window for the AI administrator: text chat and/or voice call, whichever the organization enabled. */
-export function AiAdmin({ slug, text, voice: voiceEnabled }: { slug: string; text: boolean; voice: boolean }) {
+const icon = (path: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={path} />
+  </svg>
+);
+const CHAT_ICON = icon("M4 5h16v11H8l-4 4z");
+const MIC_ICON = icon("M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4");
+
+/** One window for the AI administrator, with «Написать» / «Позвонить» tabs; the call needs today's free minutes. */
+export function AiAdmin({ slug, voice: voiceEnabled }: { slug: string; voice: boolean }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [history, setHistory] = useState<Turn[]>([]);
   const end = useRef<HTMLLIElement>(null);
@@ -45,11 +53,11 @@ export function AiAdmin({ slug, text, voice: voiceEnabled }: { slug: string; tex
   }
 
   if (!mode)
-    return text || voiceEnabled ? (
-      <button className="chat-fab" onClick={() => open(text ? "chat" : "voice")}>
+    return (
+      <button className="chat-fab" onClick={() => open("chat")}>
         Спросить AI-администратора
       </button>
-    ) : null;
+    );
 
   return (
     <section className="chat" aria-label="AI-администратор">
@@ -61,16 +69,22 @@ export function AiAdmin({ slug, text, voice: voiceEnabled }: { slug: string; tex
           ×
         </button>
       </header>
-      {text && (voiceEnabled || mode === "voice") && (
-        <nav>
-          <button aria-pressed={mode === "chat"} onClick={() => open("chat")}>
-            Написать
-          </button>
-          <button aria-pressed={mode === "voice"} onClick={() => open("voice")}>
-            Позвонить
-          </button>
-        </nav>
-      )}
+      <nav role="tablist" aria-label="Способ связи">
+        <button role="tab" aria-selected={mode === "chat"} onClick={() => open("chat")}>
+          {CHAT_ICON}
+          Написать
+        </button>
+        <button
+          role="tab"
+          aria-selected={mode === "voice"}
+          disabled={!voiceEnabled && mode !== "voice"}
+          title={voiceEnabled ? undefined : "Лимит минут на сегодня исчерпан"}
+          onClick={() => open("voice")}
+        >
+          {MIC_ICON}
+          Позвонить
+        </button>
+      </nav>
       {mode === "voice" ? (
         <VoiceCall voice={voice} />
       ) : (

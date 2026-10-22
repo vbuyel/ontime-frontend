@@ -64,7 +64,7 @@ export function BookingPage() {
   if (org.isPending) return null;
   if (org.isError) return <main className="booking"><h1>Страница записи не найдена</h1></main>;
 
-  const { name, services, ai_text, ai_voice } = org.data;
+  const { name, services, ai_voice } = org.data;
   const staffName = (id: number) => staff.data?.find((member) => member.id === id)?.name ?? "Любой мастер";
   const chip = (selected: boolean) => `chip${selected ? " sel" : ""}`;
 
@@ -184,7 +184,7 @@ export function BookingPage() {
           </form>
         )}
       </section>
-      <AiAdmin slug={slug} text={ai_text} voice={ai_voice} />
+      <AiAdmin slug={slug} voice={ai_voice} />
     </main>
   );
 }

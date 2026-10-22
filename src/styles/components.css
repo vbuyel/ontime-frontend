@@ -112,8 +112,12 @@ input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(
 .chat header button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mut);font-size:24px;line-height:1;cursor:pointer;transition:background .2s}
 .chat header button:hover{background:var(--tp);color:var(--ink)}
 .chat nav{display:flex;gap:4px;margin:10px 14px 0;padding:4px;border-radius:9999px;background:var(--tp)}
-.chat nav button{flex:1;min-height:36px;border:0;border-radius:9999px;background:none;color:var(--mut);font:500 14px Inter,sans-serif;cursor:pointer;transition:background .2s,color .2s}
-.chat nav button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0000001a}
+.chat nav button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:0;border-radius:9999px;background:none;color:var(--mut);font:500 14px Inter,sans-serif;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.chat nav button:hover:not(:disabled){color:var(--teal-d)}
+.chat nav button[aria-selected=true]{background:#fff;color:var(--teal-d);box-shadow:0 1px 4px #0000001a}
+.chat nav button:disabled{opacity:.45;cursor:not-allowed}
+.chat nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat nav button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .chat ol{flex:1;overflow-y:auto;list-style:none;margin:0;padding:20px 18px;display:flex;flex-direction:column;gap:18px}
 .chat li{font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat li.assistant{position:relative;padding-left:34px;color:var(--ink)}

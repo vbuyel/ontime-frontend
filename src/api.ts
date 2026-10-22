@@ -44,7 +44,6 @@ export function formJson(form: HTMLFormElement): Record<string, unknown> {
 
 export type PublicOrg = Pick<Org, "name" | "slug"> & {
   services: Service[];
-  ai_text: boolean;
   ai_voice: boolean;
 };
 export type Slot = { staff_id: number; starts_at: string };
