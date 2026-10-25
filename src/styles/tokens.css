@@ -1,3 +1,5 @@
 :root{--bg:#fdfcfc;--tp:#f5f3f1;--line:#ebe8e4;--ink:#000;--mut:#777169;
---teal:#3a9ba0;--teal-d:#1f6b71;--teal-l:#dcefef;--coral:#e0856a;--coral-l:#f7e3dc}
+--teal:#3a9ba0;--teal-d:#1f6b71;--teal-l:#dcefef;--coral:#e0856a;--coral-l:#f7e3dc;
+--ease-out:cubic-bezier(.23,1,.32,1)}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}

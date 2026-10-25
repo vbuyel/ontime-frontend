@@ -6,7 +6,7 @@ export function DonePage() {
   return (
     <PublicBookingCard
       token={token}
-      title="Вы записаны"
+      title="Заявка отправлена"
       actions={({ telegram_link }) => (
         <div className="actions">
           {telegram_link && (

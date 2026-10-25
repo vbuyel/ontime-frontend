@@ -56,6 +56,16 @@ export type PublicBooking = {
   staff_id: number;
   starts_at: string;
   telegram_link: string | null;
+  confirm_by: string | null; // set while the organization has not confirmed the record yet
+};
+export type PendingRecord = {
+  id: number;
+  starts_at: string;
+  confirm_by: string;
+  service: string;
+  staff: string;
+  client_name: string;
+  client_phone: string;
 };
 export type CallbackRequest = { id: number; name: string | null; phone: string; note: string; created_at: string };
 export type CredentialKind = "telegram_bot" | "google" | "smtp";

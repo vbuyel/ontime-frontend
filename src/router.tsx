@@ -4,6 +4,7 @@ import { Credentials } from "./pages/app/Credentials";
 import { Execution, Executions } from "./pages/app/Executions";
 import { Layout } from "./pages/app/Layout";
 import { Onboarding } from "./pages/app/Onboarding";
+import { Requests } from "./pages/app/Requests";
 import { Services } from "./pages/app/Services";
 import { Settings } from "./pages/app/Settings";
 import { Staff } from "./pages/app/Staff";
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="workflows" replace /> },
       { path: "onboarding/:step?", element: <Onboarding /> },
+      { path: "requests", element: <Requests /> },
       { path: "services", element: <Services /> },
       { path: "staff", element: <Staff /> },
       { path: "workflows", element: <Workflows /> },

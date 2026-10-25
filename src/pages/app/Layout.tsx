@@ -34,6 +34,7 @@ export function Layout() {
           On<b>Time</b>
         </span>
         <nav className="tabs">
+          <NavLink to="requests">Заявки</NavLink>
           <NavLink to="services">Услуги</NavLink>
           <NavLink to="staff">Мастера</NavLink>
           <NavLink to="workflows">Сценарии</NavLink>
