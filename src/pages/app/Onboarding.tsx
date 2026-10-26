@@ -40,11 +40,12 @@ export function Onboarding() {
         {STEPS.map((s, i) => (
           <button
             key={s.key}
+            className={i < at ? "done" : undefined}
             aria-current={i === at ? "step" : undefined}
             disabled={i > 0 && !connected}
             onClick={() => navigate(`/app/onboarding/${s.key}`)}
           >
-            {i + 1}. {s.title}
+            {s.title}
           </button>
         ))}
       </nav>

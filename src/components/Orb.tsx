@@ -35,7 +35,8 @@ export function Orb({ state }: { state: State }) {
     const material = new ShaderMaterial({ uniforms, vertexShader, fragmentShader });
     const geometry = new IcosahedronGeometry(1, 48);
     const scene = new Scene().add(new Mesh(geometry, material));
-    const camera = new OrthographicCamera(-1.45, 1.45, 1.45, -1.45, -10, 10);
+    // zoomed inside the sphere's smallest wobbled radius (1 − 0.2·1.7), so the CSS circle never shows its edge
+    const camera = new OrthographicCamera(-0.62, 0.62, 0.62, -0.62, -10, 10);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     const draw = () => {

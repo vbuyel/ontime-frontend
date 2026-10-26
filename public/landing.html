@@ -26,7 +26,7 @@ h1,h2{font-weight:300;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(44px,7vw,88px)}h2{font-size:clamp(34px,5vw,60px)}
 h3{font-weight:500;font-size:18px;line-height:1.3}h4,.h4{font-weight:500;font-size:16px;line-height:inherit;letter-spacing:inherit;text-wrap:wrap}
 p{color:var(--mut);text-wrap:pretty}
-.logo{font-weight:700;font-size:24px;letter-spacing:-.02em;color:var(--teal);text-decoration:none}.logo b{color:var(--ink)}
+.logo{font-weight:700;font-size:24px;letter-spacing:-.02em;color:var(--teal);text-decoration:none}.logo b{color:var(--ink);font-weight:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,'Inter Fallback',sans-serif;padding:11px 20px;border-radius:9999px;cursor:pointer;text-decoration:none;user-select:none;-webkit-user-select:none;white-space:nowrap;transition:background-color .2s ease,border-color .2s ease,transform 160ms var(--ease-out)}
 .btn.k{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.lg{padding:15px 28px;font-size:15px}
@@ -48,6 +48,42 @@ input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12
 .via{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.via span{padding:5px 12px;border-radius:9999px;background:var(--teal-l);color:var(--teal-d);font:500 12px Inter,'Inter Fallback'}
 @keyframes rise{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
 @keyframes fade{from{opacity:0}}
+
+/* headline accents: ink core, muted aside, one marker word */
+.mu{color:var(--mut)}
+#diff .mu,.cta .mu{color:#8a847c}
+/* marks sit behind the heading's own text, so h1/h2 own the stacking context */
+h1,h2{isolation:isolate}
+mark{--mk:var(--teal-l);position:relative;display:inline-block;padding:0 .12em;border-radius:.18em;background:none;color:var(--ink)}
+body[data-aud=b] mark{--mk:var(--coral-l)}
+mark::before{content:'';position:absolute;inset:.1em 0 0;z-index:-1;border-radius:inherit;background:var(--mk);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease-out) .2s}
+.in mark::before{transform:none}
+/* brush strokes: ragged edges and dry streaks, revealed like one stroke of paint */
+mark.br,mark.br2{--brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 50' preserveAspectRatio='none'%3E%3Cpath d='M5 13C22 7 58 10 98 7S168 5 190 8L186 12 197 14 190 19 199 22 191 26 196 31 186 34 194 39 186 43C150 49 110 44 80 47S20 47 6 43L11 39 2 36 8 30 0 26 7 21 3 16Z'/%3E%3C/svg%3E")}
+mark.br2{--brush:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 50' preserveAspectRatio='none'%3E%3Cpath d='M3 13c28-9 86-7 136-10S184 3 195 6L189 10 199 13 192 17 198 21 188 24 196 29 190 34C161 38 111 40 65 42S16 45 4 42L10 38 1 34 8 31 2 26 9 22 4 17Z'/%3E%3C/svg%3E")}
+mark.br,mark.br2{--mk:color-mix(in srgb,var(--teal) 28%,#fff)}
+body[data-aud=b] mark.br,body[data-aud=b] mark.br2{--mk:color-mix(in srgb,var(--coral) 34%,#fff)}
+mark.br::before,mark.br2::before{inset:-.04em -.14em -.02em;border-radius:0;rotate:-1.2deg;-webkit-mask:var(--brush) center/100% 100% no-repeat;mask:var(--brush) center/100% 100% no-repeat;transform:none;clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--ease-out) .2s}
+.in mark.br::before,.in mark.br2::before{clip-path:inset(0)}
+/* on dark, the text turns ink exactly where the paint has reached */
+#diff mark,.cta mark{color:transparent;background:linear-gradient(90deg,var(--ink) 50%,#fff 50%) 100% 0/200% 100% no-repeat;-webkit-background-clip:text;background-clip:text;transition:background-position .7s var(--ease-out) .2s}
+#diff .in mark,.cta .in mark{background-position:0 0}
+.hero mark::before{animation:wipe .7s var(--ease-out) .35s both}
+.hero mark.br::before,.hero mark.br2::before{animation-name:paint}
+@keyframes paint{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+/* zigzag strokes: an SVG path that really draws its back-and-forth passes */
+mark.zz{--mk:color-mix(in srgb,var(--teal) 28%,#fff)}
+body[data-aud=b] mark.zz{--mk:color-mix(in srgb,var(--coral) 34%,#fff)}
+mark.zz::before{content:none}
+.zz svg{position:absolute;left:-.2em;top:-.06em;z-index:-1;width:calc(100% + .4em);height:calc(100% + .1em);overflow:visible;rotate:-1.5deg}
+.zz path{fill:none;stroke:var(--mk);stroke-width:12;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s var(--ease-io) .2s}
+.in .zz path{stroke-dashoffset:0}
+.hero .zz path{animation:draw 1s var(--ease-io) .35s both}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes wipe{from{transform:scaleX(0)}to{transform:none}}
+.ich{display:inline-flex;align-items:center;vertical-align:.12em;padding:.32em .7em;border-radius:9999px;font:500 .42em/1 Inter,'Inter Fallback',sans-serif;letter-spacing:0;background:var(--ink);color:#fff;rotate:-4deg;box-shadow:0 6px 18px #0000001f;animation:pop .5s var(--ease-out) .5s both}
+.ich.ok{background:var(--teal-l);color:var(--teal-d);rotate:3deg}
+@keyframes pop{from{opacity:0;scale:.9;rotate:0deg}}
 
 /* nav */
 nav{position:sticky;top:0;z-index:50;background:rgba(253,252,252,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -74,7 +110,6 @@ body[data-aud=c] .b-only,body[data-aud=b] .c-only{display:none!important}
 body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b] .aura i:nth-child(2){background:var(--teal-l)}
 @keyframes drift{to{transform:translate(8%,10%) scale(1.15)}}
 .kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:9999px;background:#fff;box-shadow:var(--ring);font-size:13px;font-weight:500;color:var(--teal-d);margin-bottom:24px}
-.kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 .hero h1{max-width:960px;margin:0 auto}
 .sub{font-size:clamp(17px,2vw,21px);max-width:620px;margin:22px auto 30px;line-height:1.45}
@@ -213,7 +248,8 @@ section{position:relative;padding:120px 0}
 .mq-t ul{display:flex;gap:56px;padding:0 28px;list-style:none}
 .mq-t li{display:flex;align-items:center;gap:10px;color:#a8a29b;font-size:17px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;transition:color .2s ease}
 .mq-t svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-@media(hover:hover) and (pointer:fine){.mq-t li:hover{color:var(--ink)}}
+.mq-t svg.brand{fill:currentColor;stroke:none;transition:color .2s ease}
+@media(hover:hover) and (pointer:fine){.mq-t li:hover{color:var(--ink)}.mq-t li:hover .brand{color:var(--c)}}
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* catalog */
@@ -289,6 +325,39 @@ section{position:relative;padding:120px 0}
 .pc ul{list-style:none;padding:0;margin-top:16px;display:grid;gap:10px}.pc li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;font-size:15px}
 .pc li b{font-weight:500}.pc .note{margin-top:16px;font-size:14px}
 
+/* hero trust line */
+.trust{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 20px;margin-top:18px;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+.trust li::before{content:'✓ ';color:var(--teal)}
+
+/* promises */
+.pms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pm{display:grid;gap:10px;align-content:start;padding:28px;border-radius:24px;border:1px solid var(--line)}
+.pm p{font-size:15px}
+.pm .chk{margin-top:6px;padding:12px 14px;border-radius:14px;background:var(--tp);font-size:13px;line-height:1.45;color:var(--ink)}.pm .chk b{display:block;font-weight:500;color:var(--teal-d)}
+
+/* commission calculator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:16px;padding:32px;border-radius:24px;background:#fff;box-shadow:var(--ring)}
+.calc label{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;color:var(--mut);margin-bottom:18px}.calc output{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.calc input{grid-column:1/-1;margin:4px 0 0;padding:0;border:0;background:none;accent-color:var(--teal)}
+.calc-out{display:grid;gap:12px;align-content:center}
+.calc-out div{padding:20px;border-radius:20px;background:var(--tp)}.calc-out div.ok{background:var(--teal-l);color:var(--teal-d)}
+.calc-out b{display:block;font:300 clamp(32px,4vw,48px)/1.1 Inter,'Inter Fallback';letter-spacing:-.02em;font-variant-numeric:tabular-nums}.calc-out small{font-size:14px}
+
+/* faq */
+#faq{padding-bottom:168px}
+.faq{display:grid;gap:10px;max-width:860px}
+.faq details{border-radius:20px;background:var(--tp);transition:background-color .2s ease}
+.faq details[open]{background:#fff;box-shadow:var(--ring)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;font-weight:500;cursor:pointer;list-style:none}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';flex:none;font:300 24px/1 Inter,'Inter Fallback';color:var(--mut);transition:transform .25s var(--ease-out)}.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 24px 22px;font-size:15px;animation:rise .3s var(--ease-out)}
+
+/* footer */
+.ft{display:grid;grid-template-columns:1.4fr repeat(2,minmax(0,1fr));gap:32px;padding-bottom:28px;border-bottom:1px solid #232323}
+.ft p{margin-top:12px;font-size:14px;color:#8a847c;max-width:340px}
+.fl b{display:block;margin-bottom:4px;color:#fff;font-weight:500}.fl{display:grid;gap:8px;align-content:start}
+footer .copy{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:24px}
+
 /* signup */
 .cta{background:var(--ink);color:#fff;border-radius:48px 48px 0 0;margin-top:-48px;overflow:hidden;isolation:isolate}
 .cta::before{content:'';position:absolute;z-index:-1;width:700px;aspect-ratio:1;left:-200px;bottom:-300px;border-radius:50%;background:var(--teal-d);filter:blur(120px);opacity:.6}
@@ -299,7 +368,7 @@ section{position:relative;padding:120px 0}
 form.su{background:#fff;color:var(--ink);border-radius:28px;padding:32px}
 form.su .hint{font-size:13px;margin:-6px 0 12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:32px 0;font-size:14px}footer .w{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}footer a{color:#bdb7ae;text-decoration:none}footer .logo b{color:#fff}
+footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:56px 0 32px;font-size:14px}footer a{color:#bdb7ae;text-decoration:none}footer .logo b{color:#fff}
 
 @media(max-width:960px){
   .links,nav .btn{display:none}
@@ -313,9 +382,11 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   .tiles,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bento,.how{grid-template-columns:minmax(0,1fr)}.fc.big{grid-column:auto;grid-template-columns:minmax(0,1fr)}
   .ctaw{grid-template-columns:minmax(0,1fr);gap:36px}
+  .pms,.calc{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){
   .w{padding:0 16px}
+  .ich{font-size:.6em}
   nav .logo{font-size:21px}.seg button{padding:7px 12px;font-size:13px}
   .hero{padding:44px 0 72px}.sub{margin:18px auto 24px}.kicker{margin-bottom:18px}
   .stage{margin-top:36px;border-radius:24px}.panel{padding:16px;min-height:0}.stage-ft{padding:12px 16px}.stage-ft span:last-child{display:none}
@@ -328,11 +399,13 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   #catalog,#diff,#price,.cta,#go{border-radius:32px 32px 0 0}
   .cmpw{cursor:pointer;transition:--x .7s var(--ease-io)}.cr .o,.cr .n,.cr b{padding:0 20px}
   .cr{padding:14px 0}.cmp-hd{padding:8px 20px 12px}
-  .stats div{padding:18px}.pc,form.su{padding:22px}
+  .stats div{padding:18px}.pc,form.su,.calc,.pm{padding:22px}
+  .ft{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 16px}.ft>div:first-child{grid-column:1/-1}
+  #faq{padding-bottom:120px}.faq summary{padding:18px 20px}.faq details p{padding:0 20px 18px}
 }
 @media(prefers-reduced-motion:reduce){
   *,::before,::after{animation-duration:1ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
-  .rv{transform:none;transition:opacity .3s ease}.lc{transform:none!important}
+  .rv{transform:none;transition:opacity .3s ease}mark,mark::before,.zz path{transition:none!important}.lc{transform:none!important}
   .mq-v{mask-image:none;-webkit-mask-image:none}.mq-t{width:auto;flex-wrap:wrap;justify-content:center}.mq-t ul{flex-wrap:wrap;justify-content:center}.mq-t ul+ul{display:none}
 }
 </style>
@@ -341,17 +414,18 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 <nav><i class="prog" id="prog"></i><div class="w">
   <a class="logo" href="#top">On<b>Time</b></a>
   <div class="seg" aria-label="Для кого"><i></i><button type="button" data-aud="c" aria-pressed="true">Клиентам</button><button type="button" data-aud="b" aria-pressed="false">Бизнесу</button></div>
-  <div class="links"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a></div>
+  <div class="links"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a><a href="#faq">Вопросы</a></div>
   <div class="sp"></div>
   <a class="btn" href="/app">Войти</a>
   <a class="btn k c-only" href="#catalog">Найти услугу</a><a class="btn k b-only" href="#signup">Подключить бизнес</a>
-  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a><a href="/app">Войти</a><a class="btn k" href="#signup" data-biz>Подключить бизнес</a></div></details>
+  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a><a href="#faq">Вопросы</a><a href="/app">Войти</a><a class="btn k" href="#signup" data-biz>Подключить бизнес</a></div></details>
 </div></nav>
 
 <header class="hero" id="top">
   <div class="aura" id="aura" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="w">
-    <h1><span class="c-only">Быстрая запись на услуги</span><span class="b-only">Запись, которая работает сама</span></h1>
+    <span class="kicker c-only">Запись онлайн по всей Беларуси</span><span class="kicker b-only">Пилот открыт — подключение бесплатно</span>
+    <h1><span class="c-only"><mark class="br">Быстрая</mark> запись <span class="ich" aria-hidden="true">14:00</span> <span class="mu">на услуги</span></span><span class="b-only">Запись, <span class="ich ok" aria-hidden="true">✓ Подтверждена</span> <span class="mu">которая работает</span> <mark class="zz">сама</mark></span></h1>
     <p class="sub c-only">Только реальные окна из календаря мастера — и срок ответа, который бизнес обязан соблюсти.</p>
     <p class="sub b-only">Заявки в Telegram, лист ожидания и AI-администратор. Без процентов с записей.</p>
     <form class="find c-only" id="find" role="search"><input name="q" type="search" placeholder="Например, маникюр" aria-label="Что ищете" enterkeyhint="search"><button class="btn k">Найти</button></form>
@@ -422,11 +496,11 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 </header>
 
 <div class="mq b-only"><p>Работает с тем, чем вы уже пользуетесь</p><div class="mq-v"><div class="mq-t">
-  <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Google Календарь</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11.2l6 2.3L18 7l-7 8 .3 5 3.2-3.6 4.5 3.1z"/></svg>Telegram</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>Почта</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>Реестр МНС по УНП</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Яндекс Карты</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Голосовой AI</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h2.5a2 2 0 0 1 2 2v5"/></svg>Визуальные сценарии</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Лист ожидания</li></ul>
+  <ul><li style="--c:#4285F4"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/></svg>Google Календарь</li><li style="--c:#26A5E4"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>Telegram</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>Почта</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>Реестр МНС по УНП</li><li style="--c:#FC3F1D"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true" fill-rule="evenodd"><path d="M12 1a8 8 0 0 0-8 8c0 5.6 6.4 12.4 7.3 13.4a1 1 0 0 0 1.4 0C13.6 21.4 20 14.6 20 9a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>Яндекс Карты</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Голосовой AI</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h2.5a2 2 0 0 1 2 2v5"/></svg>Визуальные сценарии</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Лист ожидания</li></ul>
 </div></div></div>
 
 <section id="catalog" class="c-only"><div class="w">
-  <div class="hd-row"><div class="hd"><span class="eyebrow">Каталог</span><h2>Каталог, которому можно верить</h2><p>В карточке — не «есть места», а ближайшее реальное окно и время, до которого бизнес обязан ответить.</p></div>
+  <div class="hd-row"><div class="hd"><span class="eyebrow">Каталог</span><h2>Каталог, <span class="mu">которому можно</span> <mark class="zz">верить</mark></h2><p>В карточке — не «есть места», а ближайшее реальное окно и время, до которого бизнес обязан ответить.</p></div>
     <div class="tick" aria-live="off"><b>Свободно</b><span id="tick"></span></div></div>
   <div class="chips strip" id="cats" role="group" aria-label="Категории"></div>
   <div class="cat" id="cat" aria-live="polite"></div>
@@ -443,8 +517,8 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 </div></section>
 
 <section id="diff"><div class="w">
-  <div class="hd c-only"><span class="eyebrow">Почему OnTime</span><h2>Запись без сюрпризов</h2><p>Что меняется для вас как для клиента. Сравните сами.</p></div>
-  <div class="hd b-only"><span class="eyebrow">Отличия</span><h2>Чего нет у других</h2><p>Ключевые функции — и как это обычно устроено у других. Сравните сами.</p></div>
+  <div class="hd c-only"><span class="eyebrow">Почему OnTime</span><h2>Запись <mark>без сюрпризов</mark></h2><p>Что меняется для вас как для клиента. Сравните сами.</p></div>
+  <div class="hd b-only"><span class="eyebrow">Отличия</span><h2>Чего <mark class="br2">нет</mark> <span class="mu">у других</span></h2><p>Ключевые функции — и как это обычно устроено у других. Сравните сами.</p></div>
   <div class="cmpw" id="cmpw">
     <div class="cmp-hd"><span>Как обычно</span><span>OnTime</span></div>
     <div class="cr c-only"><b>Свободное время</b><div><span class="o">«Есть места» — а на деле нужно звонить и уточнять</span><span class="n">Только реальные окна из календаря мастера</span></div></div>
@@ -460,6 +534,19 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
     <div class="hnd" id="hnd" tabindex="0" role="slider" aria-label="Сравнение" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
   </div>
   <p class="cmp-tip" id="cmptip" hidden></p>
+</div></section>
+
+<section id="promise"><div class="w">
+  <div class="hd c-only"><span class="eyebrow">Обещания</span><h2>Что мы <mark class="zz">гарантируем</mark> <span class="mu">— и как это проверяется</span></h2><p>Не на словах: каждое обещание держит сама система, а не честное слово администратора.</p></div>
+  <div class="hd b-only"><span class="eyebrow">Обещания</span><h2>Условия, которые <mark>не поменяются</mark> <span class="mu">мелким шрифтом</span></h2><p>Каждое обещание держит сама система — его не нужно проверять звонком.</p></div>
+  <div class="pms">
+    <div class="pm c-only"><h3>Окно правда свободно</h3><p>Вы видите только время, которое не занято в календаре мастера.</p><p class="chk"><b>Как проверяется</b>Окна читаются из Google Календаря мастера в момент выбора. Второй раз на то же время записать нельзя — это запрещает база данных.</p></div>
+    <div class="pm c-only"><h3>Ответ к сроку</h3><p>Срок подтверждения виден ещё до отправки заявки.</p><p class="chk"><b>Как проверяется</b>Не подтвердили к сроку — заявка закроется сама, и вы не будете ждать звонка, которого не будет.</p></div>
+    <div class="pm c-only"><h3>Отмена без звонков</h3><p>Планы поменялись — отмените сами, никому ничего не объясняя.</p><p class="chk"><b>Как проверяется</b>Ссылка для отмены приходит в каждом сообщении о записи — в Telegram или на Email.</p></div>
+    <div class="pm b-only"><h3>0% с записей</h3><p>Мы не берём процент с ваших клиентов — ни сейчас, ни за «продвижение».</p><p class="chk"><b>Как проверяется</b>В OnTime нет приёма оплаты за услуги: деньги клиент платит вам напрямую.</p></div>
+    <div class="pm b-only"><h3>Записи остаются у вас</h3><p>Расписание не заперто внутри OnTime.</p><p class="chk"><b>Как проверяется</b>Каждая запись — событие в Google Календаре мастера. Рабочие часы тоже живут там.</p></div>
+    <div class="pm b-only"><h3>Накладки не пройдут тихо</h3><p>Двойных записей не будет, а пересечения вы увидите сразу.</p><p class="chk"><b>Как проверяется</b>Двойную запись отклоняет база данных. Личное событие мастера пересеклось с записью — придёт уведомление.</p></div>
+  </div>
 </div></section>
 
 <section id="feat" class="b-only"><div class="w">
@@ -478,7 +565,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 </div></section>
 
 <section id="price" class="b-only"><div class="w">
-  <div class="hd"><span class="eyebrow">Цены</span><h2>Бесплатный пилот</h2><p>Пока идёт пилот, OnTime ничего не стоит. Без процентов с записей и без скрытых платежей.</p></div>
+  <div class="hd"><span class="eyebrow">Цены</span><h2><mark>Бесплатный</mark> пилот</h2><p>Пока идёт пилот, OnTime ничего не стоит. Без процентов с записей и без скрытых платежей.</p></div>
   <div class="stats"><div><b data-count="0">0</b><small>BYN в месяц, пока идёт пилот</small></div><div><b data-count="0" data-suf="%">0%</b><small>комиссии с записей</small></div><div><b data-count="60">0</b><small>минут голоса AI в день</small></div><div><b data-count="1" data-pre="≈">0</b><small>минута на регистрацию по УНП</small></div></div>
   <div class="pr">
     <div class="pc"><h3>Всё включено</h3>
@@ -488,10 +575,37 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
       <ul><li><span>Чат и Telegram</span><b>без ограничений</b></li><li><span>Голосом</span><b>60 минут в день</b></li></ul>
       <p class="note">Минуты на сегодня закончились — голос отключится, чат продолжит работать.</p></div>
   </div>
+  <div class="calc" id="calc">
+    <div><h3 style="margin-bottom:18px">Посчитайте, сколько вы отдаёте за записи</h3>
+      <label>Записей в месяц<output data-o="n"></output><input type="range" name="n" min="20" max="1500" step="10" value="300"></label>
+      <label>Средний чек<output data-o="c"></output><input type="range" name="c" min="10" max="300" step="5" value="45"></label>
+      <label>Комиссия площадки, которой вы пользуетесь<output data-o="r"></output><input type="range" name="r" min="0" max="30" step="1" value="10"></label></div>
+    <div class="calc-out" aria-live="polite"><div><b id="cyear">0 BYN</b><small>в год уходит площадке с вашей комиссией</small></div><div class="ok"><b>0 BYN</b><small>в год с OnTime — комиссии с записей нет</small></div></div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="w">
+  <div class="hd"><span class="eyebrow">Вопросы</span><h2>Коротко <span class="mu">о главном</span></h2></div>
+  <div class="faq c-only">
+    <details><summary>Нужно ли регистрироваться?</summary><p>Нет. Для записи достаточно имени и телефона — без аккаунта, пароля и приложения.</p></details>
+    <details><summary>Сколько стоит запись?</summary><p>Для клиентов OnTime бесплатен. Вы платите только за саму услугу — по ценам бизнеса, напрямую ему.</p></details>
+    <details><summary>Что будет, если бизнес не ответит?</summary><p>Срок подтверждения вы видите до отправки. Если бизнес не успеет ответить, заявка закроется сама, а время освободится для других.</p></details>
+    <details><summary>Откуда известно, что время правда свободно?</summary><p>Окна берутся из Google Календаря мастера в момент выбора. Занятое время просто не показывается, а повторную запись на то же время отклонит система.</p></details>
+    <details><summary>Как отменить запись?</summary><p>По ссылке, которая приходит в каждом сообщении о записи. Звонить не нужно.</p></details>
+    <details><summary>Подходящего времени нет — что делать?</summary><p>Встаньте в лист ожидания: укажите услугу, мастера и удобное время дня. Как только окно освободится, мы пришлём ссылку.</p></details>
+  </div>
+  <div class="faq b-only">
+    <details><summary>Сколько это стоит?</summary><p>Пока идёт пилот — ничего. Процента с записей нет. Карта не нужна: в регистрации нет платёжных данных.</p></details>
+    <details><summary>Что нужно для подключения?</summary><p>УНП организации, аккаунт Google для календаря мастеров, список услуг и мастеров. Название и адрес подставятся из реестра МНС.</p></details>
+    <details><summary>Что если я не успею ответить на заявку?</summary><p>Заявка закроется сама к сроку подтверждения, а время освободится — ссылку получат клиенты из листа ожидания.</p></details>
+    <details><summary>Мастер поставил личное дело поверх записи. Как я узнаю?</summary><p>OnTime следит за Google Календарём мастера и сразу сообщит о пересечении — в Telegram или на почту.</p></details>
+    <details><summary>Клиенты увидят моё имя или «OnTime»?</summary><p>По умолчанию сообщения идут от бота и почты OnTime. Подключите своего Telegram-бота и свою почту — клиенты увидят ваше имя и адрес.</p></details>
+    <details><summary>Нужен ли программист, чтобы настроить уведомления?</summary><p>Нет. Сценарии собираются в визуальном редакторе: событие, задержка, условие, сообщение.</p></details>
+  </div>
 </div></section>
 
 <section id="signup" class="cta b-only"><div class="w ctaw">
-  <div><h2>Подключите бизнес сегодня</h2><p>Страница записи заработает сразу, а в каталоге вы появитесь при его открытии.</p>
+  <div><h2>Подключите бизнес <mark class="br">сегодня</mark></h2><p>Страница записи заработает сразу, а в каталоге вы появитесь при его открытии.</p>
     <ol><li>Регистрация по УНП — название подставится из реестра МНС</li><li>Подключите Google Календарь</li><li>Добавьте услуги и мастеров</li></ol></div>
   <form class="su" id="su">
     <label class="lbl">УНП</label><input name="unp" required pattern="[0-9]{9}" inputmode="numeric" maxlength="9">
@@ -505,12 +619,19 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   </form>
 </div></section>
 <section id="go" class="c-only"><div class="w go">
-  <h2>Найдите время, которое правда свободно</h2>
+  <h2>Найдите время, <span class="mu">которое</span> <mark class="br">правда свободно</mark></h2>
   <p>Салоны, барбершопы, клиники и мастерские Беларуси — с окнами прямо из календаря мастера.</p>
   <form class="find" role="search"><input name="q" type="search" placeholder="Например, стрижка" aria-label="Что ищете" enterkeyhint="search"><button class="btn k">Найти</button></form>
   <a class="biz-link" href="#signup" data-biz>Вы владелец бизнеса? Подключите его бесплатно →</a>
 </div></section>
-<footer><div class="w"><a class="logo" href="#top">On<b>Time</b></a><span><a href="/app">Войти</a> · <a href="#signup" data-biz>Подключить бизнес</a></span><span>Copyright © 2026 OnTime. Все права защищены</span></div></footer>
+<footer><div class="w">
+  <div class="ft">
+    <div><a class="logo" href="#top">On<b>Time</b></a><p>Онлайн-запись на услуги в Беларуси: реальные окна из календаря мастера и срок ответа, который бизнес обязан соблюсти.</p></div>
+    <div class="fl"><b>Клиентам</b><a href="#catalog" data-aud-go="c">Каталог</a><a href="#how" data-aud-go="c">Как это работает</a><a href="#faq">Вопросы</a></div>
+    <div class="fl"><b>Бизнесу</b><a href="#signup" data-biz>Подключить бизнес</a><a href="#price" data-aud-go="b">Цены</a><a href="/app">Войти</a></div>
+  </div>
+  <div class="copy"><span>© 2026 OnTime. Все права защищены</span></div>
+</div></footer>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -549,7 +670,7 @@ function setAud(a,user,to){
   if(to)requestAnimationFrame(()=>$(to).scrollIntoView({behavior:RM?'instant':'smooth'}));
   else if(scrollY>innerHeight*.6)scrollTo({top:0,behavior:RM?'instant':'smooth'});
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-biz]')){e.preventDefault();setAud('b',true,'#signup')}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-biz],[data-aud-go]');if(!a)return;e.preventDefault();setAud(a.dataset.audGo||'b',true,a.getAttribute('href'))});
 $('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(b)setAud(b.dataset.aud,true)});
 $('.mobile-menu').addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.open=false});
 addEventListener('resize',moveInd);document.fonts?.ready.then(moveInd);
@@ -810,6 +931,16 @@ const fail=e=>{suerr.textContent=e.message};
 sf.unp.onblur=()=>{suerr.textContent='';if(/^[0-9]{9}$/.test(sf.unp.value))call('/registry/unp/'+sf.unp.value).then(r=>r.json()).then(c=>{sf.org_name.value=c.name}).catch(fail)};
 su.onsubmit=e=>{e.preventDefault();suerr.textContent='';sb.disabled=true;call('/auth/signup',Object.fromEntries(new FormData(su))).then(()=>location.href='/app/onboarding').catch(fail).finally(()=>sb.disabled=false)};
 
+/* zigzag brush under the marked word; displacement noise roughens the edges like bristles */
+$$('mark.zz').forEach((m,i)=>m.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"><filter id="zz${i}" x="-10" y="-10" width="220" height="70" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="${i+3}"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><path filter="url(#zz${i})" pathLength="1" d="M4 11 192 7 9 25 194 22 5 41 197 37"/></svg>`));
+
+/* commission calculator: the visitor sets the rate, OnTime's side stays 0 */
+const calcOut=$$('#calc output');
+function recalc(){const[n,c,r]=['n','c','r'].map(k=>+$(`#calc [name=${k}]`).value);
+  calcOut.forEach(o=>o.textContent=o.dataset.o==='n'?n:o.dataset.o==='c'?money(c):r+'%');
+  $('#cyear').textContent=money(Math.round(n*c*r/100*12))}
+$('#calc').addEventListener('input',recalc);recalc();
+
 /* pointer spotlight, hero aura parallax, scroll progress */
 const AURA=$('#aura'),PROG=$('#prog');
 addEventListener('pointermove',e=>{
@@ -827,7 +958,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return
   if(t===CW)TAP.matches?setTimeout(()=>setX(0),600):RM||CW.classList.add('hint');
 }),{threshold:.2});
 {const u=$('.mq-t ul'),c=u.cloneNode(true);c.setAttribute('aria-hidden','true');u.after(c)}
-$$('.hd,.cmpw,.hw,.fc,.stats,.pc,.ctaw>*,.go').forEach(e=>{e.classList.add('rv');if(e.matches('.hw,.fc,.pc'))e.style.setProperty('--i',[...e.parentNode.children].indexOf(e)%3);io.observe(e)});
+$$('.hd,.cmpw,.hw,.fc,.pm,.stats,.pc,.calc,.faq,.ctaw>*,.go').forEach(e=>{e.classList.add('rv');if(e.matches('.hw,.fc,.pm,.pc'))e.style.setProperty('--i',[...e.parentNode.children].indexOf(e)%3);io.observe(e)});
 CW.addEventListener('animationend',()=>CW.classList.remove('hint'));
 
 setAud(location.hash==='#biz'?'b':'c');

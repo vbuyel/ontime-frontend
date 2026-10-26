@@ -46,6 +46,7 @@ export function Credentials() {
   return (
     <>
       <h1>Подключения</h1>
+      <p className="hint">Google Календарь, Telegram и почта, через которые OnTime работает от вашего имени.</p>
       {params.get("error") && <p className="banner">{params.get("error")}</p>}
       <div className="cards">
         {CARDS.map((card) => (

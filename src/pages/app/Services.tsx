@@ -17,6 +17,7 @@ export function Services() {
   return (
     <>
       <h1>Услуги</h1>
+      <p className="hint">То, на что клиенты записываются на вашей странице.</p>
       <div className="split">
         <div className="opts">
           {services.items.map((service) => (

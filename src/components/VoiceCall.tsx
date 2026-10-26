@@ -1,19 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Line = { role: "user" | "assistant"; content: string };
 export type State = "connecting" | "ready" | "recording" | "thinking" | "ended";
 
-const LABELS: Record<State, string> = {
+export const LABELS: Record<State, string> = {
   connecting: "Соединяю…",
-  ready: "Удерживайте и говорите",
+  ready: "Удерживайте шар и говорите",
   recording: "Говорите… отпустите, чтобы отправить",
   thinking: "AI-администратор отвечает…",
   ended: "Звонок завершён",
 };
-
-// three.js loads only when a client actually starts a call.
-const Orb = lazy(() => import("./Orb").then(({ Orb }) => ({ default: Orb })));
 
 const OPEN_IN_BROWSER = "Откройте страницу в Safari или Chrome — здесь микрофон недоступен";
 const MIC_ERRORS: Record<string, string> = {
@@ -32,9 +29,22 @@ export function useVoiceCall(slug: string) {
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
+  const microphone = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const speaker = useRef<AudioContext | null>(null);
-  useEffect(() => () => socket.current?.close(), []);
+  // false once hung up, so a call still waiting for the microphone does not connect afterwards
+  const live = useRef(false);
+  useEffect(() => hangUp, []);
+
+  /** Turns the microphone off at once, even mid-connect. */
+  function hangUp() {
+    live.current = false;
+    microphone.current?.getTracks().forEach((track) => track.stop());
+    microphone.current = null;
+    socket.current?.close();
+    socket.current = null;
+    setState("ended");
+  }
 
   /** Must run inside a click handler. */
   async function call() {
@@ -44,12 +54,15 @@ export function useVoiceCall(slug: string) {
     setState("connecting");
     setLines([]);
     setError(null);
+    live.current = true;
     // In-app browsers (Instagram, Telegram, Google app) often have no mediaDevices or deny it without asking.
     const stream = await navigator.mediaDevices?.getUserMedia({ audio: true }).catch((e: DOMException) => e.name);
     if (!(stream instanceof MediaStream)) {
       setError(MIC_ERRORS[stream ?? ""] ?? MIC_ERRORS.NotAllowedError);
       return setState("ended");
     }
+    if (!live.current) return stream.getTracks().forEach((track) => track.stop());
+    microphone.current = stream;
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/public/${slug}/voice`);
     ws.binaryType = "arraybuffer";
     ws.onopen = () => setState("ready");
@@ -96,40 +109,5 @@ export function useVoiceCall(slug: string) {
     }
   }
 
-  return { state, lines, error, call, talk, hangUp: () => socket.current?.close() };
-}
-
-export function VoiceCall({ voice }: { voice: ReturnType<typeof useVoiceCall> }) {
-  const { state, lines, error, talk } = voice;
-  return (
-    <>
-      <ol aria-live="polite">
-        <li className="assistant">Здравствуйте! Я AI-администратор. Нажмите и удерживайте кнопку, задайте вопрос и отпустите.</li>
-        {lines.map((line, index) => (
-          <li key={index} className={line.role}>
-            {line.content}
-          </li>
-        ))}
-      </ol>
-      {error && <p className="err">{error}</p>}
-      <footer>
-        <Suspense fallback={<div className="call-orb" />}>
-          <Orb state={state} />
-        </Suspense>
-        <button
-          className={`btn primary wide talk ${state}`}
-          disabled={state !== "ready" && state !== "recording"}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            talk(true);
-          }}
-          onPointerUp={() => talk(false)}
-          onPointerCancel={() => talk(false)}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          {LABELS[state]}
-        </button>
-      </footer>
-    </>
-  );
+  return { state, lines, error, call, talk, hangUp };
 }

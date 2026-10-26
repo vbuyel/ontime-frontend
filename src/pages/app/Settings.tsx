@@ -15,6 +15,7 @@ export function Settings() {
   return (
     <>
       <h1>Настройки</h1>
+      <p className="hint">Данные организации, адрес страницы записи и что должен знать AI-администратор.</p>
       <div className="split">
         <form className="card" onSubmit={(e) => (e.preventDefault(), save.mutate(e.currentTarget))}>
           <h2>Организация</h2>

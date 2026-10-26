@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, type FocusEvent } from "react";
 import { useNavigate } from "react-router";
 import { api, type Credential, type JsonSchema, type NodeSpec, type Params } from "../../api";
-import { FieldPicker } from "./FieldPicker";
+import { FieldPicker, label, toKeys, toLabels } from "./FieldPicker";
 
 type Props = {
   spec: NodeSpec;
@@ -26,9 +26,9 @@ export function NodeSidePanel({ spec, params, variables, onChange, onRemove }: P
   const insert = (token: string) => {
     const element = focused.current;
     const name = element?.name ?? templates[0];
-    const text = String(params[name] ?? "");
+    const text = toLabels(String(params[name] ?? ""));
     const [start, end] = element ? [element.selectionStart, element.selectionEnd] : [text.length, text.length];
-    set(name, text.slice(0, start) + token + text.slice(end));
+    set(name, toKeys(text.slice(0, start) + token + text.slice(end)));
     setTimeout(() => element?.setSelectionRange(start + token.length, start + token.length));
   };
 
@@ -72,7 +72,7 @@ type InputProps = {
 function Input({ name, field, value, variables, onChange, onFocus }: InputProps) {
   const options = field.enum
     ? field.enum.map((option, n) => [option, field.enumNames?.[n] ?? option])
-    : field.format === "variable" && variables.map((variable) => [variable, variable]);
+    : field.format === "variable" && variables.map((variable) => [variable, label(variable)]);
   if (options)
     return (
       <select name={name} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || undefined)} onFocus={onFocus}>
@@ -96,8 +96,9 @@ function Input({ name, field, value, variables, onChange, onFocus }: InputProps)
         onFocus={onFocus}
       />
     );
-  const Tag = field.format === "template" ? "textarea" : "input";
-  return <Tag name={name} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} />;
+  if (field.format === "template")
+    return <textarea name={name} value={toLabels(String(value ?? ""))} onChange={(e) => onChange(toKeys(e.target.value))} onFocus={onFocus} />;
+  return <input name={name} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} />;
 }
 
 /** The node sends with the organization's own credential of this kind if connected, else with OnTime's shared one. */

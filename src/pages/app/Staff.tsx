@@ -17,6 +17,7 @@ export function Staff() {
   return (
     <>
       <h1>Мастера</h1>
+      <p className="hint">Кто принимает клиентов и какие услуги оказывает. Рабочие часы живут в Google Календаре мастера.</p>
       <div className="split">
         <div className="opts">
           {staff.items.map((member) => (

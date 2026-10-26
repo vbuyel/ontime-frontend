@@ -1,11 +1,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLayoutEffect, useRef } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api, type Credential, type Me } from "../../api";
+
+const SECTIONS = [
+  ["requests", "Заявки"],
+  ["services", "Услуги"],
+  ["staff", "Мастера"],
+  ["workflows", "Сценарии"],
+  ["executions", "Запуски"],
+  ["credentials", "Подключения"],
+  ["callbacks", "Перезвонить"],
+  ["settings", "Настройки"],
+];
 
 export function Layout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
+  const menu = useRef<HTMLDivElement>(null);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/auth/me"), retry: false });
   const credentials = useQuery({
     queryKey: ["/credentials"],
@@ -33,25 +46,54 @@ export function Layout() {
         <span className="logo">
           On<b>Time</b>
         </span>
-        <nav className="tabs">
-          <NavLink to="requests">Заявки</NavLink>
-          <NavLink to="services">Услуги</NavLink>
-          <NavLink to="staff">Мастера</NavLink>
-          <NavLink to="workflows">Сценарии</NavLink>
-          <NavLink to="executions">Запуски</NavLink>
-          <NavLink to="credentials">Подключения</NavLink>
-          <NavLink to="callbacks">Перезвонить</NavLink>
-          <NavLink to="settings">Настройки</NavLink>
-        </nav>
-        <span className="org">{org.name}</span>
-        <button className="btn" onClick={logout}>
-          Выйти
+        <Tabs pathname={pathname} />
+        <span className="sp" />
+        <button className="org" popovertarget="org-menu">
+          <span>{org.name}</span>
         </button>
+        <div className="menu" id="org-menu" popover="auto" ref={menu}>
+          <small>{me.data.email}</small>
+          <a href={`/b/${org.slug}`} target="_blank" rel="noreferrer" onClick={() => menu.current?.hidePopover()}>
+            Открыть страницу записи ↗
+          </a>
+          <button onClick={logout}>Выйти</button>
+        </div>
       </header>
       <main className="page">
         {!org.unp_verified && <p className="banner">УНП ещё проверяется — мы сообщим, когда реестр ответит</p>}
         <Outlet />
       </main>
     </>
+  );
+}
+
+/** Section pills; one ink indicator slides under the active one. */
+function Tabs({ pathname }: { pathname: string }) {
+  const nav = useRef<HTMLElement>(null);
+  const indicator = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const active = nav.current!.querySelector<HTMLElement>("a.active");
+      indicator.current!.style.width = `${active?.offsetWidth ?? 0}px`;
+      indicator.current!.style.transform = `translateX(${active?.offsetLeft ?? 0}px)`;
+      active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    place();
+    requestAnimationFrame(() => (nav.current!.dataset.ready = ""));
+    document.fonts.ready.then(place);
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [pathname]);
+
+  return (
+    <nav className="tabs" ref={nav}>
+      <i ref={indicator} />
+      {SECTIONS.map(([to, label]) => (
+        <NavLink key={to} to={to}>
+          {label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

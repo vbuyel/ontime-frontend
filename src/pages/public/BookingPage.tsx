@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { api, formJson, type PublicOrg, type Service, type Slot, type Staff } from "../../api";
 import { AiAdmin } from "../../components/AiAdmin";
+import { Aura } from "../../components/Aura";
 import { Field, PhoneField } from "../../components/Field";
 import { SlotPicker, useSlots } from "../../components/SlotPicker";
 import { WaitlistForm } from "../../components/WaitlistForm";
@@ -69,121 +70,125 @@ export function BookingPage() {
   const chip = (selected: boolean) => `chip${selected ? " sel" : ""}`;
 
   return (
-    <main className="booking">
-      <header>
+    <main className="booking wide">
+      <header className="booking-top">
+        <Aura />
         <h1>{name}</h1>
       </header>
 
-      <nav className="flow-steps" aria-label="Шаги записи">
-        {STEPS.map((label, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-current={index === step ? "step" : undefined}
-            disabled={(index === 1 && !service) || (index === 2 && !slot)}
-            onClick={() => setStep(index)}
-          >
-            {index + 1}. {label}
-          </button>
-        ))}
-      </nav>
+      <div className="flow">
+        <nav className="flow-steps" aria-label="Шаги записи">
+          {STEPS.map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              className={index < step ? "done" : undefined}
+              aria-current={index === step ? "step" : undefined}
+              disabled={(index === 1 && !service) || (index === 2 && !slot)}
+              onClick={() => setStep(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
-      <section className="card">
-        {step === 0 && (
-          <div className="opts">
-            {services.map((item) => (
-              <button
-                key={item.id}
-                className={`opt${item.id === service?.id ? " sel" : ""}`}
-                onClick={() => (setService(item), setStaffId(null), setSlot(null), setStep(1))}
-              >
-                <span>
-                  {item.title}
-                  <small>{price(item)}</small>
-                </span>
-              </button>
-            ))}
-            {services.length === 0 && <p>Онлайн-запись пока недоступна.</p>}
-          </div>
-        )}
-
-        {step === 1 && service && (
-          <>
-            <div className="lbl">Мастер</div>
-            <div className="chips">
-              <button className={chip(staffId === null)} onClick={() => (setStaffId(null), setSlot(null))}>
-                Любой мастер
-              </button>
-              {staff.data?.map((member) => (
+        <section className="card">
+          {step === 0 && (
+            <div className="opts">
+              {services.map((item) => (
                 <button
-                  key={member.id}
-                  className={chip(staffId === member.id)}
-                  onClick={() => (setStaffId(member.id), setSlot(null))}
+                  key={item.id}
+                  className={`opt${item.id === service?.id ? " sel" : ""}`}
+                  onClick={() => (setService(item), setStaffId(null), setSlot(null), setStep(1))}
                 >
-                  {member.name}
+                  <span>
+                    {item.title}
+                    <small>{price(item)}</small>
+                  </span>
                 </button>
               ))}
+              {services.length === 0 && <p>Онлайн-запись пока недоступна.</p>}
             </div>
-            <SlotPicker
-              slug={slug}
-              serviceId={service.id}
-              staffId={staffId}
-              date={date}
-              onDate={setDate}
-              slot={slot}
-              onSlot={setSlot}
-              empty={
-                <WaitlistForm
-                  key={`${service.id}-${staffId}-${date}`}
-                  slug={slug}
-                  serviceId={service.id}
-                  staffId={staffId}
-                  date={date}
-                />
-              }
-            />
-            <div className="actions">
-              <button className="btn" onClick={() => setStep(0)}>
-                Назад
-              </button>
-              <button className="btn primary" disabled={!slot} onClick={() => setStep(2)}>
-                Продолжить →
-              </button>
-            </div>
-          </>
-        )}
+          )}
 
-        {step === 2 && service && slot && (
-          <form onSubmit={(e) => (e.preventDefault(), book.mutate(e.currentTarget))}>
-            <div className="sum">
-              <span>
-                <b>{service.title}</b> · {staffName(slot.staff_id)}
-              </span>
-              <span>
-                {dayOf(slot.starts_at)} в {timeOf(slot.starts_at)} · {price(service)}
-              </span>
-            </div>
-            <Field label="Имя" name="name" autoComplete="given-name" />
-            <PhoneField />
-            <Field label="Email (необязательно)" name="email" type="email" autoComplete="email" required={false} />
-            <label className="check">
-              <input type="checkbox" name="consent" required /> Согласен на обработку персональных данных
-            </label>
-            <label className="check">
-              <input type="checkbox" name="marketing" /> Получать акции и новости
-            </label>
-            {book.error && <p className="err">{book.error.message}</p>}
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => setStep(1)}>
-                Назад
-              </button>
-              <button className="btn primary" disabled={book.isPending}>
-                Записаться
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
+          {step === 1 && service && (
+            <>
+              <div className="lbl">Мастер</div>
+              <div className="chips">
+                <button className={chip(staffId === null)} onClick={() => (setStaffId(null), setSlot(null))}>
+                  Любой мастер
+                </button>
+                {staff.data?.map((member) => (
+                  <button
+                    key={member.id}
+                    className={chip(staffId === member.id)}
+                    onClick={() => (setStaffId(member.id), setSlot(null))}
+                  >
+                    {member.name}
+                  </button>
+                ))}
+              </div>
+              <SlotPicker
+                slug={slug}
+                serviceId={service.id}
+                staffId={staffId}
+                date={date}
+                onDate={setDate}
+                slot={slot}
+                onSlot={setSlot}
+                empty={
+                  <WaitlistForm
+                    key={`${service.id}-${staffId}-${date}`}
+                    slug={slug}
+                    serviceId={service.id}
+                    staffId={staffId}
+                    date={date}
+                  />
+                }
+              />
+              <div className="actions">
+                <button className="btn" onClick={() => setStep(0)}>
+                  Назад
+                </button>
+                <button className="btn primary" disabled={!slot} onClick={() => setStep(2)}>
+                  Продолжить →
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === 2 && service && slot && (
+            <form onSubmit={(e) => (e.preventDefault(), book.mutate(e.currentTarget))}>
+              <div className="sum">
+                <span>
+                  <b>{service.title}</b> · {staffName(slot.staff_id)}
+                </span>
+                <span>
+                  {dayOf(slot.starts_at)} в {timeOf(slot.starts_at)} · {price(service)}
+                </span>
+              </div>
+              <Field label="Имя" name="name" autoComplete="given-name" />
+              <PhoneField />
+              <Field label="Email (необязательно)" name="email" type="email" autoComplete="email" required={false} />
+              <label className="check">
+                <input type="checkbox" name="consent" required /> Согласен на обработку персональных данных
+              </label>
+              <label className="check">
+                <input type="checkbox" name="marketing" /> Получать акции и новости
+              </label>
+              {book.error && <p className="err">{book.error.message}</p>}
+              <div className="actions">
+                <button type="button" className="btn" onClick={() => setStep(1)}>
+                  Назад
+                </button>
+                <button className="btn primary" disabled={book.isPending}>
+                  Записаться
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
       <AiAdmin slug={slug} voice={ai_voice} />
     </main>
   );
