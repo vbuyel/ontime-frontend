@@ -1,48 +1,35 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
-import { Callbacks } from "./pages/app/Callbacks";
-import { Credentials } from "./pages/app/Credentials";
-import { Execution, Executions } from "./pages/app/Executions";
-import { Layout } from "./pages/app/Layout";
-import { Onboarding } from "./pages/app/Onboarding";
-import { Requests } from "./pages/app/Requests";
-import { Services } from "./pages/app/Services";
-import { Settings } from "./pages/app/Settings";
-import { Staff } from "./pages/app/Staff";
-import { WorkflowEditor } from "./pages/app/WorkflowEditor";
-import { Workflows } from "./pages/app/Workflows";
-import { LoginPage } from "./pages/auth/LoginPage";
-import { ResetPage } from "./pages/auth/ResetPage";
-import { BookingPage } from "./pages/public/BookingPage";
-import { CancelPage } from "./pages/public/CancelPage";
-import { DonePage } from "./pages/public/DonePage";
-import { UnsubscribePage } from "./pages/public/UnsubscribePage";
 
 const Stub = ({ title }: { title: string }) => <h1>{title}</h1>;
+
+/** Each page is its own chunk: the booking page never downloads the cabinet or the workflow editor. */
+const page = (load: () => Promise<ComponentType>) => async () => ({ Component: await load() });
 
 export const router = createBrowserRouter([
   {
     path: "/app",
-    element: <Layout />,
+    lazy: page(() => import("./pages/app/Layout").then((m) => m.Layout)),
     children: [
       { index: true, element: <Navigate to="workflows" replace /> },
-      { path: "onboarding/:step?", element: <Onboarding /> },
-      { path: "requests", element: <Requests /> },
-      { path: "services", element: <Services /> },
-      { path: "staff", element: <Staff /> },
-      { path: "workflows", element: <Workflows /> },
-      { path: "workflows/:id", element: <WorkflowEditor /> },
-      { path: "executions", element: <Executions /> },
-      { path: "executions/:id", element: <Execution /> },
-      { path: "settings", element: <Settings /> },
-      { path: "callbacks", element: <Callbacks /> },
-      { path: "credentials", element: <Credentials /> },
+      { path: "onboarding/:step?", lazy: page(() => import("./pages/app/Onboarding").then((m) => m.Onboarding)) },
+      { path: "requests", lazy: page(() => import("./pages/app/Requests").then((m) => m.Requests)) },
+      { path: "services", lazy: page(() => import("./pages/app/Services").then((m) => m.Services)) },
+      { path: "staff", lazy: page(() => import("./pages/app/Staff").then((m) => m.Staff)) },
+      { path: "workflows", lazy: page(() => import("./pages/app/Workflows").then((m) => m.Workflows)) },
+      { path: "workflows/:id", lazy: page(() => import("./pages/app/WorkflowEditor").then((m) => m.WorkflowEditor)) },
+      { path: "executions", lazy: page(() => import("./pages/app/Executions").then((m) => m.Executions)) },
+      { path: "executions/:id", lazy: page(() => import("./pages/app/Executions").then((m) => m.Execution)) },
+      { path: "settings", lazy: page(() => import("./pages/app/Settings").then((m) => m.Settings)) },
+      { path: "callbacks", lazy: page(() => import("./pages/app/Callbacks").then((m) => m.Callbacks)) },
+      { path: "credentials", lazy: page(() => import("./pages/app/Credentials").then((m) => m.Credentials)) },
     ],
   },
-  { path: "/b/:slug", element: <BookingPage /> },
-  { path: "/b/:slug/done/:token", element: <DonePage /> },
-  { path: "/c/:token", element: <CancelPage /> },
-  { path: "/u/:token", element: <UnsubscribePage /> },
-  { path: "/login", element: <LoginPage /> },
-  { path: "/reset", element: <ResetPage /> },
+  { path: "/b/:slug", lazy: page(() => import("./pages/public/BookingPage").then((m) => m.BookingPage)) },
+  { path: "/b/:slug/done/:token", lazy: page(() => import("./pages/public/DonePage").then((m) => m.DonePage)) },
+  { path: "/c/:token", lazy: page(() => import("./pages/public/CancelPage").then((m) => m.CancelPage)) },
+  { path: "/u/:token", lazy: page(() => import("./pages/public/UnsubscribePage").then((m) => m.UnsubscribePage)) },
+  { path: "/login", lazy: page(() => import("./pages/auth/LoginPage").then((m) => m.LoginPage)) },
+  { path: "/reset", lazy: page(() => import("./pages/auth/ResetPage").then((m) => m.ResetPage)) },
   { path: "*", element: <Stub title="Страница не найдена" /> },
 ]);

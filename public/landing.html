@@ -475,7 +475,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="wf" hidden>
         <div class="wf" id="wf"><svg id="wfe" aria-hidden="true"></svg></div>
-        <div class="wf-bar"><button type="button" class="btn k" id="wfrun">▶ Запустить сценарий</button><span id="wfmsg">Блоки можно перетаскивать — как в настоящем редакторе</span></div>
+        <div class="wf-bar"><button type="button" class="btn k" id="wfrun">Запустить сценарий</button><span id="wfmsg">Блоки можно перетаскивать — как в настоящем редакторе</span></div>
       </div>
 
       <div class="panel" role="tabpanel" data-p="clash" hidden><div class="cl">
@@ -500,7 +500,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 </div></div></div>
 
 <section id="catalog" class="c-only"><div class="w">
-  <div class="hd-row"><div class="hd"><span class="eyebrow">Каталог</span><h2>Каталог, <span class="mu">которому можно</span> <mark class="zz">верить</mark></h2><p>В карточке — не «есть места», а ближайшее реальное окно и время, до которого бизнес обязан ответить.</p></div>
+  <div class="hd-row"><div class="hd"><span class="eyebrow">Каталог</span><h2>Каталог, <span class="mu">которому можно</span> <mark class="zz">верить</mark></h2><p>В карточке — не «есть места», а ближайшее реальное окно и время, до которого бизнес обязан ответить. Не ответил — заявка закроется сама.</p></div>
     <div class="tick" aria-live="off"><b>Свободно</b><span id="tick"></span></div></div>
   <div class="chips strip" id="cats" role="group" aria-label="Категории"></div>
   <div class="cat" id="cat" aria-live="polite"></div>
@@ -900,7 +900,7 @@ function catalog(){
   CT.innerHTML=rows.map(([name,cat,place,sv,price,t,tags],i)=>{const st=slotAt(t),cb=confirmBy(st);
     return `<article class="lc spot" style="--i:${i}"><header><div><h3>${name}</h3><small>${cat} · ${place}</small></div><b>от ${money(price)}</b></header>
     <p class="now">${sv} — ${dayWord(st)} в ${hm(st)}</p>
-    <p class="dl">Подтвердят до ${hm(cb)}${dayWord(cb)===dayWord(st)?'':' '+dayWord(cb)}. Нет ответа — заявка отменится сама</p>
+    <p class="dl">Подтвердят до ${hm(cb)}${dayWord(cb)===dayWord(st)?'':' '+dayWord(cb)}</p>
     <div class="tags">${tags.map(x=>`<span>${x}</span>`).join('')}</div><button type="button" class="btn k" data-book>Записаться</button></article>`}).join('')
     ||'<p>Ничего не нашлось. Попробуйте другой запрос или категорию.</p>';
 }
