@@ -7,24 +7,27 @@
 <meta name="description" content="Маркетплейс услуг в Беларуси: только реальные свободные окна из календаря мастера, подтверждение бизнесом с гарантированным сроком, лист ожидания и AI-администратор. Без комиссий для бизнеса.">
 <meta name="theme-color" content="#fdfcfc">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#fdfcfc;--tp:#f5f3f1;--line:#ebe8e4;--ink:#000;--mut:#777169;--teal:#3a9ba0;--teal-d:#1f6b71;--coral:#e0856a;--coral-l:#f7e3dc;--teal-l:#dcefef;--red:#a4482c;--ring:0 0 1px #0006,0 2px 4px #0000000a;--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);color-scheme:light}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter Fallback';src:local('Arial');ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%;size-adjust:107.12%}
+:root{--bg:#fdfcfc;--tp:#f5f3f1;--line:#ebe8e4;--ink:#000;--mut:#716b63;--teal:#3a9ba0;--teal-d:#1f6b71;--coral:#e0856a;--coral-l:#f7e3dc;--teal-l:#dcefef;--red:#a4482c;--ring:0 0 1px #0006,0 2px 4px #0000000a;--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);color-scheme:light}
 @property --x{syntax:'<percentage>';inherits:true;initial-value:50%}
 html{scroll-padding-top:76px;scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,'Inter Fallback',system-ui,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a,button{touch-action:manipulation}
 button{font:inherit;color:inherit}
 .w{max-width:1200px;margin:0 auto;padding:0 24px}
 h1,h2{font-weight:300;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(44px,7vw,88px)}h2{font-size:clamp(34px,5vw,60px)}
-h3{font-weight:500;font-size:18px;line-height:1.3}h4{font-weight:500;font-size:16px}
+h3{font-weight:500;font-size:18px;line-height:1.3}h4,.h4{font-weight:500;font-size:16px;line-height:inherit;letter-spacing:inherit;text-wrap:wrap}
 p{color:var(--mut);text-wrap:pretty}
 .logo{font-weight:700;font-size:24px;letter-spacing:-.02em;color:var(--teal);text-decoration:none}.logo b{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;padding:11px 20px;border-radius:9999px;cursor:pointer;text-decoration:none;user-select:none;-webkit-user-select:none;white-space:nowrap;transition:background-color .2s ease,border-color .2s ease,transform 160ms var(--ease-out)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,'Inter Fallback',sans-serif;padding:11px 20px;border-radius:9999px;cursor:pointer;text-decoration:none;user-select:none;-webkit-user-select:none;white-space:nowrap;transition:background-color .2s ease,border-color .2s ease,transform 160ms var(--ease-out)}
 .btn.k{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.lg{padding:15px 28px;font-size:15px}
 .btn:active:not(:disabled),.chip:active:not(:disabled),.opt:active,.seg button:active,.tabs button:active{transform:scale(.97)}
@@ -34,15 +37,15 @@ p{color:var(--mut);text-wrap:pretty}
   .spot::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),#3a9ba01f,transparent 45%);opacity:0;transition:opacity .3s ease}.spot:hover::after{opacity:1}}
 .spot{position:relative}
 .lbl{display:block;font-size:13px;color:var(--mut);margin-top:10px}
-input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:400 16px Inter;margin:6px 0 12px;background:var(--bg)}
+input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:400 16px Inter,'Inter Fallback';margin:6px 0 12px;background:var(--bg)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .chips.strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.strip .chip{flex:none}
-.chip{padding:8px 16px;border:1px solid var(--line);border-radius:9999px;background:#fff;font:500 14px Inter;cursor:pointer;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform 160ms var(--ease-out)}
+.chip{padding:8px 16px;border:1px solid var(--line);border-radius:9999px;background:#fff;font:500 14px Inter,'Inter Fallback';cursor:pointer;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform 160ms var(--ease-out)}
 .chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip:disabled{color:#c3beb7;text-decoration:line-through;cursor:not-allowed;background:var(--tp)}
-.badge{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:9999px;font:500 13px Inter;background:var(--coral-l);color:var(--red)}
+.badge{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:9999px;font:500 13px Inter,'Inter Fallback';background:var(--coral-l);color:var(--red)}
 .badge.ok{background:var(--teal-l);color:var(--teal-d)}.badge.off{background:var(--tp);color:var(--mut)}
-.via{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.via span{padding:5px 12px;border-radius:9999px;background:var(--teal-l);color:var(--teal-d);font:500 12px Inter}
+.via{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.via span{padding:5px 12px;border-radius:9999px;background:var(--teal-l);color:var(--teal-d);font:500 12px Inter,'Inter Fallback'}
 @keyframes rise{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
 @keyframes fade{from{opacity:0}}
 
@@ -105,9 +108,9 @@ body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b]
 .steps button.done::before{content:'✓';background:var(--teal-l);border-color:var(--teal-l);color:var(--teal-d)}
 .steps button[aria-current=step]{background:var(--tp);color:var(--ink)}.steps button[aria-current=step]::before{background:var(--ink);border-color:var(--ink);color:#fff}
 .steps button:disabled{cursor:default;opacity:.5}
-.bk-body h4{font-size:22px;font-weight:300;letter-spacing:-.01em;margin-bottom:14px}
+.bk-body .h4{font-size:22px;font-weight:300;letter-spacing:-.01em;margin-bottom:14px}
 .opts{display:grid;gap:10px}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;min-height:64px;padding:12px 18px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font:400 15px Inter;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,transform 160ms var(--ease-out)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;min-height:64px;padding:12px 18px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font:400 15px Inter,'Inter Fallback';cursor:pointer;transition:border-color .2s ease,background-color .2s ease,transform 160ms var(--ease-out)}
 .opt.sel{border-color:var(--teal);background:var(--teal-l)}
 .opt small{display:block;color:var(--mut)}.opt b{font-weight:500}
 .sum{background:var(--tp);border-radius:16px;padding:14px 16px;font-size:14px;margin-bottom:14px;display:grid;gap:2px}
@@ -189,7 +192,7 @@ body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b]
 .seg2 button{border:0;background:none;padding:7px 16px;border-radius:9999px;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;transition:background-color .2s ease,color .2s ease}
 .seg2 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--ring)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tiles div{border:1px solid var(--line);border-radius:20px;padding:20px}.tiles b{display:block;font:300 36px/1.15 Inter;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.tiles small{color:var(--mut)}
+.tiles div{border:1px solid var(--line);border-radius:20px;padding:20px}.tiles b{display:block;font:300 36px/1.15 Inter,'Inter Fallback';letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.tiles small{color:var(--mut)}
 .load{display:grid;gap:12px}.load div{display:grid;grid-template-columns:70px 1fr 44px;gap:12px;align-items:center;font-size:14px}
 .load span{height:10px;border-radius:10px;background:var(--tp);overflow:hidden}.load span i{display:block;height:100%;background:var(--teal);border-radius:10px;transform-origin:left;transform:scaleX(0);transition:transform .7s var(--ease-out)}
 .load b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
@@ -252,7 +255,7 @@ section{position:relative;padding:120px 0}
 #how{padding-bottom:168px}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .hw{background:var(--tp);border-radius:24px;padding:28px;display:grid;gap:10px;align-content:start}
-.hw .num{font:300 56px/1 Inter;letter-spacing:-.04em;color:#c9c3bc;margin-bottom:8px}.hw p{font-size:15px}
+.hw .num{font:300 56px/1 Inter,'Inter Fallback';letter-spacing:-.04em;color:#c9c3bc;margin-bottom:8px}.hw p{font-size:15px}
 .mock{margin-top:14px;min-height:92px;border-radius:18px;background:#fff;box-shadow:var(--ring);padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 .mock .chip{cursor:default}
 .mock .q{flex:1;padding:10px 16px;border-radius:9999px;border:1px solid var(--teal);box-shadow:0 0 0 4px var(--teal-l);font-size:14px}.mock .q::after{content:'';display:inline-block;width:1px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--ink);animation:pulse 1s steps(1) infinite}
@@ -280,7 +283,7 @@ section{position:relative;padding:120px 0}
 /* price */
 #price{background:var(--tp);border-radius:48px 48px 0 0}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
-.stats div{padding:24px;border-radius:24px;background:#fff;box-shadow:var(--ring)}.stats b{display:block;font:300 clamp(40px,5vw,64px)/1 Inter;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats small{display:block;margin-top:10px;color:var(--mut);font-size:14px}
+.stats div{padding:24px;border-radius:24px;background:#fff;box-shadow:var(--ring)}.stats b{display:block;font:300 clamp(40px,5vw,64px)/1 Inter,'Inter Fallback';letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats small{display:block;margin-top:10px;color:var(--mut);font-size:14px}
 .pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .pc{background:#fff;border-radius:24px;padding:32px;box-shadow:var(--ring)}
 .pc ul{list-style:none;padding:0;margin-top:16px;display:grid;gap:10px}.pc li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;font-size:15px}
@@ -369,7 +372,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="wait" hidden><div class="wt">
         <div id="wform">
-          <h4 style="font-size:22px;font-weight:300">Нет подходящего времени?</h4>
+          <h2 class="h4" style="font-size:22px;font-weight:300">Нет подходящего времени?</h2>
           <p style="font-size:14px;margin-top:6px">Оставьте пожелание — напишем, как только окно освободится.</p>
           <span class="lbl">Услуга</span><div class="chips" data-g="sv"><button type="button" class="chip sel">Стрижка</button><button type="button" class="chip">Окрашивание</button><button type="button" class="chip">Укладка</button></div>
           <span class="lbl">Мастер</span><div class="chips" data-g="m"><button type="button" class="chip">Любой</button><button type="button" class="chip sel">Анна</button><button type="button" class="chip">Игорь</button></div>
@@ -393,7 +396,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="tg" hidden><div class="tgp">
         <div class="phone"><div class="ph-top"><i></i><div>OnTime<small>бот уведомлений</small></div></div><div class="ph-body" id="tgbody"></div></div>
-        <div class="log"><h4>Что происходит</h4><ol id="tglog" aria-live="polite"></ol><button type="button" class="btn" id="tgnew">Новая заявка</button></div>
+        <div class="log"><h2 class="h4">Что происходит</h2><ol id="tglog" aria-live="polite"></ol><button type="button" class="btn" id="tgnew">Новая заявка</button></div>
       </div></div>
 
       <div class="panel" role="tabpanel" data-p="wf" hidden>
@@ -403,7 +406,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="clash" hidden><div class="cl">
         <div class="cal" id="cal"><div class="ev rec">Стрижка · Ольга<small>14:00–15:00 · запись</small></div><div class="ev pe" id="pe" tabindex="0" role="slider" aria-label="Личное событие мастера" aria-valuemin="9" aria-valuemax="18">Личное: стоматолог<small>9:00–10:00</small></div></div>
-        <div class="cl-side"><h4 style="font-size:22px;font-weight:300">Календарь Анны на завтра</h4><p style="font-size:14px">Перетащите личное событие мастера на запись. В жизни это делается в Google Календаре — OnTime заметит пересечение и напишет владельцу.</p><div id="clalert"></div></div>
+        <div class="cl-side"><h2 class="h4" style="font-size:22px;font-weight:300">Календарь Анны на завтра</h2><p style="font-size:14px">Перетащите личное событие мастера на запись. В жизни это делается в Google Календаре — OnTime заметит пересечение и напишет владельцу.</p><div id="clalert"></div></div>
       </div></div>
 
       <div class="panel" role="tabpanel" data-p="an" hidden><div class="an2">
@@ -456,6 +459,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
     <div class="cr b-only"><b>Google Calendar</b><div><span class="o">Отдельное расписание, которое забывают обновить</span><span class="n">Записи и рабочие часы — в календаре мастера, клиенту видны только реальные окна</span></div></div>
     <div class="hnd" id="hnd" tabindex="0" role="slider" aria-label="Сравнение" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
   </div>
+  <p class="cmp-tip" id="cmptip" hidden></p>
 </div></section>
 
 <section id="feat" class="b-only"><div class="w">
@@ -570,8 +574,8 @@ function bookStatus(){
 function book(anim){
   BS.innerHTML=['Услуга','Мастер и время','Контакты','Заявка'].map((s,i)=>`<button type="button" data-go="${i}" class="${i<B.st||(i===3&&B.res)?'done':''}" ${i===B.st?'aria-current="step"':''} ${canGo(i)?'':'disabled'}>${s}</button>`).join('');
   BB.innerHTML=[
-    ()=>`<h4>Выберите услугу</h4><div class="opts">${SV.map(([n,min,p],i)=>`<button type="button" class="opt ${B.sv===i?'sel':''}" data-sv="${i}"><span>${n}<small>${min} мин</small></span><b>${money(p)}</b></button>`).join('')}</div>`,
-    ()=>`<h4>Мастер и время</h4><span class="lbl">Мастер</span><div class="chips">${MS.map((m,i)=>`<button type="button" class="chip ${B.m===i?'sel':''}" data-m="${i}">${m}</button>`).join('')}</div>
+    ()=>`<h2 class="h4">Выберите услугу</h2><div class="opts">${SV.map(([n,min,p],i)=>`<button type="button" class="opt ${B.sv===i?'sel':''}" data-sv="${i}"><span>${n}<small>${min} мин</small></span><b>${money(p)}</b></button>`).join('')}</div>`,
+    ()=>`<h2 class="h4">Мастер и время</h2><span class="lbl">Мастер</span><div class="chips">${MS.map((m,i)=>`<button type="button" class="chip ${B.m===i?'sel':''}" data-m="${i}">${m}</button>`).join('')}</div>
       <span class="lbl">Дата</span><div class="chips strip">${DAYS.map((d,i)=>`<button type="button" class="chip ${B.d===i?'sel':''}" data-d="${i}">${d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric'})}</button>`).join('')}</div>
       <span class="lbl">Время — занятые окна из календаря мастера недоступны</span><div class="chips">${TIMES.map((t,i)=>`<button type="button" class="chip ${B.tm===t?'sel':''}" data-t="${t}" ${taken(i)?'disabled':''}>${t}</button>`).join('')}</div>
       <button type="button" class="btn k" data-go="2" ${canGo(2)?'':'disabled'}>Продолжить</button>`,
@@ -795,7 +799,7 @@ CW.addEventListener('pointerdown',e=>{
   CW.setPointerCapture(e.pointerId);mv(e);
   const up=()=>{CW.removeEventListener('pointermove',mv);CW.removeEventListener('pointerup',up);CW.removeEventListener('pointercancel',up)};
   CW.addEventListener('pointermove',mv);CW.addEventListener('pointerup',up);CW.addEventListener('pointercancel',up)});
-if(TAP.matches){setX(100);$('#cmptip').textContent='Нажмите на таблицу, чтобы сравнить'}
+if(TAP.matches){setX(100);const tip=$('#cmptip');tip.textContent='Нажмите на таблицу, чтобы сравнить';tip.hidden=false}
 HND.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();CW.classList.remove('hint');setX(+HND.getAttribute('aria-valuenow')+d)}});
 
 /* signup */
