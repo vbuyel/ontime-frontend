@@ -136,7 +136,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 /* AI administrator on the public booking page: brand orb + Gemini/ChatGPT-style chat */
 .chat,.chat-fab{--orb:radial-gradient(circle at 30% 25%,#fdf7f2,transparent 45%),radial-gradient(circle at 72% 70%,var(--coral),transparent 60%),linear-gradient(140deg,var(--teal),var(--teal-d));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* grainy orb, as in the call widgets people know */
-.orb-box{position:relative;isolation:isolate;border-radius:50%;overflow:hidden;background:var(--orb)}
+.orb-box{position:relative;isolation:isolate;border-radius:50%;overflow:hidden;clip-path:circle(50%);background:var(--orb)}
 .orb-box::after{content:'';position:absolute;inset:0;z-index:1;background:var(--grain);mix-blend-mode:soft-light;opacity:.9;pointer-events:none}
 .chat-fab{position:fixed;right:24px;bottom:24px;z-index:10;display:inline-flex;align-items:center;gap:12px;border:0;border-radius:9999px;padding:16px 26px;background:#fff;color:var(--ink);font:500 15px var(--font);box-shadow:0 0 0 1px #0000000d,0 8px 28px #0000001a;cursor:pointer;transition:transform 160ms var(--ease-out),box-shadow .2s ease}
 .chat-fab:active{transform:scale(.97)}
