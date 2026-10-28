@@ -11,6 +11,27 @@ export type Staff = { id: number; name: string };
 /** `has_calendar`: OnTime created the master's Google calendars. */
 export type Master = Staff & { is_active: boolean; service_ids: number[]; has_calendar: boolean };
 
+/** `working_min` and `load` are null while the master's working hours are unknown (no Google calendar). */
+export type MasterLoad = {
+  staff_id: number;
+  name: string;
+  records: number;
+  booked_min: number;
+  working_min: number | null;
+  load: number | null;
+};
+export type AnalyticsPeriod = "day" | "week" | "month";
+/** `ends_at` is exclusive; `load` is the staff load in %, null while unknown. */
+export type Analytics = {
+  starts_at: string;
+  ends_at: string;
+  records: number;
+  revenue: string;
+  new_clients: number;
+  load: number | null;
+  staff: MasterLoad[];
+};
+
 export type Me = { email: string; first_name: string; last_name: string; organization: Org };
 
 export class ApiError extends Error {

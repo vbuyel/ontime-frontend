@@ -132,7 +132,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .bk .actions,.bk .err{grid-column:2/-1;margin:0}
 .bk .actions .btn{padding:8px 16px}
 .chips.strip input{width:auto;margin:0;padding:6px 12px;border-radius:9999px}
-@media(max-width:860px){.card{padding:22px}input,select,textarea{min-height:50px;font-size:16px;border-radius:12px}input[type=checkbox]{min-height:0}.btn{min-height:48px}.top{flex-wrap:wrap;height:auto;gap:10px 12px;padding:10px 16px}.tabs{order:3;width:100%}.menu{inset:62px 16px auto auto}.org{max-width:56vw}.page{padding:28px 16px 48px}.page>.hint,.page>h1+.hint{font-size:16px;margin-bottom:24px}.split{grid-template-columns:1fr}.bk{grid-template-columns:56px minmax(0,1fr)}.bk .badge{grid-column:2;justify-self:start}}
+@media(max-width:860px){.card{padding:22px}input,select,textarea{min-height:50px;font-size:16px;border-radius:12px}input[type=checkbox]{min-height:0}.btn{min-height:48px}.top{flex-wrap:wrap;height:auto;gap:10px 12px;padding:10px 16px}.tabs{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;border-radius:20px}.tabs a{padding:9px 2px;font-size:12px;text-align:center}.tabs a.active{background:var(--ink)}.tabs i{display:none}.menu{inset:62px 16px auto auto}.org{max-width:56vw}.page{padding:28px 16px 48px}.page>.hint,.page>h1+.hint{font-size:16px;margin-bottom:24px}.split{grid-template-columns:1fr}.bk{grid-template-columns:56px minmax(0,1fr)}.bk .badge{grid-column:2;justify-self:start}}
 /* AI administrator on the public booking page: brand orb + Gemini/ChatGPT-style chat */
 .chat,.chat-fab{--orb:radial-gradient(circle at 30% 25%,#fdf7f2,transparent 45%),radial-gradient(circle at 72% 70%,var(--coral),transparent 60%),linear-gradient(140deg,var(--teal),var(--teal-d));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* grainy orb, as in the call widgets people know */
@@ -184,7 +184,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .consent .actions{display:grid;grid-template-columns:1fr 1fr;margin-top:auto}
 .consent .btn{min-height:52px;font-size:15px}
 /* the landing hero's glow */
-.aura{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.aura{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow-x:clip}
 .aura i{position:absolute;width:min(46vw,640px);aspect-ratio:1;border-radius:50%;filter:blur(70px);opacity:.75;animation:drift 20s ease-in-out infinite alternate}
 .aura i:nth-child(1){left:2%;top:-8%;background:var(--teal-l)}
 .aura i:nth-child(2){right:0;top:4%;background:var(--coral-l);animation-duration:26s;animation-direction:alternate-reverse}
@@ -244,3 +244,16 @@ details{margin-top:24px}
 summary{cursor:pointer;color:var(--teal-d)}
 .bk.row{grid-template-columns:minmax(0,1fr) auto;color:inherit;text-decoration:none}
 .bk.row:hover{background:#fff;border-color:var(--teal)}
+@media(max-width:860px){.table-wrap{padding:4px 16px}.table,.table tbody{display:block}.table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}.table tr:last-child{border-bottom:0}.table td{padding:0;border:0;white-space:normal}.table td:nth-child(n+3){grid-column:1/-1}.table td:empty{display:none}}
+/* Analytics */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stat{display:grid;gap:4px;align-content:start;padding:20px;border-radius:20px;background:#fff;box-shadow:var(--ring)}
+.stat span{order:2;font-size:13px;color:var(--mut)}
+.stat b{font:300 32px/1.1 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere}
+.load{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:18px}
+.load li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.load li::after{content:'';grid-column:1/-1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--teal) var(--w),var(--teal-l) var(--w))}
+.load small{display:block;font-size:13px;color:var(--mut)}
+.load b{font-weight:500}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stat{padding:16px}.stat b{font-size:26px}}
+.copy-link{margin:0 0 20px;padding:8px 16px}
