@@ -14,6 +14,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="workflows" replace /> },
       { path: "onboarding/:step?", lazy: page(() => import("./pages/app/Onboarding").then((m) => m.Onboarding)) },
       { path: "requests", lazy: page(() => import("./pages/app/Requests").then((m) => m.Requests)) },
+      { path: "analytics", lazy: page(() => import("./pages/app/Analytics").then((m) => m.Analytics)) },
       { path: "services", lazy: page(() => import("./pages/app/Services").then((m) => m.Services)) },
       { path: "staff", lazy: page(() => import("./pages/app/Staff").then((m) => m.Staff)) },
       { path: "workflows", lazy: page(() => import("./pages/app/Workflows").then((m) => m.Workflows)) },
@@ -31,5 +32,6 @@ export const router = createBrowserRouter([
   { path: "/u/:token", lazy: page(() => import("./pages/public/UnsubscribePage").then((m) => m.UnsubscribePage)) },
   { path: "/login", lazy: page(() => import("./pages/auth/LoginPage").then((m) => m.LoginPage)) },
   { path: "/reset", lazy: page(() => import("./pages/auth/ResetPage").then((m) => m.ResetPage)) },
+  { path: "/confirm-change", lazy: page(() => import("./pages/auth/ConfirmChangePage").then((m) => m.ConfirmChangePage)) },
   { path: "*", element: <Stub title="Страница не найдена" /> },
 ]);
