@@ -7,7 +7,7 @@ import { WorkflowList } from "./Workflows";
 
 const STEPS = [
   { key: "google", title: "Google" },
-  { key: "catalog", title: "Услуги и мастера" },
+  { key: "services", title: "Услуги и мастера" },
   { key: "telegram", title: "Telegram" },
   { key: "templates", title: "Сценарии" },
 ];
@@ -52,7 +52,7 @@ export function Onboarding() {
       {params.get("error") && <p className="banner">{params.get("error")}</p>}
 
       {step === "google" && card("google", "/app/onboarding/google")}
-      {step === "catalog" && (
+      {step === "services" && (
         <section className="card">
           <h2>Добавьте услуги и мастеров</h2>
           <p className="hint">
