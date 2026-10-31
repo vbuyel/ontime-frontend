@@ -12,7 +12,7 @@ export const CARDS: Card[] = [
     title: "Telegram-бот",
     hint: "Свой бот из @BotFather. Без него клиентам пишет общий бот OnTime.",
     account: "ID бота",
-    form: <Field label="Токен бота" name="token" autoComplete="off" placeholder="123456789:AA…" />,
+    form: <Field label="Токен бота" name="token" reveal autoComplete="off" placeholder="123456789:AA…" />,
   },
   {
     kind: "google",
@@ -32,7 +32,7 @@ export const CARDS: Card[] = [
           <Field label="Порт" name="port" type="number" defaultValue={587} />
         </div>
         <Field label="Логин" name="user" autoComplete="off" />
-        <Field label="Пароль" name="password" type="password" autoComplete="new-password" />
+        <Field label="Пароль" name="password" reveal autoComplete="new-password" />
       </>
     ),
   },
