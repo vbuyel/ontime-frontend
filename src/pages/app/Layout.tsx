@@ -54,6 +54,13 @@ export function Layout() {
         </button>
         <div className="menu" id="org-menu" popover="auto" ref={menu}>
           <small>{me.data.email}</small>
+          <div className="menu-nav">
+            {SECTIONS.map(([to, label]) => (
+              <NavLink key={to} to={to} onClick={() => menu.current?.hidePopover()}>
+                {label}
+              </NavLink>
+            ))}
+          </div>
           <a href={`/b/${org.slug}`} target="_blank" rel="noreferrer" onClick={() => menu.current?.hidePopover()}>
             Открыть страницу записи ↗
           </a>
