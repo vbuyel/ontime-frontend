@@ -142,7 +142,9 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .chat-fab:active{transform:scale(.97)}
 .booking:has(.chat-fab){padding-bottom:96px}
 .chat{position:fixed;right:24px;bottom:24px;z-index:10;width:400px;height:min(600px,calc(100vh - 48px));display:flex;flex-direction:column;background:#fff;border-radius:32px;box-shadow:0 0 0 1px #0000000d,0 24px 64px #0000001f;overflow:hidden;transform-origin:bottom right;animation:chat-in .25s var(--ease-out)}
-.chat>header{display:flex;justify-content:space-between;padding:14px 14px 0}
+.chat>header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 14px 0}
+.chat .title{text-align:center;font-size:16px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.chat>header .round:last-child{grid-column:3}
 .round{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--tp);color:var(--ink);cursor:pointer;transition:background-color .2s ease,transform 160ms var(--ease-out)}
 .round:active{transform:scale(.94)}
 .chat svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -192,6 +194,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 @keyframes drift{to{transform:translate(8%,10%) scale(1.15)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes chat-in{from{opacity:0;transform:scale(.96)}}
+@keyframes chat-out{to{opacity:0;transform:scale(.96)}}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
 @keyframes orb-pulse{50%{transform:scale(.8)}}
 @media(max-width:860px){.chat-fab{right:16px;bottom:16px}.chat{inset:0;width:auto;height:auto;border-radius:0}.orb-box{width:min(220px,56vw)}}
@@ -267,3 +270,18 @@ summary{cursor:pointer;color:var(--teal-d)}
 .reveal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .reveal svg g{transform-origin:12px 12px;transition:opacity .18s ease,scale .18s var(--ease-out)}
 .reveal [aria-pressed=false] .eye-open,.reveal [aria-pressed=true] .eye-shut{opacity:0;scale:.6 .1}
+/* AI administrator: flowing brand gradient on «AI», soft glow around the message field (teal → coral, like the orb) */
+@property --glow-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes glow-spin{to{--glow-a:360deg}}
+@keyframes ai-flow{to{background-position:200% 0}}
+.ai-glow{background:linear-gradient(90deg,var(--teal),var(--coral),var(--teal)) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600;animation:ai-flow 4s linear infinite}
+.composer form{isolation:isolate}
+.composer form::before,.composer form::after{content:'';position:absolute;z-index:-1;border-radius:9999px;background:conic-gradient(from var(--glow-a),var(--teal),#f4b9a4,var(--coral),var(--teal-l),var(--teal));animation:glow-spin 6s linear infinite}
+.composer form::before{inset:-4px;filter:blur(12px);opacity:.5;transition:opacity .3s ease}
+.composer form::after{inset:-1.5px;opacity:.9}
+.composer form:focus-within::before{opacity:.95}
+.composer input{position:relative;border-color:transparent}
+.composer input:focus{border-color:transparent;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.ai-glow,.composer form::before,.composer form::after{animation:none}}
+.chat.closing{animation:chat-out .25s var(--ease-out) forwards;pointer-events:none}
+.chat-fab{animation:chat-in .25s var(--ease-out) backwards}

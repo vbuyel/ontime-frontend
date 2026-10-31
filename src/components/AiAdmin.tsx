@@ -36,6 +36,7 @@ const GREETING = "Здравствуйте! Я AI-администратор. П
 export function AiAdmin({ slug, voice: voiceEnabled }: { slug: string; voice: boolean }) {
   const [view, setView] = useState<View | null>(null);
   const [consented, setConsented] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [history, setHistory] = useState<Turn[]>([]);
   const end = useRef<HTMLLIElement>(null);
   const voice = useVoiceCall(slug);
@@ -64,9 +65,11 @@ export function AiAdmin({ slug, voice: voiceEnabled }: { slug: string; voice: bo
     return past;
   }
 
+  /** The opening animation played backwards, then the window is removed. */
   function close() {
     voice.hangUp();
-    setView(null);
+    setClosing(true);
+    setTimeout(() => (setView(null), setClosing(false)), 250);
   }
 
   if (!view)
@@ -100,7 +103,7 @@ export function AiAdmin({ slug, voice: voiceEnabled }: { slug: string; voice: bo
   const status = calling ? LABELS[voice.state] : voiceEnabled ? "Позвоните — подскажу по услугам и запишу" : "Голосовые минуты на сегодня закончились — напишите сообщение";
 
   return (
-    <section className="chat" aria-label="AI-администратор">
+    <section className={`chat${closing ? " closing" : ""}`} aria-label="AI-администратор">
       <header>
         {view === "chat" ? (
           <button className="round" aria-label="К звонку" onClick={() => setView("home")}>
@@ -109,6 +112,9 @@ export function AiAdmin({ slug, voice: voiceEnabled }: { slug: string; voice: bo
         ) : (
           <span />
         )}
+        <span className="title">
+          <span className="ai-glow">AI</span>-администратор
+        </span>
         <button className="round" aria-label="Свернуть" onClick={close}>
           {MINIMIZE}
         </button>
