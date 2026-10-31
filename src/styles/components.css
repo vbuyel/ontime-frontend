@@ -114,7 +114,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .cal-grid button.today{box-shadow:inset 0 0 0 1px var(--teal)}
 .cal-grid .sel,.cal-grid .sel:hover:not(:disabled){background:var(--ink);color:#fff}
 .cal-grid button:disabled{color:var(--mut);opacity:.35;cursor:default}
-.sum{background:var(--tp);border-radius:16px;padding:16px;font-size:14px;margin-bottom:18px;display:grid;gap:4px}
+.sum{overflow-wrap:anywhere;background:var(--tp);border-radius:16px;padding:16px;font-size:14px;margin-bottom:18px;display:grid;gap:4px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .phone{display:flex;align-items:baseline;gap:8px;font-size:15px;color:var(--ink)}
 .badge.done{background:var(--ink);color:#fff}
@@ -132,7 +132,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .bk .actions,.bk .err{grid-column:2/-1;margin:0}
 .bk .actions .btn{padding:8px 16px}
 .chips.strip input{width:auto;margin:0;padding:6px 12px;border-radius:9999px}
-@media(max-width:860px){.card{padding:22px}input,select,textarea{min-height:50px;font-size:16px;border-radius:12px}input[type=checkbox]{min-height:0}.btn{min-height:48px}.top{flex-wrap:wrap;height:auto;gap:10px 12px;padding:10px 16px}.tabs{order:3;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;border-radius:20px}.tabs a{padding:9px 2px;font-size:12px;text-align:center}.tabs a.active{background:var(--ink)}.tabs i{display:none}.menu{inset:62px 16px auto auto}.org{max-width:56vw}.page{padding:28px 16px 48px}.page>.hint,.page>h1+.hint{font-size:16px;margin-bottom:24px}.split{grid-template-columns:1fr}.bk{grid-template-columns:56px minmax(0,1fr)}.bk .badge{grid-column:2;justify-self:start}}
+@media(max-width:860px){.card{padding:22px}input,select,textarea{min-height:50px;font-size:16px;border-radius:12px}input[type=checkbox]{min-height:0}.btn{min-height:48px}.top{height:56px;gap:8px;padding:0 16px}.tabs{display:none}.menu{inset:62px 16px auto auto}.menu{max-height:calc(100dvh - 72px);overflow-y:auto}.org{min-width:0;max-width:60vw}.logo{flex:none}.page{padding:28px 16px 48px}.page>.hint,.page>h1+.hint{font-size:16px;margin-bottom:24px}.split{grid-template-columns:1fr}.bk{grid-template-columns:56px minmax(0,1fr)}.bk .badge{grid-column:2;justify-self:start}}
 /* AI administrator on the public booking page: brand orb + Gemini/ChatGPT-style chat */
 .chat,.chat-fab{--orb:radial-gradient(circle at 30% 25%,#fdf7f2,transparent 45%),radial-gradient(circle at 72% 70%,var(--coral),transparent 60%),linear-gradient(140deg,var(--teal),var(--teal-d));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* grainy orb, as in the call widgets people know */
@@ -257,3 +257,13 @@ summary{cursor:pointer;color:var(--teal-d)}
 .load b{font-weight:500}
 @media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stat{padding:16px}.stat b{font-size:26px}}
 .copy-link{margin:0 0 20px;padding:8px 16px}
+.menu-nav{display:none;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+@media(max-width:860px){.menu-nav{display:block}}
+.menu a.active{background:var(--tp);font-weight:500}
+.reveal{position:relative;display:block}
+.reveal input{padding-right:48px}
+.reveal button{position:absolute;top:6px;right:4px;bottom:14px;display:grid;place-items:center;width:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--mut);cursor:pointer}
+.reveal button:hover{color:var(--ink)}
+.reveal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.reveal svg g{transform-origin:12px 12px;transition:opacity .18s ease,scale .18s var(--ease-out)}
+.reveal [aria-pressed=false] .eye-open,.reveal [aria-pressed=true] .eye-shut{opacity:0;scale:.6 .1}
