@@ -961,7 +961,9 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return
 $$('.hd,.cmpw,.hw,.fc,.pm,.stats,.pc,.calc,.faq,.ctaw>*,.go').forEach(e=>{e.classList.add('rv');if(e.matches('.hw,.fc,.pm,.pc'))e.style.setProperty('--i',[...e.parentNode.children].indexOf(e)%3);io.observe(e)});
 CW.addEventListener('animationend',()=>CW.classList.remove('hint'));
 
-setAud(location.hash==='#biz'?'b':'c');
+const SIGNUP=location.hash==='#signup'; // «Создать аккаунт» from the login page: open the main page, then scroll down to the form
+setAud(SIGNUP||location.hash==='#biz'?'b':'c');
+if(SIGNUP){history.replaceState(null,'','#biz');scrollTo(0,0);setTimeout(()=>$('#signup').scrollIntoView({behavior:RM?'instant':'smooth'}),400)}
 </script>
 </body>
 </html>
