@@ -5,6 +5,7 @@ import { api, type Credential, type Me } from "../../api";
 
 const SECTIONS = [
   ["requests", "Заявки"],
+  ["clients", "Клиенты"],
   ["analytics", "Аналитика"],
   ["services", "Услуги"],
   ["staff", "Мастера"],

@@ -52,7 +52,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;height:64px;padding:0 24px;background:rgba(253,252,252,.82);backdrop-filter:blur(12px) saturate(180%);-webkit-backdrop-filter:blur(12px) saturate(180%);border-bottom:1px solid var(--line)}
 /* section tabs: pills with one ink indicator that slides to the active one */
 .tabs{position:relative;display:flex;gap:2px;padding:4px;border-radius:9999px;background:var(--tp);overflow-x:auto;scrollbar-width:none}
-.tabs a{position:relative;z-index:1;flex:none;padding:7px 14px;border-radius:9999px;color:var(--mut);font-size:14px;font-weight:500;text-decoration:none;transition:color .25s ease}
+.tabs a{position:relative;z-index:1;flex:none;padding:7px 11px;border-radius:9999px;color:var(--mut);font-size:14px;font-weight:500;text-decoration:none;transition:color .25s ease}
 .tabs a.active{color:#fff}
 .tabs i{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:9999px;background:var(--ink);transition:transform .35s var(--ease-out),width .35s var(--ease-out)}
 .tabs:not([data-ready]) i{transition:none}
@@ -240,7 +240,7 @@ p.ok{color:var(--teal-d);font-size:14px;margin:0 0 14px}
 .table td{padding:14px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
 .table tr:last-child td{border-bottom:0}
 .table-wrap{border-radius:24px;background:#fff;box-shadow:var(--ring);padding:4px 12px}
-.table td:first-child{white-space:normal}
+.table td:first-child{white-space:normal;overflow-wrap:anywhere}
 .json{margin:8px 0 0;padding:14px;border-radius:14px;background:var(--tp);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bk .err{margin:4px 0 0}
 details{margin-top:24px}
@@ -261,7 +261,7 @@ summary{cursor:pointer;color:var(--teal-d)}
 @media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stat{padding:16px}.stat b{font-size:26px}}
 .copy-link{margin:0 0 20px;padding:8px 16px}
 .menu-nav{display:none;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-@media(max-width:860px){.menu-nav{display:block}}
+@media(max-width:1280px){.tabs{display:none}.menu-nav{display:block}.menu{max-height:calc(100dvh - 80px);overflow-y:auto}}
 .menu a.active{background:var(--tp);font-weight:500}
 .reveal{position:relative;display:block}
 .reveal input{padding-right:48px}
@@ -285,3 +285,5 @@ summary{cursor:pointer;color:var(--teal-d)}
 @media(prefers-reduced-motion:reduce){.ai-glow,.composer form::before,.composer form::after{animation:none}}
 .chat.closing{animation:chat-out .25s var(--ease-out) forwards;pointer-events:none}
 .chat-fab{animation:chat-in .25s var(--ease-out) backwards}
+.export{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}.export .actions{display:flex;gap:8px}
+.export .hint{margin:0}
