@@ -609,8 +609,10 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
     <ol><li>Регистрация по УНП — название подставится из реестра МНС</li><li>Подключите Google Календарь</li><li>Добавьте услуги и мастеров</li></ol></div>
   <form class="su" id="su">
     <label class="lbl">УНП</label><input name="unp" required pattern="[0-9]{9}" inputmode="numeric" maxlength="9">
-    <p class="hint">Название заполнится из реестра МНС.</p>
+    <p class="hint">Название и адрес заполнятся из реестра МНС.</p>
     <label class="lbl">Название организации</label><input name="org_name" required autocomplete="organization">
+    <label class="lbl">Адрес</label><input name="address" required autocomplete="street-address" placeholder="г. Минск, пр-т Независимости, 1">
+    <label class="lbl">Телефон организации</label><input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+375 29 123-45-67">
     <div class="two"><div><label class="lbl">Фамилия</label><input name="last_name" required autocomplete="family-name"></div><div><label class="lbl">Имя</label><input name="first_name" required autocomplete="given-name"></div></div>
     <label class="lbl">Email</label><input name="email" type="email" required autocomplete="email">
     <label class="lbl">Пароль (не менее 8 символов)</label><input name="password" type="password" required minlength="8" autocomplete="new-password">
@@ -928,8 +930,11 @@ const su=$('#su'),sf=su.elements,sb=su.querySelector('button'),suerr=$('#suerr')
 const call=(path,body)=>fetch('/api'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   .then(async r=>{if(!r.ok)throw new Error((await r.json().catch(()=>null))?.detail||'Что-то пошло не так, попробуйте ещё раз');return r});
 const fail=e=>{suerr.textContent=e.message};
-sf.unp.onblur=()=>{suerr.textContent='';if(/^[0-9]{9}$/.test(sf.unp.value))call('/registry/unp/'+sf.unp.value).then(r=>r.json()).then(c=>{sf.org_name.value=c.name}).catch(fail)};
-su.onsubmit=e=>{e.preventDefault();suerr.textContent='';sb.disabled=true;call('/auth/signup',Object.fromEntries(new FormData(su))).then(()=>location.href='/app/onboarding').catch(fail).finally(()=>sb.disabled=false)};
+sf.unp.onblur=()=>{suerr.textContent='';if(/^[0-9]{9}$/.test(sf.unp.value))call('/registry/unp/'+sf.unp.value).then(r=>r.json()).then(c=>{sf.org_name.value=c.name;if(c.address)sf.address.value=c.address}).catch(fail)};
+/* +375 29 123-45-67, 375291234567, 80291234567 → +375291234567; anything else is rejected before sending */
+const phoneOf=v=>{const d=v.replace(/[\s()-]/g,'').replace(/^\+/,'').replace(/^80(?=\d{9}$)/,'375');return /^375\d{9}$/.test(d)?'+'+d:null};
+su.onsubmit=e=>{e.preventDefault();suerr.textContent='';const phone=phoneOf(sf.phone.value);if(!phone){suerr.textContent='Введите номер в формате +375 29 123-45-67';sf.phone.focus();return}
+  sb.disabled=true;call('/auth/signup',{...Object.fromEntries(new FormData(su)),address:sf.address.value.trim(),phone}).then(()=>location.href='/app/onboarding').catch(fail).finally(()=>sb.disabled=false)};
 
 /* zigzag brush under the marked word; displacement noise roughens the edges like bristles */
 $$('mark.zz').forEach((m,i)=>m.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"><filter id="zz${i}" x="-10" y="-10" width="220" height="70" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="${i+3}"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><path filter="url(#zz${i})" pathLength="1" d="M4 11 192 7 9 25 194 22 5 41 197 37"/></svg>`));
