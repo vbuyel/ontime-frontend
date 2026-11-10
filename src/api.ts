@@ -88,6 +88,8 @@ export type PendingRecord = {
   client_name: string;
   client_phone: string;
 };
+/** `email` is null when the client did not give one; `created_at` is when they were first added. */
+export type Client = { id: number; name: string; phone: string; email: string | null; created_at: string };
 export type CallbackRequest = { id: number; name: string | null; phone: string; note: string; created_at: string };
 export type CredentialKind = "telegram_bot" | "google" | "smtp";
 export type Credential = { kind: CredentialKind; external_id: string; created_at: string };

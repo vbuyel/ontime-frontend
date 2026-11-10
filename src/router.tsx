@@ -15,6 +15,7 @@ export const router = createBrowserRouter([
       { path: "onboarding/:step?", lazy: page(() => import("./pages/app/Onboarding").then((m) => m.Onboarding)) },
       { path: "requests", lazy: page(() => import("./pages/app/Requests").then((m) => m.Requests)) },
       { path: "analytics", lazy: page(() => import("./pages/app/Analytics").then((m) => m.Analytics)) },
+      { path: "clients", lazy: page(() => import("./pages/app/Clients").then((m) => m.Clients)) },
       { path: "services", lazy: page(() => import("./pages/app/Services").then((m) => m.Services)) },
       { path: "staff", lazy: page(() => import("./pages/app/Staff").then((m) => m.Staff)) },
       { path: "workflows", lazy: page(() => import("./pages/app/Workflows").then((m) => m.Workflows)) },
