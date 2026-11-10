@@ -285,5 +285,5 @@ summary{cursor:pointer;color:var(--teal-d)}
 @media(prefers-reduced-motion:reduce){.ai-glow,.composer form::before,.composer form::after{animation:none}}
 .chat.closing{animation:chat-out .25s var(--ease-out) forwards;pointer-events:none}
 .chat-fab{animation:chat-in .25s var(--ease-out) backwards}
-.export{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.export{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}.export .actions{display:flex;gap:8px}
 .export .hint{margin:0}
