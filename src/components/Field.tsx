@@ -1,16 +1,30 @@
-import { useState, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
+import { useLayoutEffect, useRef, useState, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
 import { phoneDigits } from "../format";
 
 /** `reveal`: a secret field with an eye button that shows what is typed. */
 export function Field({ label, reveal, ...input }: { label: string; reveal?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const [shown, setShown] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const keepFocus = useRef(false);
+  // tapping the eye must not close the phone keyboard: put the focus back after the type changes
+  useLayoutEffect(() => {
+    if (keepFocus.current) field.current?.focus({ preventScroll: true });
+    keepFocus.current = false;
+  }, [shown]);
   return (
     <label>
       {label}
       {reveal ? (
         <span className="reveal">
-          <input required {...input} type={shown ? "text" : "password"} />
-          <button type="button" aria-label={shown ? "Скрыть" : "Показать"} aria-pressed={shown} onClick={() => setShown(!shown)}>
+          <input ref={field} required {...input} type={shown ? "text" : "password"} />
+          <button
+            type="button"
+            aria-label={shown ? "Скрыть" : "Показать"}
+            aria-pressed={shown}
+            onPointerDown={() => (keepFocus.current = document.activeElement === field.current)}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShown(!shown)}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <g className="eye-open">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
