@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-and-build:
+    name: Typecheck & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 24 — та же версия, что в frontend.Dockerfile.
+      # cache: npm кеширует пакеты по хэшу package-lock.json.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Отдельный typecheck: скрипт build в package.json — чистый
+      # vite build, TypeScript он не проверяет.
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # Сборка — smoke-тест: ловит битые импорты и проблемы ассетов.
+      - name: Build
+        run: npm run build
