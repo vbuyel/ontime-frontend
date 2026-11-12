@@ -292,4 +292,7 @@ summary{cursor:pointer;color:var(--teal-d)}
 .daynav input{width:auto;margin:0;padding:9px 12px}
 .daynav .btn{padding:9px 16px}
 .new-record{margin:0 0 24px;max-width:640px}
-.bookings+h2{margin-top:48px}
+/* one «Экспорт» button that opens the same kind of menu as the organization one */
+.btn.drop{display:inline-flex;align-items:center;gap:8px}
+.btn.drop::after{content:'';width:6px;height:6px;margin-top:-3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg}
+.menu.export-menu{inset:auto;width:190px;max-height:none}

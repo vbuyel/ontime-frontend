@@ -8,7 +8,7 @@ import { dayOf, minskDate, price, timeOf } from "../../format";
 /** YYYY-MM-DD shifted by whole days (calendar arithmetic, so no time-zone surprises). */
 const shift = (date: string, by: number) => new Date(Date.parse(`${date}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 
-/** The second half of the «Заявки» page: everything that is already booked, one day at a time. */
+/** Everything that is already booked, one day at a time; the owner can cancel a record or create one by hand. */
 export function Records() {
   const queryClient = useQueryClient();
   const [date, setDate] = useState(minskDate);
@@ -28,7 +28,7 @@ export function Records() {
 
   return (
     <>
-      <h2>Записи</h2>
+      <h1>Записи</h1>
       <div className="export">
         <div className="daynav">
           <button className="btn" aria-label="Предыдущий день" onClick={() => setDate(shift(date, -1))}>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { api, type Client } from "../../api";
 import { minskDate } from "../../format";
 import { excelDate, xlsxBlob } from "../../xlsx";
@@ -43,6 +44,7 @@ function save(file: Blob, extension: string) {
 export function Clients() {
   const clients = useQuery({ queryKey: ["/clients"], queryFn: () => api<Client[]>("/clients") });
   const list = clients.data;
+  const menu = useRef<HTMLDivElement>(null);
 
   return (
     <>
@@ -55,15 +57,23 @@ export function Clients() {
             <span className="hint">Всего: {list.length}</span>
             <div className="actions">
               <button
-                className="btn"
+                className="btn drop"
+                popovertarget="export-menu"
                 disabled={list.length === 0}
-                onClick={() => save(new Blob([toCsv(list)], { type: "text/csv;charset=utf-8" }), "csv")}
+                onClick={(e) => {
+                  // the popover sits in the top layer, so it is placed under the button by hand
+                  const r = e.currentTarget.getBoundingClientRect();
+                  Object.assign(menu.current!.style, { top: `${r.bottom + 8}px`, right: `${innerWidth - r.right}px` });
+                }}
               >
-                Экспорт в CSV
+                Экспорт
               </button>
-              <button className="btn" disabled={list.length === 0} onClick={() => save(toXlsx(list), "xlsx")}>
-                Экспорт в Excel
-              </button>
+              <div className="menu export-menu" id="export-menu" popover="auto" ref={menu}>
+                <button onClick={() => (save(new Blob([toCsv(list)], { type: "text/csv;charset=utf-8" }), "csv"), menu.current?.hidePopover())}>
+                  CSV
+                </button>
+                <button onClick={() => (save(toXlsx(list), "xlsx"), menu.current?.hidePopover())}>Excel (.xlsx)</button>
+              </div>
             </div>
           </div>
           {list.length === 0 && <p>Клиентов пока нет. Они появятся после первой записи.</p>}
