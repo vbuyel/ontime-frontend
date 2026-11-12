@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { api, formJson, type Me, type Org } from "../../api";
 import { Field } from "../../components/Field";
 
@@ -42,6 +43,7 @@ export function Settings() {
         </form>
         <div className="stack">
           <LoginData />
+          <Sessions />
           <OwnerAlerts />
         </div>
       </div>
@@ -97,6 +99,36 @@ function LoginData() {
         Отправить письмо
       </button>
     </form>
+  );
+}
+
+/** Ends every session of this account, this device included, so it goes straight to the login page. */
+function Sessions() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const logoutAll = useMutation({
+    mutationFn: () => api("/auth/logout-all", {}),
+    onSuccess: () => {
+      queryClient.clear();
+      navigate("/login");
+    },
+  });
+  return (
+    <section className="card">
+      <h2>Сеансы</h2>
+      <p className="hint">
+        Потеряли телефон или входили на чужом компьютере? Выйдем из аккаунта на всех устройствах, включая это. Потом
+        нужно будет войти заново.
+      </p>
+      {logoutAll.error && <p className="err">{logoutAll.error.message}</p>}
+      <button
+        className="btn"
+        disabled={logoutAll.isPending}
+        onClick={() => confirm("Выйти на всех устройствах? Вам придётся войти заново.") && logoutAll.mutate()}
+      >
+        Выйти на всех устройствах
+      </button>
+    </section>
   );
 }
 

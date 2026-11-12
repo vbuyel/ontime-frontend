@@ -261,7 +261,7 @@ summary{cursor:pointer;color:var(--teal-d)}
 @media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stat{padding:16px}.stat b{font-size:26px}}
 .copy-link{margin:0 0 20px;padding:8px 16px}
 .menu-nav{display:none;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-@media(max-width:1280px){.tabs{display:none}.menu-nav{display:block}.menu{max-height:calc(100dvh - 80px);overflow-y:auto}}
+@media(max-width:1360px){.tabs{display:none}.menu-nav{display:block}.menu{max-height:calc(100dvh - 80px);overflow-y:auto}}
 .menu a.active{background:var(--tp);font-weight:500}
 .reveal{position:relative;display:block}
 .reveal input{padding-right:48px}
@@ -287,3 +287,9 @@ summary{cursor:pointer;color:var(--teal-d)}
 .chat-fab{animation:chat-in .25s var(--ease-out) backwards}
 .export{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}.export .actions{display:flex;gap:8px}
 .export .hint{margin:0}
+/* Records page: day switcher and the new-record card */
+.daynav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.daynav input{width:auto;margin:0;padding:9px 12px}
+.daynav .btn{padding:9px 16px}
+.new-record{margin:0 0 24px;max-width:640px}
+.bookings+h2{margin-top:48px}
