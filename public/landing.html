@@ -509,10 +509,37 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
 <section id="how" class="c-only"><div class="w">
   <div class="hd"><span class="eyebrow">Как это работает</span><h2>Три шага до записи</h2><p>Без звонков, регистрации и ожидания у телефона.</p></div>
-  <div class="how">
-    <div class="hw spot"><span class="num">01</span><h3>Найдите услугу</h3><p>В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</p><div class="mock" aria-hidden="true"><span class="q">маникюр</span></div></div>
-    <div class="hw spot"><span class="num">02</span><h3>Выберите окно</h3><p>Время берётся из календаря мастера — занятое просто не показывается.</p><div class="mock" aria-hidden="true"><span class="chip" style="text-decoration:line-through;color:#c3beb7;background:var(--tp)">10:00</span><span class="chip sel">14:00</span><span class="chip">16:30</span></div></div>
-    <div class="hw spot"><span class="num">03</span><h3>Получите ответ к сроку</h3><p>Имя и телефон — и заявка ушла. Статус придёт в Telegram или на Email.</p><div class="mock sw" id="sw" aria-hidden="true"><span class="badge">● Ожидает подтверждения</span><span class="badge ok">✓ Подтверждена</span></div></div>
+  <div class="vt">
+    <div class="vt-list" role="tablist" aria-label="Шаги записи">
+      <button type="button" role="tab" id="how-t1" aria-controls="how-p1" aria-selected="true" tabindex="0"><i class="vt-bar"></i><span class="vt-n">/01</span><span><span class="vt-t">Найдите услугу</span><span class="vt-d"><span>В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</span></span></span></button>
+      <button type="button" role="tab" id="how-t2" aria-controls="how-p2" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/02</span><span><span class="vt-t">Выберите окно</span><span class="vt-d"><span>Время берётся из календаря мастера — занятое просто не показывается.</span></span></span></button>
+      <button type="button" role="tab" id="how-t3" aria-controls="how-p3" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/03</span><span><span class="vt-t">Получите ответ к сроку</span><span class="vt-d"><span>Имя и телефон — и заявка ушла. Статус придёт в Telegram или на Email.</span></span></span></button>
+    </div>
+    <div class="vt-media">
+      <figure class="ph vt-fig on" role="tabpanel" id="how-p1" aria-labelledby="how-t1"><span aria-hidden="true"><b>Человек ищет услугу в телефоне</b>how-search.webp · 1600×1100</span><img src="/landing/img/how-search.webp" alt="Человек ищет услугу в телефоне" loading="lazy" decoding="async"><div class="mock" aria-hidden="true"><span class="q">маникюр</span></div></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="how-p2" aria-labelledby="how-t2"><span aria-hidden="true"><b>Мастер за работой</b>how-master.webp · 1600×1100</span><img src="/landing/img/how-master.webp" alt="Мастер за работой" loading="lazy" decoding="async"><div class="mock" aria-hidden="true"><span class="chip" style="text-decoration:line-through;color:#c3beb7;background:var(--tp)">10:00</span><span class="chip sel">14:00</span><span class="chip">16:30</span></div></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="how-p3" aria-labelledby="how-t3"><span aria-hidden="true"><b>Уведомление в Telegram на телефоне</b>how-telegram.webp · 1600×1100</span><img src="/landing/img/how-telegram.webp" alt="Уведомление в Telegram на телефоне" loading="lazy" decoding="async"><div class="mock sw" id="sw" aria-hidden="true"><span class="badge">● Ожидает подтверждения</span><span class="badge ok">✓ Подтверждена</span></div></figure>
+      <div class="vt-nav"><button type="button" data-go="-1" aria-label="Предыдущий шаг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-go="1" aria-label="Следующий шаг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    </div>
+    <p class="vt-cap" aria-hidden="true">В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</p>
+  </div>
+</div></section>
+
+<section id="feat" class="b-only"><div class="w">
+  <div class="hd"><span class="eyebrow">Возможности</span><h2>Всё для записи&nbsp;—<span class="mu">в одном месте</span></h2></div>
+  <div class="vt">
+    <div class="vt-list" role="tablist" aria-label="Возможности OnTime">
+      <button type="button" role="tab" id="feat-t1" aria-controls="feat-p1" aria-selected="true" tabindex="0"><i class="vt-bar"></i><span class="vt-n">/01</span><span><span class="vt-t">Страница записи</span><span class="vt-d"><span>Услуги, мастера и реальные окна из Google Календаря. Работает сразу после подключения.</span></span></span></button>
+      <button type="button" role="tab" id="feat-t2" aria-controls="feat-p2" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/02</span><span><span class="vt-t">Сценарии уведомлений</span><span class="vt-d"><span>Событие, задержка, условие, сообщение — в визуальном редакторе. Telegram и почта: от OnTime или ваши.</span></span></span></button>
+      <button type="button" role="tab" id="feat-t3" aria-controls="feat-p3" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/03</span><span><span class="vt-t">AI-администратор</span><span class="vt-d"><span>Отвечает клиентам в чате, Telegram и голосом, подбирает время и записывает.</span></span></span></button>
+    </div>
+    <div class="vt-media">
+      <figure class="ph vt-fig on" role="tabpanel" id="feat-p1" aria-labelledby="feat-t1"><span aria-hidden="true"><b>Клиент записывается со страницы организации</b>feat-page.webp · 1600×1100</span><img src="/landing/img/feat-page.webp" alt="Клиент записывается со страницы организации" loading="lazy" decoding="async"></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="feat-p2" aria-labelledby="feat-t2"><span aria-hidden="true"><b>Владелец настраивает уведомления на ноутбуке</b>feat-flows.webp · 1600×1100</span><img src="/landing/img/feat-flows.webp" alt="Владелец настраивает уведомления на ноутбуке" loading="lazy" decoding="async"></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="feat-p3" aria-labelledby="feat-t3"><span aria-hidden="true"><b>Клиент общается с AI-администратором</b>feat-ai.webp · 1600×1100</span><img src="/landing/img/feat-ai.webp" alt="Клиент общается с AI-администратором" loading="lazy" decoding="async"></figure>
+      <div class="vt-nav"><button type="button" data-go="-1" aria-label="Предыдущая возможность"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-go="1" aria-label="Следующая возможность"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    </div>
+    <p class="vt-cap" aria-hidden="true">Услуги, мастера и реальные окна из Google Календаря. Работает сразу после подключения.</p>
   </div>
 </div></section>
 
@@ -924,6 +951,34 @@ CW.addEventListener('pointerdown',e=>{
   CW.addEventListener('pointermove',mv);CW.addEventListener('pointerup',up);CW.addEventListener('pointercancel',up)});
 if(TAP.matches){setX(100);const tip=$('#cmptip');tip.textContent='Нажмите на таблицу, чтобы сравнить';tip.hidden=false}
 HND.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();CW.classList.remove('hint');setX(+HND.getAttribute('aria-valuenow')+d)}});
+
+/* photo slots: until the file is in /landing/img, the branded placeholder stays visible */
+$$('.ph img').forEach(i=>{const x=()=>i.remove();i.complete&&!i.naturalWidth?x():i.addEventListener('error',x)});
+
+/* vertical tabs: the active bar's fill animation is the 5 s timer, so CSS pauses autoplay on hover, keyboard focus and off-screen */
+const vio=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('vis',e.isIntersecting)),{threshold:.35});
+$$('.vt').forEach(vt=>{
+  const tabs=[...vt.querySelectorAll('[role=tab]')],figs=[...vt.querySelectorAll('.vt-fig')],list=vt.querySelector('.vt-list'),cap=vt.querySelector('.vt-cap');
+  let cur=0;
+  const go=(i,dir)=>{
+    i=(i+tabs.length)%tabs.length;if(i===cur)return;dir??=i>cur?1:-1;
+    const a=figs[cur],b=figs[i];
+    /* the new photo comes in from the side it is heading from; the old one leaves the opposite way */
+    b.style.transition='none';b.style.setProperty('--from',dir*100+'%');b.offsetWidth;b.style.transition='';
+    a.style.setProperty('--from',-dir*100+'%');a.classList.remove('on');b.classList.add('on');
+    tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1});
+    cap.textContent=tabs[i].querySelector('.vt-d').textContent;
+    list.scrollTo({left:tabs[i].offsetLeft-16,behavior:RM?'instant':'smooth'});
+    const sw=b.querySelector('#sw');if(sw){sw.classList.remove('done');setTimeout(()=>sw.classList.add('done'),900)}
+    cur=i;
+  };
+  list.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)go(tabs.indexOf(t))});
+  list.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();go(cur+d,d);tabs[cur].focus()});
+  list.addEventListener('animationend',e=>{if(e.animationName==='vtfill'&&!RM)go(cur+1,1)});
+  vt.querySelector('.vt-nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(cur+ +b.dataset.go,+b.dataset.go)});
+  figs.forEach(f=>f.addEventListener('click',()=>go(cur+1,1)));
+  vio.observe(vt);
+});
 
 /* signup */
 const su=$('#su'),sf=su.elements,sb=su.querySelector('button'),suerr=$('#suerr');
