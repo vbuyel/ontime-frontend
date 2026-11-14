@@ -88,6 +88,17 @@ export type PendingRecord = {
   client_name: string;
   client_phone: string;
 };
+/** A record of the organization's calendar; `pending` waits for the organization's answer (see «Заявки»). */
+export type OrgRecord = {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  service: string;
+  staff: string;
+  client_name: string;
+  client_phone: string;
+  status: "pending" | "confirmed";
+};
 /** `email` is null when the client did not give one; `created_at` is when they were first added. */
 export type Client = { id: number; name: string; phone: string; email: string | null; created_at: string };
 export type CallbackRequest = { id: number; name: string | null; phone: string; note: string; created_at: string };

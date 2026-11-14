@@ -22,7 +22,7 @@ body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,'Inter Fallba
 a,button{touch-action:manipulation}
 button{font:inherit;color:inherit}
 .w{max-width:1200px;margin:0 auto;padding:0 24px}
-h1,h2{font-weight:300;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+h1,h2{font-weight:500;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
 h1{font-size:clamp(44px,7vw,88px)}h2{font-size:clamp(34px,5vw,60px)}
 h3{font-weight:500;font-size:18px;line-height:1.3}h4,.h4{font-weight:500;font-size:16px;line-height:inherit;letter-spacing:inherit;text-wrap:wrap}
 p{color:var(--mut);text-wrap:pretty}
@@ -68,22 +68,6 @@ mark.br::before,mark.br2::before{inset:-.04em -.14em -.02em;border-radius:0;rota
 /* on dark, the text turns ink exactly where the paint has reached */
 #diff mark,.cta mark{color:transparent;background:linear-gradient(90deg,var(--ink) 50%,#fff 50%) 100% 0/200% 100% no-repeat;-webkit-background-clip:text;background-clip:text;transition:background-position .7s var(--ease-out) .2s}
 #diff .in mark,.cta .in mark{background-position:0 0}
-.hero mark::before{animation:wipe .7s var(--ease-out) .35s both}
-.hero mark.br::before,.hero mark.br2::before{animation-name:paint}
-@keyframes paint{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-/* zigzag strokes: an SVG path that really draws its back-and-forth passes */
-mark.zz{--mk:color-mix(in srgb,var(--teal) 28%,#fff)}
-body[data-aud=b] mark.zz{--mk:color-mix(in srgb,var(--coral) 34%,#fff)}
-mark.zz::before{content:none}
-.zz svg{position:absolute;left:-.2em;top:-.06em;z-index:-1;width:calc(100% + .4em);height:calc(100% + .1em);overflow:visible;rotate:-1.5deg}
-.zz path{fill:none;stroke:var(--mk);stroke-width:12;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s var(--ease-io) .2s}
-.in .zz path{stroke-dashoffset:0}
-.hero .zz path{animation:draw 1s var(--ease-io) .35s both}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes wipe{from{transform:scaleX(0)}to{transform:none}}
-.ich{display:inline-flex;align-items:center;vertical-align:.12em;padding:.32em .7em;border-radius:9999px;font:500 .42em/1 Inter,'Inter Fallback',sans-serif;letter-spacing:0;background:var(--ink);color:#fff;rotate:-4deg;box-shadow:0 6px 18px #0000001f;animation:pop .5s var(--ease-out) .5s both}
-.ich.ok{background:var(--teal-l);color:var(--teal-d);rotate:3deg}
-@keyframes pop{from{opacity:0;scale:.9;rotate:0deg}}
 
 /* nav */
 nav{position:sticky;top:0;z-index:50;background:rgba(253,252,252,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
@@ -101,17 +85,25 @@ body[data-aud=c] .b-only,body[data-aud=b] .c-only{display:none!important}
 .mobile-menu{display:none}
 
 /* hero */
-.hero{position:relative;isolation:isolate;padding:72px 0 120px;text-align:center;overflow:hidden}
-.aura{position:absolute;inset:0;z-index:-1;pointer-events:none;transition:transform .8s var(--ease-out)}
-.aura i{position:absolute;width:min(46vw,640px);aspect-ratio:1;border-radius:50%;filter:blur(70px);opacity:.75;transition:background-color .8s ease;animation:drift 20s ease-in-out infinite alternate}
-.aura i:nth-child(1){left:2%;top:-8%;background:var(--teal-l)}
-.aura i:nth-child(2){right:0;top:4%;background:var(--coral-l);animation-duration:26s;animation-direction:alternate-reverse}
-.aura i:nth-child(3){left:32%;top:38%;background:#efe9e2;animation-duration:32s}
-body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b] .aura i:nth-child(2){background:var(--teal-l)}
-@keyframes drift{to{transform:translate(8%,10%) scale(1.15)}}
-.kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:9999px;background:#fff;box-shadow:var(--ring);font-size:13px;font-weight:500;color:var(--teal-d);margin-bottom:24px}
+/* hero: design-canvas look — grid, selection frame with handles, collaborators' cursors */
+.hero{position:relative;isolation:isolate;padding:64px 0 120px;text-align:center;overflow:hidden;--ac:var(--teal);--acd:var(--teal-d)}
+body[data-aud=b] .hero{--ac:var(--coral);--acd:var(--red)}
+.hero::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 14%,transparent),transparent) 50% 22%/min(900px,120vw) 520px no-repeat,linear-gradient(var(--line) 1px,transparent 1px) 50% 0/44px 44px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 50% 0/44px 44px;-webkit-mask:radial-gradient(ellipse 75% 60% at 50% 25%,#000 35%,transparent);mask:radial-gradient(ellipse 75% 60% at 50% 25%,#000 35%,transparent);transition:background .6s ease}
+.fh{position:relative;max-width:980px;margin:0 auto;padding:30px 0}
+.fh h1{font-size:clamp(36px,9.6vw,116px);font-weight:500;line-height:.9;letter-spacing:-.055em;text-transform:uppercase}
+.fh h1>span{animation:rise .6s var(--ease-out) both}
+.fsel{position:relative;display:table;margin:.16em auto 0;padding:.02em .14em .06em}
+.fsel::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--ac) 30%,#fff);outline:2px solid var(--ac);transform-origin:left;animation:wipe .7s var(--ease-out) .35s both}
+.fsel::after{content:'';position:absolute;inset:-5px;--h:linear-gradient(#fff,#fff);--o:linear-gradient(var(--ac),var(--ac));background:var(--h) 1px 1px/8px 8px,var(--h) calc(100% - 1px) 1px/8px 8px,var(--h) 1px calc(100% - 1px)/8px 8px,var(--h) calc(100% - 1px) calc(100% - 1px)/8px 8px,var(--o) 0 0/10px 10px,var(--o) 100% 0/10px 10px,var(--o) 0 100%/10px 10px,var(--o) 100% 100%/10px 10px;background-repeat:no-repeat;animation:fade .3s ease .95s both}
+@keyframes wipe{from{transform:scaleX(0)}}
+.cur{position:absolute;inset:0;pointer-events:none;transition:transform .8s var(--ease-out)}
+.cu{position:absolute;display:flex;align-items:flex-start;gap:2px;text-align:left;animation:fly .9s var(--ease-out) var(--d,.9s) both,bob 7s ease-in-out calc(var(--d,.9s) + .9s) infinite alternate}
+.cu svg{width:22px;height:22px;fill:var(--c);stroke:#fff;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0003)}
+.cu b{margin-top:16px;padding:5px 10px;border-radius:9999px 9999px 9999px 4px;background:var(--c);color:#fff;font-size:13px;font-weight:500;letter-spacing:0;white-space:nowrap;box-shadow:0 6px 16px #0000002a}
+.cu small{margin-left:6px;font-size:11px;font-weight:500;opacity:.8}
+@keyframes fly{from{opacity:0;translate:var(--fx,60px) var(--fy,40px)}}
+@keyframes bob{to{transform:translate(var(--bx,-14px),var(--by,10px))}}
 @keyframes pulse{50%{opacity:.35}}
-.hero h1{max-width:960px;margin:0 auto}
 .sub{font-size:clamp(17px,2vw,21px);max-width:620px;margin:22px auto 30px;line-height:1.45}
 .find{display:flex;gap:6px;max-width:560px;margin:0 auto;padding:6px;border:1px solid var(--line);border-radius:9999px;background:#fff;box-shadow:0 2px 10px #0000000a;transition:border-color .2s ease,box-shadow .2s ease}
 .find:focus-within{border-color:var(--teal);box-shadow:0 0 0 4px var(--teal-l)}
@@ -143,7 +135,7 @@ body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b]
 .steps button.done::before{content:'✓';background:var(--teal-l);border-color:var(--teal-l);color:var(--teal-d)}
 .steps button[aria-current=step]{background:var(--tp);color:var(--ink)}.steps button[aria-current=step]::before{background:var(--ink);border-color:var(--ink);color:#fff}
 .steps button:disabled{cursor:default;opacity:.5}
-.bk-body .h4{font-size:22px;font-weight:300;letter-spacing:-.01em;margin-bottom:14px}
+.bk-body .h4{font-size:22px;font-weight:500;letter-spacing:-.01em;margin-bottom:14px}
 .opts{display:grid;gap:10px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;min-height:64px;padding:12px 18px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font:400 15px Inter,'Inter Fallback';cursor:pointer;transition:border-color .2s ease,background-color .2s ease,transform 160ms var(--ease-out)}
 .opt.sel{border-color:var(--teal);background:var(--teal-l)}
@@ -227,7 +219,7 @@ body[data-aud=b] .aura i:nth-child(1){background:var(--coral-l)}body[data-aud=b]
 .seg2 button{border:0;background:none;padding:7px 16px;border-radius:9999px;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;transition:background-color .2s ease,color .2s ease}
 .seg2 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--ring)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tiles div{border:1px solid var(--line);border-radius:20px;padding:20px}.tiles b{display:block;font:300 36px/1.15 Inter,'Inter Fallback';letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.tiles small{color:var(--mut)}
+.tiles div{border:1px solid var(--line);border-radius:20px;padding:20px}.tiles b{display:block;font:500 36px/1.15 Inter,'Inter Fallback';letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.tiles small{color:var(--mut)}
 .load{display:grid;gap:12px}.load div{display:grid;grid-template-columns:70px 1fr 44px;gap:12px;align-items:center;font-size:14px}
 .load span{height:10px;border-radius:10px;background:var(--tp);overflow:hidden}.load span i{display:block;height:100%;background:var(--teal);border-radius:10px;transform-origin:left;transform:scaleX(0);transition:transform .7s var(--ease-out)}
 .load b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
@@ -240,38 +232,21 @@ section{position:relative;padding:120px 0}
 .rv{opacity:0;transform:translateY(20px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:calc(var(--i,0)*60ms)}.rv.in{opacity:1;transform:none}
 
 /* marquee */
-.mq{padding:8px 0 48px;text-align:center}
-.mq p{font-size:14px;margin-bottom:20px}
-.mq-v{overflow:hidden;padding:10px 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mq{padding:48px 0 56px;text-align:center}
+.mq p{font-size:16px;margin-bottom:28px}
+.mq-v{overflow:hidden;padding:16px 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .mq-t{display:flex;width:max-content;animation:mq 36s linear infinite}
 .mq-v:hover .mq-t{animation-play-state:paused}
-.mq-t ul{display:flex;gap:56px;padding:0 28px;list-style:none}
-.mq-t li{display:flex;align-items:center;gap:10px;color:#a8a29b;font-size:17px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;transition:color .2s ease}
-.mq-t svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mq-t ul{display:flex;gap:72px;padding:0 36px;list-style:none}
+.mq-t li{display:flex;align-items:center;gap:14px;color:#a8a29b;font-size:24px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;transition:color .2s ease}
+.mq-t svg{flex:none;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .mq-t svg.brand{fill:currentColor;stroke:none;transition:color .2s ease}
 @media(hover:hover) and (pointer:fine){.mq-t li:hover{color:var(--ink)}.mq-t li:hover .brand{color:var(--c)}}
 @keyframes mq{to{transform:translateX(-50%)}}
 
-/* catalog */
-#catalog{background:var(--tp);border-radius:48px 48px 0 0}
-.hd-row{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:28px}.hd-row .hd{margin:0}
-.tick{display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:9999px;background:#fff;box-shadow:var(--ring);font-size:14px;max-width:100%;overflow:hidden}
-.tick b{flex:none;font-weight:500;color:var(--teal-d)}.tick span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
-.lc{display:flex;flex-direction:column;gap:14px;background:#fff;border-radius:24px;padding:24px;box-shadow:var(--ring);transition:opacity .35s var(--ease-out),transform .35s var(--ease-out),box-shadow .25s ease;transition-delay:calc(var(--i)*40ms),calc(var(--i)*40ms),0s}
-@starting-style{.lc{opacity:0;transform:translateY(10px)}}
-@media(hover:hover) and (pointer:fine){.lc:hover{transform:translateY(-3px);box-shadow:0 0 1px #0006,0 16px 36px #1f6b711a;transition-delay:0s}}
-.lc header{display:flex;justify-content:space-between;align-items:start;gap:12px}
-.lc header small{display:block;margin-top:2px;font-size:13px;color:var(--mut)}
-.lc header b{font-weight:500;font-size:15px;white-space:nowrap}
-.lc .now{font-size:14px;color:var(--ink)}
-.lc .dl{padding:10px 12px;border-radius:12px;background:var(--teal-l);color:var(--teal-d);font-size:13px;line-height:1.45}
-.lc .tags{display:flex;flex-wrap:wrap;gap:6px}.lc .tags span{padding:4px 10px;border-radius:9999px;background:var(--tp);color:var(--mut);font-size:12px}
-.lc .btn{margin-top:auto;align-self:flex-start}
-.cat-note{margin-top:20px;font-size:13px}
-
 /* comparison */
 #diff{background:var(--ink);color:#fff;border-radius:48px 48px 0 0;margin-top:-48px}
+body[data-aud=b] #diff{margin-top:0}
 #diff .hd p{color:#bdb7ae}#diff .eyebrow{color:var(--teal-l)}
 .cmpw{position:relative;border-radius:28px;background:#111;border:1px solid #232323;padding:12px 0;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .cmpw.hint{animation:nudge 2.2s var(--ease-io)}
@@ -279,7 +254,7 @@ section{position:relative;padding:120px 0}
 .cmp-hd{display:flex;justify-content:space-between;padding:10px 32px 14px;font-size:13px;font-weight:500;color:#8a847c}.cmp-hd span:last-child{color:var(--teal-l)}
 .cr{padding:16px 0;border-top:1px solid #232323}
 .cr b{display:block;padding:0 32px;font-weight:500;font-size:13px;color:#8a847c;margin-bottom:6px}
-.cr div{display:grid;font-size:clamp(16px,1.8vw,20px);line-height:1.35;font-weight:300}
+.cr div{display:grid;font-size:clamp(16px,1.8vw,20px);line-height:1.35;font-weight:400}
 .cr div span{grid-area:1/1}
 .cr .o{padding:0 calc(50% + 24px) 0 32px;color:#77716a;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
 .cr .n{padding:0 32px 0 calc(50% + 24px);color:#fff;clip-path:inset(0 0 0 var(--x))}.cr .n::before{content:'✓ ';color:var(--teal)}
@@ -288,10 +263,55 @@ section{position:relative;padding:120px 0}
 .cmp-tip{margin-top:16px;font-size:13px;color:#8a847c}
 
 /* client: how it works */
-#how{padding-bottom:168px}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.hw{background:var(--tp);border-radius:24px;padding:28px;display:grid;gap:10px;align-content:start}
-.hw .num{font:300 56px/1 Inter,'Inter Fallback';letter-spacing:-.04em;color:#c9c3bc;margin-bottom:8px}.hw p{font-size:15px}
+#how,#feat{padding-bottom:168px}
+
+/* bento: modular tiles, photos mixed with short facts */
+#life{padding-top:40px}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(220px,auto);grid-auto-flow:dense;gap:16px}
+.bt{position:relative;overflow:hidden;border-radius:28px;background:var(--tp);padding:28px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.bt.x2{grid-column:span 2;grid-row:span 2}.bt.w2{grid-column:span 2}
+.bt h3{font-size:24px;letter-spacing:-.02em;line-height:1.15}.bt p{font-size:15px}
+.bt.teal{background:var(--teal-l)}.bt.teal p{color:var(--teal-d)}
+.bt.coral{background:var(--coral-l)}.bt.coral p{color:var(--red)}
+.bt.dark{background:var(--ink);color:#fff}.bt.dark p{color:#bdb7ae}
+.bt .chips{margin:6px 0 0}.bt .chip{cursor:default}.bt.dark .chip:not(.sel){color:var(--ink)}
+.cap{position:absolute;left:14px;bottom:14px;z-index:1;max-width:calc(100% - 28px);padding:10px 16px;border-radius:16px;background:rgba(253,252,252,.72);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);box-shadow:var(--ring);font-weight:500;font-size:14px;line-height:1.35;text-align:left;color:var(--ink)}
+
+/* photo slot: a branded placeholder that the photo covers once /landing/img/<name>.webp exists */
+.ph{position:relative;margin:0;overflow:hidden;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center;font-size:13px;color:var(--mut);background:radial-gradient(120% 90% at 15% 0%,var(--teal-l),transparent 60%),radial-gradient(90% 80% at 100% 100%,var(--coral-l),transparent 60%),#efebe6}
+.ph>span{display:grid;justify-items:center;gap:6px}
+.ph>span::before{content:'';width:34px;height:34px;background:currentColor;opacity:.55;-webkit-mask:var(--cam) center/contain no-repeat;mask:var(--cam) center/contain no-repeat;--cam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3.5 8h3.5l2-3h6l2 3h3.5v11h-17z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
+.ph b{font-weight:500;font-size:14px;color:var(--ink)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease-out)}
+@media(hover:hover) and (pointer:fine){.bt.ph:hover img,.vt-fig:hover img{transform:scale(1.03)}}
+
+/* vertical tabs with a photo per tab; the bar's fill animation is the autoplay timer */
+.vt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center}
+.vt-list{display:grid;padding-left:22px}
+.vt-list button{position:relative;display:flex;gap:16px;align-items:flex-start;padding:26px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:#a8a29b;transition:color .3s ease}
+.vt-list button:first-child{border-top:0}
+.vt-list button[aria-selected=true]{color:var(--ink)}
+@media(hover:hover) and (pointer:fine){.vt-list button:hover{color:var(--ink)}.vt-nav button:hover{background:#fff}}
+.vt-n{margin-top:.95em;font:500 11px/1 Inter,'Inter Fallback';letter-spacing:.04em;font-variant-numeric:tabular-nums;opacity:.7}
+.vt-t{display:block;font-size:clamp(24px,2.6vw,34px);font-weight:500;letter-spacing:-.025em;line-height:1.15}
+.vt-d{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease-out)}
+.vt-d>span{min-height:0;overflow:hidden;padding-top:10px;max-width:400px;font-size:16px;color:var(--mut);opacity:0;transition:opacity .3s ease}
+[aria-selected=true] .vt-d{grid-template-rows:1fr}[aria-selected=true] .vt-d>span{opacity:1}
+.vt-bar{--p0:scaleY(0);position:absolute;left:-22px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--line);overflow:hidden}
+.vt-bar::after{content:'';position:absolute;inset:0;background:var(--ink);transform:var(--p0);transform-origin:left top}
+[aria-selected=true] .vt-bar::after{animation:vtfill 5s linear both}
+.vt:not(.vis) .vt-bar::after,.vt:has(:focus-visible) .vt-bar::after{animation-play-state:paused}
+@media(hover:hover){.vt:hover .vt-bar::after{animation-play-state:paused}}
+@keyframes vtfill{from{transform:var(--p0)}to{transform:none}}
+.vt-media{position:relative;aspect-ratio:16/11;border-radius:36px;overflow:hidden;background:var(--tp);box-shadow:0 0 0 1px #0000000a,0 24px 60px -24px #0000002e}
+.vt-fig{position:absolute;inset:0;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(var(--from,100%));transition:transform .6s var(--ease-out),opacity .45s ease,visibility 0s .6s}
+.vt-fig.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.vt-fig .mock{position:absolute;left:20px;bottom:20px;z-index:1;margin:0;min-height:0;width:min(300px,calc(100% - 140px));background:rgba(253,252,252,.75);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%)}
+.vt-nav{position:absolute;right:20px;bottom:20px;z-index:2;display:flex;gap:8px}
+.vt-nav button{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:rgba(253,252,252,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--ring);transition:background-color .2s ease,transform 160ms var(--ease-out)}
+.vt-nav button:active{transform:scale(.92)}
+.vt-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vt-cap{display:none}
 .mock{margin-top:14px;min-height:92px;border-radius:18px;background:#fff;box-shadow:var(--ring);padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 .mock .chip{cursor:default}
 .mock .q{flex:1;padding:10px 16px;border-radius:9999px;border:1px solid var(--teal);box-shadow:0 0 0 4px var(--teal-l);font-size:14px}.mock .q::after{content:'';display:inline-block;width:1px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--ink);animation:pulse 1s steps(1) infinite}
@@ -303,45 +323,9 @@ section{position:relative;padding:120px 0}
 .biz-link{display:inline-block;margin-top:28px;color:var(--ink);font-size:15px;font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px;transition:text-decoration-color .2s ease}
 @media(hover:hover) and (pointer:fine){.biz-link:hover{text-decoration-color:var(--ink)}}
 
-/* bento */
-.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.fc{position:relative;background:var(--tp);border-radius:24px;padding:28px;display:grid;gap:10px;align-content:start;overflow:hidden;transition:transform .3s var(--ease-out)}
-.fc p{font-size:15px}
-.fc .ic{display:block;width:36px;height:36px;border-radius:12px;background:var(--teal);margin-bottom:8px}.fc:nth-child(3n+2) .ic{background:var(--coral)}.fc:nth-child(3n) .ic{background:var(--ink)}
-.fc.big{grid-column:span 2;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
-.page{border-radius:18px;background:#fff;box-shadow:var(--ring);padding:14px;display:grid;gap:8px;font-size:13px}
-.page .url{padding:6px 10px;border-radius:9999px;background:var(--tp);color:var(--mut);font-size:12px}
-.page div{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
-.fc.dk{background:var(--ink);color:#fff;text-decoration:none}.fc.dk p{color:#bdb7ae}.fc.dk .ic{background:var(--teal)}
-.fc.dk h3::after{content:' →';display:inline-block;transition:transform .25s var(--ease-out)}
-@media(hover:hover) and (pointer:fine){.fc:hover{transform:translateY(-3px)}.fc.dk:hover h3::after{transform:translateX(4px)}}
-
-/* price */
-#price{background:var(--tp);border-radius:48px 48px 0 0}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
-.stats div{padding:24px;border-radius:24px;background:#fff;box-shadow:var(--ring)}.stats b{display:block;font:300 clamp(40px,5vw,64px)/1 Inter,'Inter Fallback';letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats small{display:block;margin-top:10px;color:var(--mut);font-size:14px}
-.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.pc{background:#fff;border-radius:24px;padding:32px;box-shadow:var(--ring)}
-.pc ul{list-style:none;padding:0;margin-top:16px;display:grid;gap:10px}.pc li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px;font-size:15px}
-.pc li b{font-weight:500}.pc .note{margin-top:16px;font-size:14px}
-
 /* hero trust line */
 .trust{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 20px;margin-top:18px;padding:0;list-style:none;font-size:14px;color:var(--mut)}
 .trust li::before{content:'✓ ';color:var(--teal)}
-
-/* promises */
-.pms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.pm{display:grid;gap:10px;align-content:start;padding:28px;border-radius:24px;border:1px solid var(--line)}
-.pm p{font-size:15px}
-.pm .chk{margin-top:6px;padding:12px 14px;border-radius:14px;background:var(--tp);font-size:13px;line-height:1.45;color:var(--ink)}.pm .chk b{display:block;font-weight:500;color:var(--teal-d)}
-
-/* commission calculator */
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:16px;padding:32px;border-radius:24px;background:#fff;box-shadow:var(--ring)}
-.calc label{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;color:var(--mut);margin-bottom:18px}.calc output{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
-.calc input{grid-column:1/-1;margin:4px 0 0;padding:0;border:0;background:none;accent-color:var(--teal)}
-.calc-out{display:grid;gap:12px;align-content:center}
-.calc-out div{padding:20px;border-radius:20px;background:var(--tp)}.calc-out div.ok{background:var(--teal-l);color:var(--teal-d)}
-.calc-out b{display:block;font:300 clamp(32px,4vw,48px)/1.1 Inter,'Inter Fallback';letter-spacing:-.02em;font-variant-numeric:tabular-nums}.calc-out small{font-size:14px}
 
 /* faq */
 #faq{padding-bottom:168px}
@@ -379,16 +363,24 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   .menu-panel a{color:var(--ink);text-decoration:none;padding:13px 16px;border-radius:14px}.menu-panel a:active{background:var(--tp)}.menu-panel .btn{margin-top:6px;display:flex}
   .bk,.wt,.ai,.tgp,.cl{grid-template-columns:minmax(0,1fr)}
   .steps{grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.steps button{flex-direction:column;gap:4px;padding:8px 4px;font-size:11px;text-align:center}
-  .tiles,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .bento,.how{grid-template-columns:minmax(0,1fr)}.fc.big{grid-column:auto;grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(180px,auto)}.bt.x2{grid-row:span 1;aspect-ratio:1}
+  .vt{grid-template-columns:minmax(0,1fr);gap:16px}
+  .vt-media{order:-1;aspect-ratio:4/3;border-radius:28px}
+  .vt-list{display:flex;gap:6px;padding:2px;overflow-x:auto;scrollbar-width:none}
+  .vt-list button,.vt-list button:first-child{flex:none;padding:10px 18px;border:1px solid var(--line);border-radius:9999px;overflow:hidden;color:var(--mut);transition:color .25s ease,background-color .25s ease,transform 160ms var(--ease-out)}
+  .vt-list button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .vt-list button:active{transform:scale(.97)}
+  .vt-n,.vt-d{display:none}.vt-t{font-size:15px;letter-spacing:0}
+  .vt-bar{--p0:scaleX(0);left:18px;right:18px;top:auto;bottom:5px;width:auto;height:2px;background:none}.vt-bar::after{background:#ffffff8c}
+  .vt-cap{display:block;font-size:16px;min-height:3em;padding:0 4px}
   .ctaw{grid-template-columns:minmax(0,1fr);gap:36px}
-  .pms,.calc{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){
   .w{padding:0 16px}
-  .ich{font-size:.6em}
   nav .logo{font-size:21px}.seg button{padding:7px 12px;font-size:13px}
-  .hero{padding:44px 0 72px}.sub{margin:18px auto 24px}.kicker{margin-bottom:18px}
+  .hero{padding:40px 0 72px}.sub{margin:18px auto 24px}
+  .fh{padding:44px 0}.cu b{font-size:12px}.cu small{display:none}.cu:nth-child(odd){right:0!important;top:-4px!important}.cu:nth-child(even){left:0!important;bottom:-4px!important}
   .stage{margin-top:36px;border-radius:24px}.panel{padding:16px;min-height:0}.stage-ft{padding:12px 16px}.stage-ft span:last-child{display:none}
   .pair,.two{grid-template-columns:minmax(0,1fr);gap:0}
   .ai{padding:16px}.orbbox{width:170px}
@@ -396,38 +388,43 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   .cal{margin-left:40px}
   .tiles b{font-size:26px}.tiles div{padding:14px}
   section{padding:72px 0}.hd{margin-bottom:32px}.hd p{font-size:16px}
-  #catalog,#diff,#price,.cta,#go{border-radius:32px 32px 0 0}
+  #diff,.cta,#go{border-radius:32px 32px 0 0}
   .cmpw{cursor:pointer;transition:--x .7s var(--ease-io)}.cr .o,.cr .n,.cr b{padding:0 20px}
   .cr{padding:14px 0}.cmp-hd{padding:8px 20px 12px}
-  .stats div{padding:18px}.pc,form.su,.calc,.pm{padding:22px}
+  form.su{padding:22px}
+  .mq{padding:32px 0 40px}.mq-t li{font-size:20px}.mq-t svg{width:26px;height:26px}.mq-t ul{gap:48px;padding:0 24px}
   .ft{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 16px}.ft>div:first-child{grid-column:1/-1}
   #faq{padding-bottom:120px}.faq summary{padding:18px 20px}.faq details p{padding:0 20px 18px}
 }
 @media(prefers-reduced-motion:reduce){
   *,::before,::after{animation-duration:1ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
-  .rv{transform:none;transition:opacity .3s ease}mark,mark::before,.zz path{transition:none!important}.lc{transform:none!important}
+  .rv{transform:none;transition:opacity .3s ease}mark,mark::before{transition:none!important}.lc{transform:none!important}
   .mq-v{mask-image:none;-webkit-mask-image:none}.mq-t{width:auto;flex-wrap:wrap;justify-content:center}.mq-t ul{flex-wrap:wrap;justify-content:center}.mq-t ul+ul{display:none}
+  .vt-fig{transform:none!important;transition:opacity .3s ease,visibility 0s .3s}.vt-fig.on{transition-delay:0s}
+  .vt [aria-selected=true] .vt-bar::after{animation:none!important;transform:none}.ph img{transition:none}
 }
+@media(prefers-reduced-transparency:reduce){.cap,.vt-fig .mock,.vt-nav button{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 </head>
 <body data-aud="c">
 <nav><i class="prog" id="prog"></i><div class="w">
   <a class="logo" href="#top">On<b>Time</b></a>
   <div class="seg" aria-label="Для кого"><i></i><button type="button" data-aud="c" aria-pressed="true">Клиентам</button><button type="button" data-aud="b" aria-pressed="false">Бизнесу</button></div>
-  <div class="links"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a><a href="#faq">Вопросы</a></div>
+  <div class="links"><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a href="#faq">Вопросы</a></div>
   <div class="sp"></div>
   <a class="btn" href="/app">Войти</a>
-  <a class="btn k c-only" href="#catalog">Найти услугу</a><a class="btn k b-only" href="#signup">Подключить бизнес</a>
-  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a class="c-only" href="#catalog">Каталог</a><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a class="b-only" href="#price">Цены</a><a href="#faq">Вопросы</a><a href="/app">Войти</a><a class="btn k" href="#signup" data-biz>Подключить бизнес</a></div></details>
+  <a class="btn k c-only" href="#stage">Записаться</a><a class="btn k b-only" href="#signup">Подключить бизнес</a>
+  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a class="c-only" href="#how">Как это работает</a><a class="c-only" href="#diff">Почему OnTime</a><a class="b-only" href="#feat">Возможности</a><a class="b-only" href="#diff">Отличия</a><a href="#faq">Вопросы</a><a href="/app">Войти</a><a class="btn k" href="#signup" data-biz>Подключить бизнес</a></div></details>
 </div></nav>
 
 <header class="hero" id="top">
-  <div class="aura" id="aura" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="w">
-    <span class="kicker c-only">Запись онлайн по всей Беларуси</span><span class="kicker b-only">Пилот открыт — подключение бесплатно</span>
-    <h1><span class="c-only"><mark class="br">Быстрая</mark> запись <span class="ich" aria-hidden="true">14:00</span> <span class="mu">на услуги</span></span><span class="b-only">Запись, <span class="ich ok" aria-hidden="true">✓ Подтверждена</span> <span class="mu">которая работает</span> <mark class="zz">сама</mark></span></h1>
-    <p class="sub c-only">Только реальные окна из календаря мастера — и срок ответа, который бизнес обязан соблюсти.</p>
-    <p class="sub b-only">Заявки в Telegram, лист ожидания и AI-администратор. Без процентов с записей.</p>
+    <div class="fh">
+      <h1><span class="c-only">Запись <span class="fsel">за минуту</span></span><span class="b-only">Запись <span class="fsel">без рутины</span></span></h1>
+      <div class="cur" id="cur" aria-hidden="true"><span class="cu c-only" style="--c:var(--acd);top:2%;right:4%"><svg viewBox="0 0 24 24"><path d="M4 3l15 6.6-6.4 1.9L9.6 18z"/></svg><b>Клиент<small>выбирает 14:00</small></b></span><span class="cu c-only" style="--c:var(--ink);bottom:6%;left:3%;--d:1.15s;--fx:-60px;--bx:12px;--by:-8px"><svg viewBox="0 0 24 24"><path d="M4 3l15 6.6-6.4 1.9L9.6 18z"/></svg><b>Мастер<small>подтвердил запись</small></b></span><span class="cu b-only" style="--c:var(--acd);top:2%;right:2%"><svg viewBox="0 0 24 24"><path d="M4 3l15 6.6-6.4 1.9L9.6 18z"/></svg><b>AI-администратор<small>отвечает клиенту</small></b></span><span class="cu b-only" style="--c:var(--ink);bottom:6%;left:3%;--d:1.15s;--fx:-60px;--bx:12px;--by:-8px"><svg viewBox="0 0 24 24"><path d="M4 3l15 6.6-6.4 1.9L9.6 18z"/></svg><b>Telegram<small>✓ запись подтверждена</small></b></span></div>
+    </div>
+    <p class="sub c-only">Реальные окна мастера и гарантированный срок ответа</p>
+    <p class="sub b-only">Telegram, лист ожидания и AI-администратор</p>
     <form class="find c-only" id="find" role="search"><input name="q" type="search" placeholder="Например, маникюр" aria-label="Что ищете" enterkeyhint="search"><button class="btn k">Найти</button></form>
     <div class="ha b-only"><a class="btn k lg" href="#signup">Подключить бесплатно</a><a class="btn lg" href="/app">Войти</a></div>
 
@@ -446,7 +443,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="wait" hidden><div class="wt">
         <div id="wform">
-          <h2 class="h4" style="font-size:22px;font-weight:300">Нет подходящего времени?</h2>
+          <h2 class="h4" style="font-size:22px;font-weight:500">Нет подходящего времени?</h2>
           <p style="font-size:14px;margin-top:6px">Оставьте пожелание — напишем, как только окно освободится.</p>
           <span class="lbl">Услуга</span><div class="chips" data-g="sv"><button type="button" class="chip sel">Стрижка</button><button type="button" class="chip">Окрашивание</button><button type="button" class="chip">Укладка</button></div>
           <span class="lbl">Мастер</span><div class="chips" data-g="m"><button type="button" class="chip">Любой</button><button type="button" class="chip sel">Анна</button><button type="button" class="chip">Игорь</button></div>
@@ -480,7 +477,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 
       <div class="panel" role="tabpanel" data-p="clash" hidden><div class="cl">
         <div class="cal" id="cal"><div class="ev rec">Стрижка · Ольга<small>14:00–15:00 · запись</small></div><div class="ev pe" id="pe" tabindex="0" role="slider" aria-label="Личное событие мастера" aria-valuemin="9" aria-valuemax="18">Личное: стоматолог<small>9:00–10:00</small></div></div>
-        <div class="cl-side"><h2 class="h4" style="font-size:22px;font-weight:300">Календарь Анны на завтра</h2><p style="font-size:14px">Перетащите личное событие мастера на запись. В жизни это делается в Google Календаре — OnTime заметит пересечение и напишет владельцу.</p><div id="clalert"></div></div>
+        <div class="cl-side"><h2 class="h4" style="font-size:22px;font-weight:500">Календарь Анны на завтра</h2><p style="font-size:14px">Перетащите личное событие мастера на запись. В жизни это делается в Google Календаре — OnTime заметит пересечение и напишет владельцу.</p><div id="clalert"></div></div>
       </div></div>
 
       <div class="panel" role="tabpanel" data-p="an" hidden><div class="an2">
@@ -499,20 +496,59 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   <ul><li style="--c:#4285F4"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/></svg>Google Календарь</li><li style="--c:#26A5E4"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>Telegram</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>Почта</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>Реестр МНС по УНП</li><li style="--c:#FC3F1D"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true" fill-rule="evenodd"><path d="M12 1a8 8 0 0 0-8 8c0 5.6 6.4 12.4 7.3 13.4a1 1 0 0 0 1.4 0C13.6 21.4 20 14.6 20 9a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>Яндекс Карты</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Голосовой AI</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h2.5a2 2 0 0 1 2 2v5"/></svg>Визуальные сценарии</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Лист ожидания</li></ul>
 </div></div></div>
 
-<section id="catalog" class="c-only"><div class="w">
-  <div class="hd-row"><div class="hd"><span class="eyebrow">Каталог</span><h2>Каталог, <span class="mu">которому можно</span> <mark class="zz">верить</mark></h2><p>В карточке — не «есть места», а ближайшее реальное окно и время, до которого бизнес обязан ответить. Не ответил — заявка закроется сама.</p></div>
-    <div class="tick" aria-live="off"><b>Свободно</b><span id="tick"></span></div></div>
-  <div class="chips strip" id="cats" role="group" aria-label="Категории"></div>
-  <div class="cat" id="cat" aria-live="polite"></div>
-  <p class="cat-note">Пример выдачи. Каталог откроется вместе с пилотом.</p>
+
+<section id="life"><div class="w">
+  <div class="hd c-only"><span class="eyebrow">OnTime рядом</span><h2>Сервис рядом — <span class="mu">в пару касаний</span></h2></div>
+  <div class="hd b-only"><span class="eyebrow">Для бизнеса</span><h2>Меньше звонков, <span class="mu">меньше рутины</span></h2></div>
+  <div class="bento c-only">
+    <figure class="ph bt x2"><span aria-hidden="true"><b>Мастер и клиент в салоне</b>c-salon.webp · 1600×1600</span><img src="/landing/img/c-salon.webp" alt="Мастер и клиент в салоне" loading="lazy" decoding="async"><figcaption class="cap">Салоны, барбершопы, клиники и мастерские Беларуси</figcaption></figure>
+    <div class="bt teal spot"><h3>Без регистрации</h3><p>Имя и телефон — без аккаунта и приложения</p></div>
+    <figure class="ph bt"><span aria-hidden="true"><b>Рука с телефоном: подтверждение записи</b>c-phone.webp · 1200×1200</span><img src="/landing/img/c-phone.webp" alt="Рука с телефоном: подтверждение записи" loading="lazy" decoding="async"></figure>
+    <div class="bt w2 dark spot"><h3>Только реальные окна</h3><p>Время берётся из календаря мастера — занятое просто не показывается</p><div class="chips" aria-hidden="true"><span class="chip" style="text-decoration:line-through;color:#c3beb7;background:var(--tp)">10:00</span><span class="chip sel" style="background:var(--teal);border-color:var(--teal)">14:00</span><span class="chip">16:30</span></div></div>
+    <figure class="ph bt w2"><span aria-hidden="true"><b>Барбершоп, кресло мастера</b>c-barber.webp · 1600×800</span><img src="/landing/img/c-barber.webp" alt="Барбершоп, кресло мастера" loading="lazy" decoding="async"></figure>
+    <div class="bt w2 coral spot"><h3>Лист ожидания</h3><p>Напишем, как только окно освободится</p></div>
+  </div>
+  <div class="bento b-only">
+    <figure class="ph bt x2"><span aria-hidden="true"><b>Администратор за стойкой с телефоном</b>b-desk.webp · 1600×1600</span><img src="/landing/img/b-desk.webp" alt="Администратор за стойкой с телефоном" loading="lazy" decoding="async"><figcaption class="cap">Подключение бесплатно. Процента с записей нет</figcaption></figure>
+    <div class="bt teal spot"><h3>По УНП</h3><p>Название и адрес — из реестра МНС</p></div>
+    <figure class="ph bt"><span aria-hidden="true"><b>Мастер смотрит календарь в телефоне</b>b-calendar.webp · 1200×1200</span><img src="/landing/img/b-calendar.webp" alt="Мастер смотрит календарь в телефоне" loading="lazy" decoding="async"></figure>
+    <div class="bt w2 dark spot"><h3>AI-администратор</h3><p>Отвечает в чате, Telegram и голосом — подбирает время и записывает</p></div>
+    <figure class="ph bt w2"><span aria-hidden="true"><b>Рабочее место мастера</b>b-workplace.webp · 1600×800</span><img src="/landing/img/b-workplace.webp" alt="Рабочее место мастера" loading="lazy" decoding="async"></figure>
+    <div class="bt w2 coral spot"><h3>Накладки</h3><p>Личное дело поверх записи — сразу сообщим владельцу</p></div>
+  </div>
 </div></section>
 
 <section id="how" class="c-only"><div class="w">
   <div class="hd"><span class="eyebrow">Как это работает</span><h2>Три шага до записи</h2><p>Без звонков, регистрации и ожидания у телефона.</p></div>
-  <div class="how">
-    <div class="hw spot"><span class="num">01</span><h3>Найдите услугу</h3><p>В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</p><div class="mock" aria-hidden="true"><span class="q">маникюр</span></div></div>
-    <div class="hw spot"><span class="num">02</span><h3>Выберите окно</h3><p>Время берётся из календаря мастера — занятое просто не показывается.</p><div class="mock" aria-hidden="true"><span class="chip" style="text-decoration:line-through;color:#c3beb7;background:var(--tp)">10:00</span><span class="chip sel">14:00</span><span class="chip">16:30</span></div></div>
-    <div class="hw spot"><span class="num">03</span><h3>Получите ответ к сроку</h3><p>Имя и телефон — и заявка ушла. Статус придёт в Telegram или на Email.</p><div class="mock sw" id="sw" aria-hidden="true"><span class="badge">● Ожидает подтверждения</span><span class="badge ok">✓ Подтверждена</span></div></div>
+  <div class="vt">
+    <div class="vt-list" role="tablist" aria-label="Шаги записи">
+      <button type="button" role="tab" id="how-t1" aria-controls="how-p1" aria-selected="true" tabindex="0"><i class="vt-bar"></i><span class="vt-n">/01</span><span><span class="vt-t">Найдите услугу</span><span class="vt-d"><span>В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</span></span></span></button>
+      <button type="button" role="tab" id="how-t2" aria-controls="how-p2" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/02</span><span><span class="vt-t">Выберите окно</span><span class="vt-d"><span>Время берётся из календаря мастера — занятое просто не показывается.</span></span></span></button>
+      <button type="button" role="tab" id="how-t3" aria-controls="how-p3" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/03</span><span><span class="vt-t">Получите ответ к сроку</span><span class="vt-d"><span>Имя и телефон — и заявка ушла. Статус придёт в Telegram или на Email.</span></span></span></button>
+    </div>
+    <div class="vt-media">
+      <figure class="ph vt-fig on" role="tabpanel" id="how-p1" aria-labelledby="how-t1"><span aria-hidden="true"><b>Человек ищет услугу в телефоне</b>how-search.webp · 1600×1100</span><img src="/landing/img/how-search.webp" alt="Человек ищет услугу в телефоне" loading="lazy" decoding="async"><div class="mock" aria-hidden="true"><span class="q">маникюр</span></div></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="how-p2" aria-labelledby="how-t2"><span aria-hidden="true"><b>Мастер за работой</b>how-master.webp · 1600×1100</span><img src="/landing/img/how-master.webp" alt="Мастер за работой" loading="lazy" decoding="async"><div class="mock" aria-hidden="true"><span class="chip" style="text-decoration:line-through;color:#c3beb7;background:var(--tp)">10:00</span><span class="chip sel">14:00</span><span class="chip">16:30</span></div></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="how-p3" aria-labelledby="how-t3"><span aria-hidden="true"><b>Уведомление в Telegram на телефоне</b>how-telegram.webp · 1600×1100</span><img src="/landing/img/how-telegram.webp" alt="Уведомление в Telegram на телефоне" loading="lazy" decoding="async"><div class="mock sw" id="sw" aria-hidden="true"><span class="badge">● Ожидает подтверждения</span><span class="badge ok">✓ Подтверждена</span></div></figure>
+      <div class="vt-nav"><button type="button" data-go="-1" aria-label="Предыдущий шаг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-go="1" aria-label="Следующий шаг"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    </div>
+    <p class="vt-cap" aria-hidden="true">В карточке — ближайшее реальное окно и срок, до которого бизнес обязан ответить.</p>
+  </div>
+</div></section>
+
+<section id="feat" class="b-only"><div class="w">
+  <div class="hd"><span class="eyebrow">Возможности</span><h2>Всё для записи&nbsp;—<span class="mu">в одном месте</span></h2></div>
+  <div class="vt">
+    <div class="vt-list" role="tablist" aria-label="Возможности OnTime">
+      <button type="button" role="tab" id="feat-t1" aria-controls="feat-p1" aria-selected="true" tabindex="0"><i class="vt-bar"></i><span class="vt-n">/01</span><span><span class="vt-t">Сценарии уведомлений</span><span class="vt-d"><span>Событие, задержка, условие, сообщение — в визуальном редакторе. Telegram и почта: от OnTime или ваши.</span></span></span></button>
+      <button type="button" role="tab" id="feat-t2" aria-controls="feat-p2" aria-selected="false" tabindex="-1"><i class="vt-bar"></i><span class="vt-n">/02</span><span><span class="vt-t">AI-администратор</span><span class="vt-d"><span>Отвечает клиентам в чате, Telegram и голосом, подбирает время и записывает.</span></span></span></button>
+    </div>
+    <div class="vt-media">
+      <figure class="ph vt-fig on" role="tabpanel" id="feat-p1" aria-labelledby="feat-t1"><span aria-hidden="true"><b>Владелец настраивает уведомления на ноутбуке</b>feat-flows.webp · 1600×1100</span><img src="/landing/img/feat-flows.webp" alt="Владелец настраивает уведомления на ноутбуке" loading="lazy" decoding="async"></figure>
+      <figure class="ph vt-fig" role="tabpanel" id="feat-p2" aria-labelledby="feat-t2"><span aria-hidden="true"><b>Клиент общается с AI-администратором</b>feat-ai.webp · 1600×1100</span><img src="/landing/img/feat-ai.webp" alt="Клиент общается с AI-администратором" loading="lazy" decoding="async"></figure>
+      <div class="vt-nav"><button type="button" data-go="-1" aria-label="Предыдущая возможность"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-go="1" aria-label="Следующая возможность"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    </div>
+    <p class="vt-cap" aria-hidden="true">Событие, задержка, условие, сообщение — в визуальном редакторе. Telegram и почта: от OnTime или ваши.</p>
   </div>
 </div></section>
 
@@ -536,53 +572,8 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
   <p class="cmp-tip" id="cmptip" hidden></p>
 </div></section>
 
-<section id="promise"><div class="w">
-  <div class="hd c-only"><span class="eyebrow">Обещания</span><h2>Что мы <mark class="zz">гарантируем</mark> <span class="mu">— и как это проверяется</span></h2><p>Не на словах: каждое обещание держит сама система, а не честное слово администратора.</p></div>
-  <div class="hd b-only"><span class="eyebrow">Обещания</span><h2>Условия, которые <mark>не поменяются</mark> <span class="mu">мелким шрифтом</span></h2><p>Каждое обещание держит сама система — его не нужно проверять звонком.</p></div>
-  <div class="pms">
-    <div class="pm c-only"><h3>Окно правда свободно</h3><p>Вы видите только время, которое не занято в календаре мастера.</p><p class="chk"><b>Как проверяется</b>Окна читаются из Google Календаря мастера в момент выбора. Второй раз на то же время записать нельзя — это запрещает база данных.</p></div>
-    <div class="pm c-only"><h3>Ответ к сроку</h3><p>Срок подтверждения виден ещё до отправки заявки.</p><p class="chk"><b>Как проверяется</b>Не подтвердили к сроку — заявка закроется сама, и вы не будете ждать звонка, которого не будет.</p></div>
-    <div class="pm c-only"><h3>Отмена без звонков</h3><p>Планы поменялись — отмените сами, никому ничего не объясняя.</p><p class="chk"><b>Как проверяется</b>Ссылка для отмены приходит в каждом сообщении о записи — в Telegram или на Email.</p></div>
-    <div class="pm b-only"><h3>0% с записей</h3><p>Мы не берём процент с ваших клиентов — ни сейчас, ни за «продвижение».</p><p class="chk"><b>Как проверяется</b>В OnTime нет приёма оплаты за услуги: деньги клиент платит вам напрямую.</p></div>
-    <div class="pm b-only"><h3>Записи остаются у вас</h3><p>Расписание не заперто внутри OnTime.</p><p class="chk"><b>Как проверяется</b>Каждая запись — событие в Google Календаре мастера. Рабочие часы тоже живут там.</p></div>
-    <div class="pm b-only"><h3>Накладки не пройдут тихо</h3><p>Двойных записей не будет, а пересечения вы увидите сразу.</p><p class="chk"><b>Как проверяется</b>Двойную запись отклоняет база данных. Личное событие мастера пересеклось с записью — придёт уведомление.</p></div>
-  </div>
-</div></section>
 
-<section id="feat" class="b-only"><div class="w">
-  <div class="hd"><span class="eyebrow">Для бизнеса</span><h2>Всё, что нужно для записи</h2><p>Пока вы работаете с клиентами, OnTime принимает заявки, сообщает о них и освобождает время, если вы не успели ответить.</p></div>
-  <div class="bento">
-    <div class="fc big spot"><div><i class="ic"></i><h3>Своя страница записи</h3><p>Ссылка для Instagram, сайта и визиток. На странице — услуги, мастера, адрес и Яндекс Карта.</p></div>
-      <div class="page" aria-hidden="true"><span class="url">ontime / b / studio-lyon</span><div><span>Маникюр с покрытием</span><b>45 BYN</b></div><div><span>Педикюр</span><b>60 BYN</b></div><div><span>Снятие покрытия</span><b>15 BYN</b></div></div></div>
-    <div class="fc spot"><i class="ic"></i><h3>Расписание мастеров</h3><p>Рабочие часы и перерывы по дням недели, выходные и особые дни. Клиент видит только реальные окна.</p></div>
-    <div class="fc spot"><i class="ic"></i><h3>Без аккаунта для клиента</h3><p>Имя и телефон — и заявка отправлена. Можно выбрать «Любой мастер», чтобы попасть пораньше.</p></div>
-    <div class="fc spot"><i class="ic"></i><h3>Регистрация по УНП</h3><p>Название и адрес организации подставятся из реестра плательщиков МНС — проверьте и начинайте.</p></div>
-    <div class="fc spot"><i class="ic"></i><h3>Запас времени перед записью</h3><p>Задайте, за сколько минут до визита ещё можно записаться, — слишком близкие окна скроются.</p></div>
-    <div class="fc spot"><i class="ic"></i><h3>Защита от накладок</h3><p>Личное событие мастера в Google Календаре пересеклось с записью — OnTime сразу сообщит вам.</p></div>
-    <div class="fc spot"><i class="ic"></i><h3>Учёт неявок</h3><p>Отметьте «Клиент не пришёл» — остальные записи завершатся сами после визита.</p></div>
-    <a class="fc dk spot" href="#signup"><i class="ic"></i><h3>Подключить бесплатно</h3><p>Пока идёт пилот, всё это ничего не стоит.</p></a>
-  </div>
-</div></section>
 
-<section id="price" class="b-only"><div class="w">
-  <div class="hd"><span class="eyebrow">Цены</span><h2><mark>Бесплатный</mark> пилот</h2><p>Пока идёт пилот, OnTime ничего не стоит. Без процентов с записей и без скрытых платежей.</p></div>
-  <div class="stats"><div><b data-count="0">0</b><small>BYN в месяц, пока идёт пилот</small></div><div><b data-count="0" data-suf="%">0%</b><small>комиссии с записей</small></div><div><b data-count="60">0</b><small>минут голоса AI в день</small></div><div><b data-count="1" data-pre="≈">0</b><small>минута на регистрацию по УНП</small></div></div>
-  <div class="pr">
-    <div class="pc"><h3>Всё включено</h3>
-      <ul><li><span>Сценарии и напоминания</span><b>0 BYN</b></li><li><span>Telegram и Email</span><b>0 BYN</b></li><li><span>Google Calendar</span><b>0 BYN</b></li><li><span>Лист ожидания</span><b>0 BYN</b></li></ul>
-      <p class="note">Нужен аккаунт Google: записи и рабочие часы мастеров хранятся в Google Календаре.</p></div>
-    <div class="pc"><h3>AI-администратор</h3><p style="margin-top:12px">Входит в пилот. Отвечает в чате на странице записи и в Telegram, а также голосом.</p>
-      <ul><li><span>Чат и Telegram</span><b>без ограничений</b></li><li><span>Голосом</span><b>60 минут в день</b></li></ul>
-      <p class="note">Минуты на сегодня закончились — голос отключится, чат продолжит работать.</p></div>
-  </div>
-  <div class="calc" id="calc">
-    <div><h3 style="margin-bottom:18px">Посчитайте, сколько вы отдаёте за записи</h3>
-      <label>Записей в месяц<output data-o="n"></output><input type="range" name="n" min="20" max="1500" step="10" value="300"></label>
-      <label>Средний чек<output data-o="c"></output><input type="range" name="c" min="10" max="300" step="5" value="45"></label>
-      <label>Комиссия площадки, которой вы пользуетесь<output data-o="r"></output><input type="range" name="r" min="0" max="30" step="1" value="10"></label></div>
-    <div class="calc-out" aria-live="polite"><div><b id="cyear">0 BYN</b><small>в год уходит площадке с вашей комиссией</small></div><div class="ok"><b>0 BYN</b><small>в год с OnTime — комиссии с записей нет</small></div></div>
-  </div>
-</div></section>
 
 <section id="faq"><div class="w">
   <div class="hd"><span class="eyebrow">Вопросы</span><h2>Коротко <span class="mu">о главном</span></h2></div>
@@ -595,7 +586,7 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
     <details><summary>Подходящего времени нет — что делать?</summary><p>Встаньте в лист ожидания: укажите услугу, мастера и удобное время дня. Как только окно освободится, мы пришлём ссылку.</p></details>
   </div>
   <div class="faq b-only">
-    <details><summary>Сколько это стоит?</summary><p>Пока идёт пилот — ничего. Процента с записей нет. Карта не нужна: в регистрации нет платёжных данных.</p></details>
+    <details><summary>Сколько это стоит?</summary><p>Подключение бесплатно. Процента с записей нет. Карта не нужна: в регистрации нет платёжных данных.</p></details>
     <details><summary>Что нужно для подключения?</summary><p>УНП организации, аккаунт Google для календаря мастеров, список услуг и мастеров. Название и адрес подставятся из реестра МНС.</p></details>
     <details><summary>Что если я не успею ответить на заявку?</summary><p>Заявка закроется сама к сроку подтверждения, а время освободится — ссылку получат клиенты из листа ожидания.</p></details>
     <details><summary>Мастер поставил личное дело поверх записи. Как я узнаю?</summary><p>OnTime следит за Google Календарём мастера и сразу сообщит о пересечении — в Telegram или на почту.</p></details>
@@ -629,8 +620,8 @@ footer{background:var(--ink);color:#8a847c;border-top:1px solid #232323;padding:
 <footer><div class="w">
   <div class="ft">
     <div><a class="logo" href="#top">On<b>Time</b></a><p>Онлайн-запись на услуги в Беларуси: реальные окна из календаря мастера и срок ответа, который бизнес обязан соблюсти.</p></div>
-    <div class="fl"><b>Клиентам</b><a href="#catalog" data-aud-go="c">Каталог</a><a href="#how" data-aud-go="c">Как это работает</a><a href="#faq">Вопросы</a></div>
-    <div class="fl"><b>Бизнесу</b><a href="#signup" data-biz>Подключить бизнес</a><a href="#price" data-aud-go="b">Цены</a><a href="/app">Войти</a></div>
+    <div class="fl"><b>Клиентам</b><a href="#how" data-aud-go="c">Как это работает</a><a href="#faq">Вопросы</a></div>
+    <div class="fl"><b>Бизнесу</b><a href="#signup" data-biz>Подключить бизнес</a><a href="#feat" data-biz>Возможности</a><a href="/app">Войти</a></div>
   </div>
   <div class="copy"><span>© 2026 OnTime. Все права защищены</span></div>
 </div></footer>
@@ -882,37 +873,8 @@ function analytics(k){
 $('#anseg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)analytics(b.dataset.k)});
 ON.an=()=>analytics($('#anseg [aria-pressed=true]').dataset.k);
 
-/* marketplace preview: sample listings until the catalog opens with the pilot */
-const CATS=['Все','Красота','Барбершопы','Здоровье','Авто','Обучение'];
-const LS=[
-  ['Студия «Лён»','Красота','Минск, Немига','Маникюр с покрытием',45,'15:30',['Лист ожидания','AI-администратор']],
-  ['Barber Brothers','Барбершопы','Минск, Каменная Горка','Мужская стрижка',30,'18:00',['Любой мастер — раньше','Голосовой AI']],
-  ['Клиника «Ортоцентр»','Здоровье','Гродно, центр','Консультация ортопеда',60,'10:20',['Напомним за сутки','Отмена по ссылке']],
-  ['Шиномонтаж «Колесо»','Авто','Брест, Восток','Сезонная замена шин',55,'09:00',['Лист ожидания','Без звонков']],
-  ['Brow Lab','Красота','Гомель, Советский','Коррекция бровей',28,'12:45',['AI-администратор','Отмена по ссылке']],
-  ['Школа гитары «Лад»','Обучение','Минск, Уручье','Пробное занятие',20,'19:30',['Напомним за сутки','Без регистрации']],
-];
-const F={c:0,q:''},CT=$('#cat'),CS=$('#cats');
-/* the nearest window: today if it is still ahead by an hour, otherwise tomorrow */
-function slotAt(t){const d=new Date(),[h,m]=t.split(':');d.setHours(h,m,0,0);if(d-Date.now()<36e5)d.setDate(d.getDate()+1);return d}
-const dayWord=d=>d.toDateString()===new Date().toDateString()?'сегодня':'завтра';
-function catalog(){
-  CS.innerHTML=CATS.map((c,i)=>`<button type="button" class="chip ${F.c===i?'sel':''}" data-c="${i}" aria-pressed="${F.c===i}">${c}</button>`).join('');
-  const q=F.q.toLowerCase(),rows=LS.filter(r=>(!F.c||r[1]===CATS[F.c])&&(!q||r.slice(0,4).join(' ').toLowerCase().includes(q)));
-  CT.innerHTML=rows.map(([name,cat,place,sv,price,t,tags],i)=>{const st=slotAt(t),cb=confirmBy(st);
-    return `<article class="lc spot" style="--i:${i}"><header><div><h3>${name}</h3><small>${cat} · ${place}</small></div><b>от ${money(price)}</b></header>
-    <p class="now">${sv} — ${dayWord(st)} в ${hm(st)}</p>
-    <p class="dl">Подтвердят до ${hm(cb)}${dayWord(cb)===dayWord(st)?'':' '+dayWord(cb)}</p>
-    <div class="tags">${tags.map(x=>`<span>${x}</span>`).join('')}</div><button type="button" class="btn k" data-book>Записаться</button></article>`}).join('')
-    ||'<p>Ничего не нашлось. Попробуйте другой запрос или категорию.</p>';
-}
-CS.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){F.c=+b.dataset.c;F.q='';catalog()}});
-CT.addEventListener('click',e=>{if(!e.target.closest('[data-book]'))return;Object.assign(B,EMPTY);book();setAud('c');$('#stage').scrollIntoView({behavior:RM?'instant':'smooth',block:'center'})});
-$$('form.find').forEach(f=>f.onsubmit=e=>{e.preventDefault();F.q=e.target.q.value.trim();F.c=0;catalog();$('#catalog').scrollIntoView({behavior:RM?'instant':'smooth'})});
-catalog();
-let ti=0;const TICK=$('#tick');
-function tick(){const r=LS[ti++%LS.length],st=slotAt(r[5]);TICK.textContent=`${r[3]} — ${dayWord(st)} в ${hm(st)} · ${r[0]}`;swapIn(TICK)}
-tick();setInterval(()=>document.hidden||tick(),2800);
+/* search opens the booking demo */
+$$('form.find').forEach(f=>f.onsubmit=e=>{e.preventDefault();setAud('c');$('#stage').scrollIntoView({behavior:RM?'instant':'smooth',block:'center'})});
 
 /* before/after comparison slider */
 const CW=$('#cmpw'),HND=$('#hnd'),TAP=matchMedia('(max-width:600px)');
@@ -925,6 +887,34 @@ CW.addEventListener('pointerdown',e=>{
 if(TAP.matches){setX(100);const tip=$('#cmptip');tip.textContent='Нажмите на таблицу, чтобы сравнить';tip.hidden=false}
 HND.addEventListener('keydown',e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();CW.classList.remove('hint');setX(+HND.getAttribute('aria-valuenow')+d)}});
 
+/* photo slots: until the file is in /landing/img, the branded placeholder stays visible */
+$$('.ph img').forEach(i=>{const x=()=>i.remove();i.complete&&!i.naturalWidth?x():i.addEventListener('error',x)});
+
+/* vertical tabs: the active bar's fill animation is the 5 s timer, so CSS pauses autoplay on hover, keyboard focus and off-screen */
+const vio=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('vis',e.isIntersecting)),{threshold:.35});
+$$('.vt').forEach(vt=>{
+  const tabs=[...vt.querySelectorAll('[role=tab]')],figs=[...vt.querySelectorAll('.vt-fig')],list=vt.querySelector('.vt-list'),cap=vt.querySelector('.vt-cap');
+  let cur=0;
+  const go=(i,dir)=>{
+    i=(i+tabs.length)%tabs.length;if(i===cur)return;dir??=i>cur?1:-1;
+    const a=figs[cur],b=figs[i];
+    /* the new photo comes in from the side it is heading from; the old one leaves the opposite way */
+    b.style.transition='none';b.style.setProperty('--from',dir*100+'%');b.offsetWidth;b.style.transition='';
+    a.style.setProperty('--from',-dir*100+'%');a.classList.remove('on');b.classList.add('on');
+    tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1});
+    cap.textContent=tabs[i].querySelector('.vt-d').textContent;
+    list.scrollTo({left:tabs[i].offsetLeft-16,behavior:RM?'instant':'smooth'});
+    const sw=b.querySelector('#sw');if(sw){sw.classList.remove('done');setTimeout(()=>sw.classList.add('done'),900)}
+    cur=i;
+  };
+  list.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)go(tabs.indexOf(t))});
+  list.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();go(cur+d,d);tabs[cur].focus()});
+  list.addEventListener('animationend',e=>{if(e.animationName==='vtfill'&&!RM)go(cur+1,1)});
+  vt.querySelector('.vt-nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(cur+ +b.dataset.go,+b.dataset.go)});
+  figs.forEach(f=>f.addEventListener('click',()=>go(cur+1,1)));
+  vio.observe(vt);
+});
+
 /* signup */
 const su=$('#su'),sf=su.elements,sb=su.querySelector('button'),suerr=$('#suerr');
 const call=(path,body)=>fetch('/api'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -936,22 +926,13 @@ const phoneOf=v=>{const d=v.replace(/[\s()-]/g,'').replace(/^\+/,'').replace(/^8
 su.onsubmit=e=>{e.preventDefault();suerr.textContent='';const phone=phoneOf(sf.phone.value);if(!phone){suerr.textContent='Введите номер в формате +375 29 123-45-67';sf.phone.focus();return}
   sb.disabled=true;call('/auth/signup',{...Object.fromEntries(new FormData(su)),address:sf.address.value.trim(),phone}).then(()=>location.href='/app/onboarding').catch(fail).finally(()=>sb.disabled=false)};
 
-/* zigzag brush under the marked word; displacement noise roughens the edges like bristles */
-$$('mark.zz').forEach((m,i)=>m.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true"><filter id="zz${i}" x="-10" y="-10" width="220" height="70" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="${i+3}"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><path filter="url(#zz${i})" pathLength="1" d="M4 11 192 7 9 25 194 22 5 41 197 37"/></svg>`));
 
-/* commission calculator: the visitor sets the rate, OnTime's side stays 0 */
-const calcOut=$$('#calc output');
-function recalc(){const[n,c,r]=['n','c','r'].map(k=>+$(`#calc [name=${k}]`).value);
-  calcOut.forEach(o=>o.textContent=o.dataset.o==='n'?n:o.dataset.o==='c'?money(c):r+'%');
-  $('#cyear').textContent=money(Math.round(n*c*r/100*12))}
-$('#calc').addEventListener('input',recalc);recalc();
-
-/* pointer spotlight, hero aura parallax, scroll progress */
-const AURA=$('#aura'),PROG=$('#prog');
+/* pointer spotlight, hero cursors parallax, scroll progress */
+const CUR=$('#cur'),PROG=$('#prog');
 addEventListener('pointermove',e=>{
   const s=e.target.closest?.('.spot');
   if(s){const r=s.getBoundingClientRect();s.style.setProperty('--mx',e.clientX-r.left+'px');s.style.setProperty('--my',e.clientY-r.top+'px')}
-  if(!RM&&scrollY<innerHeight)AURA.style.transform=`translate(${(e.clientX/innerWidth-.5)*40}px,${(e.clientY/innerHeight-.5)*30}px)`;
+  if(!RM&&scrollY<innerHeight)CUR.style.transform=`translate(${(e.clientX/innerWidth-.5)*36}px,${(e.clientY/innerHeight-.5)*24}px)`;
 },{passive:true});
 addEventListener('scroll',()=>{PROG.style.transform=`scaleX(${scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)})`},{passive:true});
 
@@ -959,11 +940,10 @@ addEventListener('scroll',()=>{PROG.style.transform=`scaleX(${scrollY/Math.max(1
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;io.unobserve(t);
   t.classList.add('in');
   t.querySelectorAll('[data-count]').forEach(b=>tween(b,+b.dataset.count,v=>(b.dataset.pre||'')+Math.round(v)+(b.dataset.suf||'')));
-  const sw=t.querySelector('#sw');if(sw)setTimeout(()=>sw.classList.add('done'),900);
   if(t===CW)TAP.matches?setTimeout(()=>setX(0),600):RM||CW.classList.add('hint');
 }),{threshold:.2});
 {const u=$('.mq-t ul'),c=u.cloneNode(true);c.setAttribute('aria-hidden','true');u.after(c)}
-$$('.hd,.cmpw,.hw,.fc,.pm,.stats,.pc,.calc,.faq,.ctaw>*,.go').forEach(e=>{e.classList.add('rv');if(e.matches('.hw,.fc,.pm,.pc'))e.style.setProperty('--i',[...e.parentNode.children].indexOf(e)%3);io.observe(e)});
+$$('.hd,.cmpw,.bt,.vt,.faq,.ctaw>*,.go').forEach(e=>{e.classList.add('rv');if(e.matches('.bt'))e.style.setProperty('--i',[...e.parentNode.children].indexOf(e)%3);io.observe(e)});
 CW.addEventListener('animationend',()=>CW.classList.remove('hint'));
 
 const SIGNUP=location.hash==='#signup'; // «Создать аккаунт» from the login page: open the main page, then scroll down to the form

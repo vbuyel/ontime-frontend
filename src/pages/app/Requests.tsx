@@ -1,8 +1,9 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PendingRecord } from "../../api";
 import { dayOf, moment, timeOf } from "../../format";
 
 export function Requests() {
+  const queryClient = useQueryClient();
   const requests = useQuery({
     queryKey: ["records", "pending"],
     queryFn: () => api<PendingRecord[]>("/records/pending"),
@@ -10,7 +11,7 @@ export function Requests() {
   });
   const decide = useMutation({
     mutationFn: ({ id, action }: { id: number; action: "confirm" | "decline" }) => api(`/records/${id}/${action}`, {}),
-    onSettled: () => requests.refetch(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["records"] }), // the answered request moves into «Записи»
   });
 
   return (
