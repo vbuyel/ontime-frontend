@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { IcosahedronGeometry, Mesh, OrthographicCamera, Scene, ShaderMaterial, WebGLRenderer } from "three";
 import type { State } from "./VoiceCall";
 
-// The landing hero's shader orb (frontend/public/landing.html): k = wobble, h = teal → coral.
+// The landing hero's shader orb (landing.html): k = wobble, h = teal → coral.
 const vertexShader = `uniform float t;uniform float k;varying vec3 vN;varying vec3 vP;void main(){vec3 p=position;float d=sin(p.x*2.+t)*sin(p.y*2.3+t*1.1)*sin(p.z*2.1+t*.9);p+=normal*d*.2*k;vP=p;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
 const fragmentShader = `uniform float t;uniform float h;varying vec3 vN;varying vec3 vP;void main(){
 float n=(sin(vP.x*2.2+t*.7)+sin(vP.y*2.6-t*.5)+sin(vP.z*2.3+t*.6))/6.+.5;

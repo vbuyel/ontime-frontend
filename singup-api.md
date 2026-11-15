@@ -1,6 +1,6 @@
 # Organization address and phone at signup
 
-The frontend part is done: the signup form on the landing page (`public/landing.html`, block `#signup`) has two new
+The frontend part is done: the signup form on the landing page (`landing.html`, block `#signup`) has two new
 required fields, **"Адрес" (address)** and **"Телефон организации" (organization phone)**.
 **The backend has to accept and store them.**
 
