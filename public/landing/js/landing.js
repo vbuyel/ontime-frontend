@@ -9,10 +9,10 @@ const clamp=v=>v<0?0:v>1?1:v;
 const confirmBy=st=>new Date(Date.now()+(st-Date.now())*.9);
 const swapIn=el=>RM||el.animate([{opacity:0,filter:'blur(4px)',transform:'translateY(6px)'},{opacity:1,filter:'none',transform:'none'}],{duration:280,easing:'cubic-bezier(.23,1,.32,1)'});
 
-/* scroll-linked 3D: every [data-sc] gets --p from 0 to 1.
+/* scroll-linked 3D: every [data-sc] gets --p from 0 to 1 (CSS decides per width what moves).
    pin   – a tall section with a sticky stage: 0 when it reaches the top, 1 when its end leaves.
    enter – 0 when the element's top meets the viewport bottom, 1 a little above the middle. */
-const MOTION=matchMedia('(min-width:961px) and (prefers-reduced-motion:no-preference)');
+const MOTION=matchMedia('(prefers-reduced-motion:no-preference)');
 const SC=$$('[data-sc]'),STORY=$('#path'),STAGE=$('#path .story-st'),STS=$$('#path .st'),BARS=$$('.st-bar i');
 let si=0,queued=0;
 /* every phone gets a solid body: stacked layers behind the screen give it real thickness when it turns */
@@ -259,8 +259,11 @@ const phoneOf=v=>{const d=v.replace(/[\s()-]/g,'').replace(/^\+/,'').replace(/^8
 su.onsubmit=e=>{e.preventDefault();suerr.textContent='';const phone=phoneOf(sf.phone.value);if(!phone){suerr.textContent='Введите номер в формате +375 29 123-45-67';sf.phone.focus();return}
   sb.disabled=true;call('/auth/signup',{...Object.fromEntries(new FormData(su)),address:sf.address.value.trim(),phone}).then(()=>location.href='/app/onboarding').catch(fail).finally(()=>sb.disabled=false)};
 
-/* endless ribbons: a hidden copy of each list makes the loop seamless */
-$$('.rib-t ul,.mq-t ul').forEach(u=>{const c=u.cloneNode(true);c.setAttribute('aria-hidden','true');u.after(c)});
+/* endless ribbons: hidden copies of the lists, appended in order, make the loop seamless;
+   on phones the ribbon splits into two rows (lists 1,3 and 2,4) that run in opposite directions */
+$$('.rib-t,.mq-t').forEach(t=>[...t.children].forEach(u=>{const c=u.cloneNode(true);c.setAttribute('aria-hidden','true');t.append(c)}));
+/* iOS applies :active (ribbon pause on touch-hold) only when a touch listener exists */
+addEventListener('touchstart',()=>{},{passive:true});
 /* reveals play once */
 const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{threshold:.2});
 $$('.rv').forEach(e=>rio.observe(e));

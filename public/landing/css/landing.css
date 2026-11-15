@@ -96,8 +96,6 @@ nav .btn{min-height:44px}
 .hero h1{max-width:760px}
 .hero p{max-width:540px;margin:24px 0 32px;font-size:clamp(17px,1.6vw,20px);color:#ffffffd9}
 .ha{display:flex;gap:10px;flex-wrap:wrap}
-.hero .law{display:flex;gap:10px;align-items:flex-start;max-width:520px;margin:24px 0 0;font-size:14px;color:#ffffffb3}
-.law::before{content:'';flex:none;width:18px;height:18px;margin-top:1px;background:var(--teal-x);-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat;--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E")}
 footer .copy{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px}
 .hero .dev{position:absolute;right:24px;bottom:56px;transform-origin:50% 100%;height:min(620px,calc(100vh - 140px))}
 
@@ -131,6 +129,7 @@ footer .copy{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 2
 .rib b{position:absolute;z-index:1;left:20px;bottom:18px;color:#fff;font-size:18px;font-weight:600;letter-spacing:-.02em}
 @media(hover:hover) and (pointer:fine){.rib li:hover img{transform:scale(1.05)}}
 @keyframes mq{to{transform:translateX(-50%)}}
+@keyframes rib{to{transform:translateX(-100%)}}
 
 /* services: one grammar – headline with one accent word, a lead, three ticks, a photo with live UI floating over it */
 .svc{padding:140px 0;overflow:clip}
@@ -299,7 +298,9 @@ footer .copy{padding-top:24px}
   .st-bar{display:flex;gap:6px;position:absolute;z-index:2;left:max(24px,calc(50vw - 576px));bottom:max(40px,8vh);width:440px}
   .st-bar i{flex:1;height:3px;border-radius:3px;background:#ffffff33;transition:background-color .4s ease}
   .st-bar i.on{background:#fff}
-
+}
+/* features: the photo tilts up from the floor while the card and badge rise out of depth */
+@media(prefers-reduced-motion:no-preference){
   .pan{transform:rotateX(calc(12deg*(1 - var(--p))))}
   .card{transform:translate3d(0,calc(70px*(1 - var(--p))),calc(90px*(1 - var(--p))))}
   .fl{transform:translate3d(0,calc(130px*(1 - var(--p))),calc(160px*(1 - var(--p))))}
@@ -315,6 +316,15 @@ footer .copy{padding-top:24px}
   .menu-panel a{color:var(--ink);text-decoration:none;padding:13px 16px;border-radius:14px}.menu-panel a:active{background:var(--tp)}.menu-panel .btn{margin-top:6px;display:flex}
   .hero .w>div:first-child{padding-right:0}
   .hero .dev{display:none}
+  .hero h1+p{display:none}.hero .ha{margin-top:28px}
+  .media{perspective:900px}
+  /* who: two rows, lists 1,3 on top and 2,4 below (column flow), drifting in opposite directions */
+  .rib-t{animation:none;display:grid;grid-template-rows:auto auto;grid-auto-flow:column;row-gap:12px}
+  .rib ul{gap:12px;padding:0 6px;animation:rib 35s linear infinite}
+  .rib ul:nth-child(even){animation-direction:reverse}
+  .rib:active ul{animation-play-state:paused}
+  .rib li{width:150px;border-radius:22px}
+  .rib b{left:14px;bottom:12px;font-size:15px}
   .svc{padding:88px 0}
   .svc .w,#faq .w,.sg{grid-template-columns:minmax(0,1fr);gap:40px}
   .svc .media,.svc.flip .media{order:-1}
@@ -329,7 +339,7 @@ footer .copy{padding-top:24px}
   .hero .w{padding-bottom:48px}
   #path,#who,#faq,#signup{padding-top:88px}#path,#faq,#signup{padding-bottom:88px}
   .story{padding:0 16px 8px;scroll-padding:16px}
-  .rib{padding-bottom:88px}.rib li{width:200px}
+  .rib{padding-bottom:88px}
   .txt .lead{font-size:17px}
   .card{padding:16px;margin:-28% 8px 0}
   .tg-head{margin:-16px -16px 0}.tg-body{margin:0 -16px}
@@ -343,6 +353,6 @@ footer .copy{padding-top:24px}
 @media(prefers-reduced-motion:reduce){
   *,::before,::after{animation-duration:1ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
   .rv{transform:none;transition:opacity .3s ease}
-  .rib-t,.mq-t{width:auto}.rib ul+ul,.mq-t ul+ul{display:none}.rib{overflow-x:auto}.mq-t ul{flex-wrap:wrap;justify-content:center}.mq-v{mask-image:none;-webkit-mask-image:none}
+  .rib-t,.mq-t{width:auto}.rib ul[aria-hidden],.mq-t ul[aria-hidden]{display:none}.rib{overflow-x:auto}.mq-t ul{flex-wrap:wrap;justify-content:center}.mq-v{mask-image:none;-webkit-mask-image:none}
 }
 @media(prefers-reduced-transparency:reduce){.pill,.fl,.btn.glass{background:#fff;color:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none}}
