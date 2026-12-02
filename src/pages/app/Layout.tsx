@@ -4,6 +4,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-route
 import { api, type Credential, type Me } from "../../api";
 
 const SECTIONS = [
+  ["profile", "Кабинет"],
   ["requests", "Заявки"],
   ["records", "Записи"],
   ["clients", "Клиенты"],

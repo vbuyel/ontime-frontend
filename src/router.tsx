@@ -13,6 +13,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="workflows" replace /> },
       { path: "onboarding/:step?", lazy: page(() => import("./pages/app/Onboarding").then((m) => m.Onboarding)) },
+      { path: "profile", lazy: page(() => import("./pages/app/Profile").then((m) => m.Profile)) },
       { path: "requests", lazy: page(() => import("./pages/app/Requests").then((m) => m.Requests)) },
       { path: "records", lazy: page(() => import("./pages/app/Records").then((m) => m.Records)) },
       { path: "analytics", lazy: page(() => import("./pages/app/Analytics").then((m) => m.Analytics)) },
