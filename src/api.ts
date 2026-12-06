@@ -32,7 +32,8 @@ export type Analytics = {
   staff: MasterLoad[];
 };
 
-export type Me = { email: string; first_name: string; last_name: string; organization: Org };
+export type Role = "director" | "manager" | "master";
+export type Me = { id: number; email: string; first_name: string; last_name: string; role: Role; location_ids: number[]; organization: Org };
 
 export class ApiError extends Error {
   status: number;
@@ -42,19 +43,32 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = void>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => {
+async function request(path: string, init: RequestInit): Promise<Response> {
+  const response = await fetch(`/api${path}`, init).catch(() => {
     throw new ApiError(0, "Нет связи с сервером, проверьте интернет");
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     throw new ApiError(response.status, error?.detail ?? "Что-то пошло не так, попробуйте ещё раз");
   }
+  return response;
+}
+
+export async function api<T = void>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
+  const response = await request(path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   return response.status === 204 ? (undefined as T) : response.json();
+}
+
+/** One image as multipart; the browser sets the boundary itself, so no Content-Type here. */
+export async function upload(file: File, kind: MediaKind): Promise<Media> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("kind", kind);
+  return (await request("/media/upload", { method: "POST", body })).json();
 }
 
 export function formJson(form: HTMLFormElement): Record<string, unknown> {
@@ -155,3 +169,65 @@ export type RunStep = {
   at: string;
 };
 export type RunDetail = Run & { version: Version; trigger_data: Params; steps: RunStep[] };
+
+/* Cabinet of the director / manager: profile, posts, charts (API.md blocks 1–2) */
+export type MediaKind = "avatar" | "post" | "highlight";
+export type Media = { media_id: number; url: string; mime_type: string; width: number; height: number };
+export type Location = { id: number; name: string; address: string; phone?: string | null; timezone?: string };
+export type ContactKey = "phone" | "email" | "telegram" | "whatsapp" | "instagram" | "website" | "work_address";
+export type Contacts = Partial<Record<ContactKey, string | null>>;
+export type UserProfile = {
+  user_id: number;
+  role: Role;
+  username: string;
+  full_name: string;
+  avatar_url: string | null;
+  bio: string;
+  status_text: string;
+  location_ids: number[];
+  locations: Location[];
+  counters: { locations_count: number; staff_count: number; records_month: number; posts_count: number; rating: number | null };
+  contacts: Contacts;
+  can_edit: boolean;
+};
+// API.md does not describe the bodies of posts and highlights yet: agree these two shapes with the backend
+export type Post = { id: number; media_urls: string[]; caption: string; location_id: number | null; created_at: string };
+export type PostPage = { items: Post[]; next_cursor: string | null };
+export type Highlight = { id: number; title: string; cover_url: string; post_ids: number[] };
+
+export type RecordOutcome = "completed" | "cancelled" | "no_show";
+/** `GET /analytics/charts`: decimals come as strings, `bucket` is a day (YYYY-MM-DD) or an hour of the day. */
+export type ChartsReport = {
+  scope: { role: Role; location_ids: number[] };
+  kpi: {
+    revenue: string;
+    revenue_delta_pct: number | null;
+    records_total: number;
+    records_completed: number;
+    records_cancelled: number;
+    records_no_show: number;
+    average_check: string;
+    load_pct: number | null;
+  };
+  revenue_series: { bucket: string; revenue: string; records: number }[];
+  statuses_pie: { status: RecordOutcome; count: number; pct: number }[];
+  top_services: { service_id: number; title: string; records: number; revenue: string }[];
+  top_staff: { staff_id: number; name: string; records: number; revenue: string; load_pct: number | null }[];
+};
+/** `GET /analytics/locations`, director only. */
+export type LocationsReport = {
+  totals: { locations_count: number; revenue: string; records: number; average_load_pct: number | null };
+  locations: {
+    location_id: number;
+    name: string;
+    revenue: string;
+    revenue_share_pct: number;
+    revenue_delta_pct: number | null;
+    records: number;
+    load_pct: number | null;
+    average_check: string;
+    cancellation_rate: number;
+    top_service: string | null;
+    managers: { user_id: number; full_name: string }[];
+  }[];
+};
