@@ -3,10 +3,11 @@ import { useState } from "react";
 import { api, formJson, upload, type ContactKey, type Contacts, type Location, type Media, type Role, type UserProfile } from "../../api";
 import { Chips } from "../../components/Chips";
 import { Field } from "../../components/Field";
+import { Locations } from "../../components/profile/Locations";
 import { Posts } from "../../components/profile/Posts";
 import { Stats } from "../../components/profile/Stats";
 
-type Tab = "posts" | "stats" | "contacts";
+type Tab = "posts" | "stats" | "contacts" | "locations";
 
 const TITLE: Record<Role, string> = { director: "Кабинет директора", manager: "Кабинет менеджера", master: "Мой профиль" };
 const ROLE: Record<Role, string> = { director: "Директор", manager: "Менеджер", master: "Мастер" };
@@ -14,6 +15,7 @@ const TABS: [Tab, string][] = [
   ["posts", "Публикации"],
   ["stats", "Статистика"],
   ["contacts", "Контакты"],
+  ["locations", "Точки"],
 ];
 const COUNTERS: [keyof UserProfile["counters"], string][] = [
   ["posts_count", "публикаций"],
@@ -57,18 +59,31 @@ export function Profile() {
   if (profile.error) return <p className="err">{profile.error.message}</p>;
   if (!data) return null;
 
+  // masters have no statistics, only the director manages the points
+  const tabs = TABS.filter(([key]) => (key === "stats" ? data.role !== "master" : key === "locations" ? data.role === "director" : true));
   const points: [number | null, string][] = [[null, data.role === "director" ? "Все точки" : "Все мои точки"], ...(locations.data ?? []).map((location): [number, string] => [location.id, location.name])];
 
   return (
-    <>
+    <div className={data.role === "director" ? "director-cabinet" : undefined}>
       <h1>{TITLE[data.role]}</h1>
-      {points.length > 2 && <Chips label="Точка" options={points} value={locationId} onChange={setLocationId} />}
       {editing ? <ProfileForm profile={data} onDone={() => setEditing(false)} /> : <Header profile={data} onEdit={() => setEditing(true)} />}
-      <Chips label="Раздел" options={data.role === "master" ? TABS.filter(([key]) => key !== "stats") : TABS} value={tab} onChange={setTab} />
+      <div className="toolbar">
+        <Chips label="Раздел" options={tabs} value={tab} onChange={setTab} />
+        {points.length > 2 && (tab === "posts" || tab === "stats") && (
+          <select aria-label="Точка" value={locationId ?? ""} onChange={(e) => setLocationId(e.target.value ? Number(e.target.value) : null)}>
+            {points.map(([key, text]) => (
+              <option key={String(key)} value={key ?? ""}>
+                {text}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
       {tab === "posts" && <Posts userId={data.user_id} canEdit={data.can_edit} locationId={locationId} locations={locations.data ?? []} />}
       {tab === "stats" && <Stats role={data.role} locationId={locationId} />}
       {tab === "contacts" && <ContactList contacts={data.contacts} />}
-    </>
+      {tab === "locations" && <Locations onDeleted={(id) => setLocationId((current) => (current === id ? null : current))} />}
+    </div>
   );
 }
 

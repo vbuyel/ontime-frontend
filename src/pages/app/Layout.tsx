@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type MouseEvent } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api, type Credential, type Me } from "../../api";
 
@@ -17,6 +17,21 @@ const SECTIONS = [
   ["callbacks", "Перезвонить"],
   ["settings", "Настройки"],
 ];
+const LABELS = Object.fromEntries(SECTIONS);
+// Related sections share one dropdown pill in the top bar. The pill sits where the group's first section is.
+// Remove a line to split a group back into separate pills, or list other sections to build a new one.
+const GROUPS: [label: string, sections: string[]][] = [
+  ["Заявки", ["requests", "callbacks"]],
+  ["Каталог", ["services", "staff"]],
+  ["Автоматизация", ["workflows", "executions"]],
+  ["Настройки", ["settings", "credentials"]],
+];
+const TOP = SECTIONS.flatMap(([to, label]) => {
+  const group = GROUPS.find(([, sections]) => sections.includes(to));
+  if (!group) return [{ to, label, sections: [to] }];
+  return group[1][0] === to ? [{ to, label: group[0], sections: group[1] }] : [];
+});
+const isIn = (pathname: string, to: string) => pathname === `/app/${to}` || pathname.startsWith(`/app/${to}/`);
 
 export function Layout() {
   const navigate = useNavigate();
@@ -85,7 +100,7 @@ function Tabs({ pathname }: { pathname: string }) {
 
   useLayoutEffect(() => {
     const place = () => {
-      const active = nav.current!.querySelector<HTMLElement>("a.active");
+      const active = nav.current!.querySelector<HTMLElement>(".active");
       indicator.current!.style.width = `${active?.offsetWidth ?? 0}px`;
       indicator.current!.style.transform = `translateX(${active?.offsetLeft ?? 0}px)`;
       active?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -97,14 +112,47 @@ function Tabs({ pathname }: { pathname: string }) {
     return () => removeEventListener("resize", place);
   }, [pathname]);
 
+  // a dropdown is a popover in the top layer, so it is placed under its pill by hand when the pill is clicked
+  const open = (e: MouseEvent<HTMLButtonElement>, id: string) => {
+    const { left, bottom } = e.currentTarget.getBoundingClientRect();
+    const menu = document.getElementById(id)!;
+    menu.style.left = `${left}px`;
+    menu.style.top = `${bottom + 8}px`;
+  };
+
   return (
-    <nav className="tabs" ref={nav}>
-      <i ref={indicator} />
-      {SECTIONS.map(([to, label]) => (
-        <NavLink key={to} to={to}>
-          {label}
-        </NavLink>
+    <>
+      <nav className="tabs" ref={nav}>
+        <i ref={indicator} />
+        {TOP.map(({ to, label, sections }) =>
+          sections.length === 1 ? (
+            <NavLink key={to} to={to}>
+              {label}
+            </NavLink>
+          ) : (
+            <button
+              key={to}
+              type="button"
+              className={sections.some((section) => isIn(pathname, section)) ? "active" : undefined}
+              popovertarget={`drop-${to}`}
+              aria-haspopup="menu"
+              onClick={(e) => open(e, `drop-${to}`)}
+            >
+              {label}
+            </button>
+          ),
+        )}
+      </nav>
+      {TOP.filter(({ sections }) => sections.length > 1).map(({ to, label, sections }) => (
+        <div key={to} id={`drop-${to}`} className="menu drop" popover="auto">
+          <small>{label}</small>
+          {sections.map((section) => (
+            <NavLink key={section} to={section} onClick={(e) => e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}>
+              {LABELS[section]}
+            </NavLink>
+          ))}
+        </div>
       ))}
-    </nav>
+    </>
   );
 }

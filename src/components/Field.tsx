@@ -58,8 +58,8 @@ export function TimeSelect(select: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 /** Submits the 9 digits after +375 as `phone`. */
-export function PhoneField() {
-  const [digits, setDigits] = useState("");
+export function PhoneField({ defaultValue = "" }: { defaultValue?: string }) {
+  const [digits, setDigits] = useState(defaultValue);
   return (
     <label>
       Телефон

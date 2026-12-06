@@ -1,4 +1,3 @@
-import { mock, mockUpload } from "./mock"; // mock
 export type Org = {
   name: string;
   slug: string;
@@ -56,8 +55,6 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 }
 
 export async function api<T = void>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
-  const fake = mock(path, method, body); // mock
-  if (fake) return fake.data as T; // mock
   const response = await request(path, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -68,8 +65,6 @@ export async function api<T = void>(path: string, body?: unknown, method = body 
 
 /** One image as multipart; the browser sets the boundary itself, so no Content-Type here. */
 export async function upload(file: File, kind: MediaKind): Promise<Media> {
-  const fake = mockUpload(file, kind); // mock
-  if (fake) return fake; // mock
   const body = new FormData();
   body.append("file", file);
   body.append("kind", kind);
@@ -178,7 +173,7 @@ export type RunDetail = Run & { version: Version; trigger_data: Params; steps: R
 /* Cabinet of the director / manager: profile, posts, charts (API.md blocks 1–2) */
 export type MediaKind = "avatar" | "post" | "highlight";
 export type Media = { media_id: number; url: string; mime_type: string; width: number; height: number };
-export type Location = { id: number; name: string; address: string };
+export type Location = { id: number; name: string; address: string; phone?: string | null; timezone?: string };
 export type ContactKey = "phone" | "email" | "telegram" | "whatsapp" | "instagram" | "website" | "work_address";
 export type Contacts = Partial<Record<ContactKey, string | null>>;
 export type UserProfile = {
