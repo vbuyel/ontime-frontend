@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, type PublicBooking, type Slot } from "../../api";
 import { PublicBookingCard } from "../../components/PublicBookingCard";
+import { ReviewForm } from "../../components/ReviewForm";
 import { SlotPicker } from "../../components/SlotPicker";
+import { TelegramLink } from "../../components/TelegramLink";
 import { minskDate, timeOf } from "../../format";
 
 export function CancelPage() {
@@ -35,9 +37,16 @@ export function CancelPage() {
     <PublicBookingCard
       token={token}
       title={move.isSuccess ? "Запись перенесена" : "Ваша запись"}
-      actions={({ slug, service_id, staff_id, starts_at }) =>
-        new Date(starts_at) > new Date() && (
+      actions={(booking) => {
+        const { slug, service_id, staff_id, starts_at, ends_at, confirm_by } = booking;
+        // a visit that is over and was confirmed by the organization can be reviewed
+        if (new Date(ends_at) <= new Date()) return !confirm_by && <ReviewForm token={token} />;
+        if (new Date(starts_at) <= new Date()) return null;
+        return (
           <>
+            <div className="actions">
+              <TelegramLink booking={booking} />
+            </div>
             {moving && (
               <SlotPicker
                 slug={slug}
@@ -76,8 +85,8 @@ export function CancelPage() {
               )}
             </div>
           </>
-        )
-      }
+        );
+      }}
     />
   );
 }
