@@ -4,9 +4,6 @@ export type Org = {
   unp: string;
   unp_verified: boolean;
   knowledge: string;
-  description: string;
-  address: string | null;
-  phone: string | null;
 };
 
 export type Service = { id: number; title: string; duration_min: number; price: string; is_active: boolean };
@@ -36,8 +33,7 @@ export type Analytics = {
 };
 
 export type Role = "director" | "manager" | "master";
-/** `organization` is null for a client account (it has no business). */
-export type Me = { id: number; email: string; first_name: string; last_name: string; phone: string | null; role: Role; location_ids: number[]; organization: Org | null };
+export type Me = { id: number; email: string; first_name: string; last_name: string; role: Role; location_ids: number[]; organization: Org };
 
 export class ApiError extends Error {
   status: number;
@@ -81,24 +77,9 @@ export function formJson(form: HTMLFormElement): Record<string, unknown> {
   return data;
 }
 
-export type City = { id: number; name: string; slug: string };
-export type PublicCategory = { id: number; name: string; slug: string; is_primary: boolean };
-export type BusinessPhoto = { id: number; url: string; position: number; width: number; height: number };
-export type PublicCardStaff = { id: number; name: string; service_ids: number[] };
-/** The business card on `/b/:slug`. `rating` is null while there are fewer than 3 reviews: show «Новый». */
 export type PublicOrg = Pick<Org, "name" | "slug"> & {
-  description: string;
-  address: string | null;
-  phone: string | null;
-  city: City | null;
-  categories: PublicCategory[];
-  photos: BusinessPhoto[];
   services: Service[];
-  staff: PublicCardStaff[];
-  rating: number | null;
-  reviews_count: number;
   ai_voice: boolean;
-  telegram_bot_url?: string | null;
 };
 export type Slot = { staff_id: number; starts_at: string };
 /** A record as its client sees it by the signed link. */
@@ -109,9 +90,7 @@ export type PublicBooking = {
   staff: string;
   staff_id: number;
   starts_at: string;
-  ends_at: string;
   telegram_link: string | null;
-  telegram_linked: boolean;
   confirm_by: string | null; // set while the organization has not confirmed the record yet
 };
 export type PendingRecord = {
@@ -120,9 +99,8 @@ export type PendingRecord = {
   confirm_by: string;
   service: string;
   staff: string;
-  client_id: number;
   client_name: string;
-  client_phone: string | null;
+  client_phone: string;
 };
 /** A record of the organization's calendar; `pending` waits for the organization's answer (see «Заявки»). */
 export type OrgRecord = {
@@ -135,39 +113,8 @@ export type OrgRecord = {
   client_phone: string;
   status: "pending" | "confirmed";
 };
-/** A row of the client list. `email` is null when the client did not give one; `phone` only after the client was deleted. */
-export type Client = {
-  id: number;
-  name: string;
-  phone: string | null;
-  email: string | null;
-  telegram_connected: boolean;
-  marketing_consent_at: string | null;
-  unsubscribed_at: string | null;
-  blocked_at: string | null;
-  block_reason?: string | null;
-  deleted_at: string | null;
-  tags: string[];
-  visits_count: number;
-  revenue: string;
-  last_visit_at: string | null;
-  created_at: string;
-};
-export type ClientRecord = {
-  id: number;
-  starts_at: string;
-  ends_at: string;
-  service_id: number;
-  service: string;
-  staff_id: number;
-  staff: string;
-  price: string;
-  status: "pending" | "confirmed" | "done";
-  confirmed_at: string | null;
-  confirm_by: string | null;
-};
-export type ClientCard = Client & { notes: string; records: ClientRecord[] };
-export type ClientTelegram = { client_id: number; telegram_linked: boolean; url: string | null };
+/** `email` is null when the client did not give one; `created_at` is when they were first added. */
+export type Client = { id: number; name: string; phone: string; email: string | null; created_at: string };
 export type CallbackRequest = { id: number; name: string | null; phone: string; note: string; created_at: string };
 export type CredentialKind = "telegram_bot" | "google" | "smtp";
 export type Credential = { kind: CredentialKind; external_id: string; created_at: string };
@@ -226,9 +173,7 @@ export type RunDetail = Run & { version: Version; trigger_data: Params; steps: R
 /* Cabinet of the director / manager: profile, posts, charts (API.md blocks 1–2) */
 export type MediaKind = "avatar" | "post" | "highlight";
 export type Media = { media_id: number; url: string; mime_type: string; width: number; height: number };
-export type Location = { id: number; name: string; address: string; phone?: string | null };
-// API.md lists no body for GET /managers yet: agree this shape with the backend
-export type Manager = { id: number; email: string; first_name: string; last_name: string; is_active?: boolean; location_ids: number[] };
+export type Location = { id: number; name: string; address: string; phone?: string | null; timezone?: string };
 export type ContactKey = "phone" | "email" | "telegram" | "whatsapp" | "instagram" | "website" | "work_address";
 export type Contacts = Partial<Record<ContactKey, string | null>>;
 export type UserProfile = {
@@ -286,83 +231,3 @@ export type LocationsReport = {
     managers: { user_id: number; full_name: string }[];
   }[];
 };
-
-/* Reviews */
-export type ReviewStatus = "pending" | "published" | "rejected" | "blocked";
-export type ReviewReply = { review_id: number; text: string; created_at: string };
-/** A review in the owner's cabinet (`/api/reviews`). */
-export type Review = {
-  id: number;
-  rating: number;
-  text: string;
-  status: ReviewStatus;
-  author_name: string;
-  created_at: string;
-  published_at: string | null;
-  reply: ReviewReply | null;
-};
-/** The client's own review of a visit; `can_edit` is true while it is pending and younger than 24 hours. */
-export type ClientReview = { id: number; rating: number; text: string; status: ReviewStatus; can_edit: boolean; created_at: string; published_at: string | null };
-export type PublicReview = {
-  id: number;
-  rating: number;
-  text: string;
-  author_name: string;
-  created_at: string;
-  published_at: string | null;
-  reply?: { text: string; created_at: string } | null;
-};
-// the two backend docs describe this page a bit differently (`limit`/`pages` vs `page_size`/`average_rating`), so every extra field is optional
-export type ReviewsPage = { items: PublicReview[]; total: number; page: number; limit?: number; page_size?: number; pages?: number; average_rating?: number | null };
-
-/* Catalog (marketplace) */
-export type MarketCity = { slug: string; name: string };
-export type MarketCategory = { slug: string; name: string; position: number };
-export type MarketBusiness = {
-  id: number;
-  name: string;
-  slug: string;
-  description: string;
-  address: string | null;
-  city: MarketCity | null;
-  categories: { slug: string; name: string; is_primary: boolean }[];
-  min_price: string | null;
-  rating: number | null;
-  reviews_count: number;
-  cover_url: string | null;
-  nearest_slot: string | null;
-  is_promoted: boolean;
-  published_at: string | null;
-  // where the business is: not in the backend docs yet, so every field is optional
-  district?: string | null;
-  metro?: string | null;
-  stops?: string[];
-  lat?: number | null;
-  lng?: number | null;
-  distance_km?: number | null;
-};
-/** A service on the showcase together with the business that offers it. */
-export type MarketService = { id: number; title: string; duration_min: number; price: string; business: MarketBusiness };
-export type MarketServicesResponse = { items: MarketService[]; total: number; page: number; limit: number; has_more: boolean };
-export type MarketSearchResponse = { items: MarketBusiness[]; total: number; page: number; limit: number; has_more: boolean; date_filter_applied: boolean };
-export type MarketSearchParams = {
-  q?: string;
-  city?: string;
-  category?: string;
-  date?: string;
-  page?: number;
-  limit?: number;
-  // place, price and rating filters (see `PlaceFilters` in catalog.ts)
-  area?: string;
-  metro?: string;
-  stop?: string;
-  lat?: number;
-  lng?: number;
-  sort?: "nearest";
-  price_min?: number;
-  price_max?: number;
-  rating_min?: number;
-};
-
-/* Client account (a user without a business) */
-export type ClientAccount = { id: number; email: string; first_name: string; last_name: string; phone: string | null; created_at: string };

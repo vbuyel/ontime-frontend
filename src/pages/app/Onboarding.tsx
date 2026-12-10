@@ -12,7 +12,7 @@ const STEPS = [
   { key: "templates", title: "Сценарии" },
 ];
 
-/** Google (optional: without it the records live in the OnTime calendar) → services and masters → Telegram → review the templates. */
+/** Google (required: it holds the records) → services and masters → Telegram → review the templates. */
 export function Onboarding() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -42,6 +42,7 @@ export function Onboarding() {
             key={s.key}
             className={i < at ? "done" : undefined}
             aria-current={i === at ? "step" : undefined}
+            disabled={i > 0 && !connected}
             onClick={() => navigate(`/app/onboarding/${s.key}`)}
           >
             {s.title}
@@ -50,19 +51,14 @@ export function Onboarding() {
       </nav>
       {params.get("error") && <p className="banner">{params.get("error")}</p>}
 
-      {step === "google" && (
-        <>
-          <p className="hint">Этот шаг необязателен: без Google Календаря записи ведутся в календаре OnTime. Подключите Google, если хотите, чтобы записи были и там.</p>
-          {card("google", "/app/onboarding/google")}
-        </>
-      )}
+      {step === "google" && card("google", "/app/onboarding/google")}
       {step === "services" && (
         <section className="card">
           <h2>Добавьте услуги и мастеров</h2>
           <p className="hint">
-            {connected
-              ? "Для каждого мастера OnTime создаст в вашем Google два календаря: «Записи» и «Рабочие часы». Отметьте в «Рабочих часах» событиями время, когда мастер работает, — в эти часы клиенты смогут записаться. Откройте мастеру доступ к его календарям на странице «Мастера»."
-              : "Добавьте услуги и мастеров. Записи клиентов появятся в календаре OnTime."}
+            Для каждого мастера OnTime создаст в вашем Google два календаря: «Записи» и «Рабочие часы». Отметьте в
+            «Рабочих часах» событиями время, когда мастер работает, — в эти часы клиенты смогут записаться. Откройте
+            мастеру доступ к его календарям на странице «Мастера».
           </p>
           <div className="actions">
             <Link className="btn" to="/app/services">
@@ -98,8 +94,12 @@ export function Onboarding() {
           </button>
         )}
         {at < STEPS.length - 1 ? (
-          <button className="btn primary" onClick={() => navigate(`/app/onboarding/${STEPS[at + 1].key}`)}>
-            {at === 0 && !connected ? "Пропустить" : "Далее"}
+          <button
+            className="btn primary"
+            disabled={!connected}
+            onClick={() => navigate(`/app/onboarding/${STEPS[at + 1].key}`)}
+          >
+            Далее
           </button>
         ) : (
           <Link className="btn primary" to="/app/workflows">

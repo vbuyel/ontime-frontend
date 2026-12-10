@@ -1,15 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useLayoutEffect, useRef, type MouseEvent } from "react";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api, type Credential, type Me } from "../../api";
 
 const SECTIONS = [
   ["profile", "Кабинет"],
   ["requests", "Заявки"],
   ["records", "Записи"],
-  ["calendar", "Календарь"],
   ["clients", "Клиенты"],
-  ["reviews", "Отзывы"],
   ["analytics", "Аналитика"],
   ["services", "Услуги"],
   ["staff", "Мастера"],
@@ -18,7 +16,6 @@ const SECTIONS = [
   ["credentials", "Подключения"],
   ["callbacks", "Перезвонить"],
   ["settings", "Настройки"],
-  ["billing", "Тариф"],
 ];
 const LABELS = Object.fromEntries(SECTIONS);
 // Related sections share one dropdown pill in the top bar. The pill sits where the group's first section is.
@@ -27,9 +24,7 @@ const GROUPS: [label: string, sections: string[]][] = [
   ["Заявки", ["requests", "callbacks"]],
   ["Каталог", ["services", "staff"]],
   ["Автоматизация", ["workflows", "executions"]],
-  ["Записи", ["records", "calendar"]],
-  ["Клиенты", ["clients", "reviews"]],
-  ["Настройки", ["settings", "credentials", "billing"]],
+  ["Настройки", ["settings", "credentials"]],
 ];
 const TOP = SECTIONS.flatMap(([to, label]) => {
   const group = GROUPS.find(([, sections]) => sections.includes(to));
@@ -43,21 +38,19 @@ export function Layout() {
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const menu = useRef<HTMLDivElement>(null);
-  const [hideGoogle, setHideGoogle] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/auth/me"), retry: false });
   const credentials = useQuery({
     queryKey: ["/credentials"],
     queryFn: () => api<Credential[]>("/credentials"),
-    enabled: !!me.data?.organization,
+    enabled: me.isSuccess,
   });
 
   if (me.isError) return <Navigate to="/login" replace />;
-  if (me.isPending) return null;
-  // a client account has no business: its page is /account
-  if (!me.data.organization) return <Navigate to="/account" replace />;
-  if (credentials.isPending) return null;
-  // Google Calendar is optional: without it the records live in the OnTime calendar
-  const google = credentials.data?.some((c) => c.kind === "google") ?? false;
+  if (me.isPending || credentials.isPending) return null;
+  // records live in Google Calendar, so onboarding comes first
+  if (!credentials.data?.some((c) => c.kind === "google") && !pathname.startsWith("/app/onboarding")) {
+    return <Navigate to="/app/onboarding" replace />;
+  }
 
   const logout = async () => {
     await api("/auth/logout", {});
@@ -93,15 +86,6 @@ export function Layout() {
         </div>
       </header>
       <main className="page">
-        {!google && !hideGoogle && !pathname.startsWith("/app/onboarding") && (
-          <p className="banner soft">
-            Записи ведутся в календаре OnTime. Google Календарь можно подключить, чтобы записи дублировались и туда — это необязательно.{" "}
-            <Link to="/app/onboarding/google">Подключить</Link>
-            <button type="button" aria-label="Скрыть" onClick={() => setHideGoogle(true)}>
-              ×
-            </button>
-          </p>
-        )}
         {!org.unp_verified && <p className="banner">УНП ещё проверяется — мы сообщим, когда реестр ответит</p>}
         <Outlet />
       </main>
