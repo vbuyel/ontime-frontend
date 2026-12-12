@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { MarketBusiness, MarketSearchParams, MarketService } from "../../api";
+import { AccountLinks } from "../../components/AccountLinks";
 import { Aura } from "../../components/Aura";
 import { Chips } from "../../components/Chips";
 import { Rating } from "../../components/Stars";
@@ -77,9 +78,12 @@ export function CatalogPage() {
     <main className="catalog">
       <header className="catalog-top">
         <Aura />
-        <Link className="logo" to="/">
-          On<b>Time</b>
-        </Link>
+        <div className="catalog-bar">
+          <a className="logo" href="/landing.html">
+            On<b>Time</b>
+          </a>
+          <AccountLinks />
+        </div>
         <h1>Витрина услуг</h1>
         <form className="catalog-search" key={params.toString()} onSubmit={(e) => (e.preventDefault(), apply(e.currentTarget))} onChange={(e) => e.target instanceof HTMLSelectElement && apply(e.currentTarget)}>
           <input name="q" type="search" placeholder="Услуга, бизнес или категория" defaultValue={filters.q} maxLength={100} aria-label="Поиск" />

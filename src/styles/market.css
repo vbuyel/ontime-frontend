@@ -142,3 +142,15 @@ dialog.record-dialog::backdrop{background:#0006}
 .svc-head .badge{margin-left:auto}
 .svc-biz{color:var(--teal-d);font-weight:500;font-size:15px}
 @media(max-width:860px){.week{grid-template-columns:1fr}.weekday{padding:12px 14px}.catalog-chips .chips{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.catalog-search .filters{padding:10px 14px}.weeklabel{min-width:0;flex:1}}
+
+/* links to the account on public pages */
+.catalog-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.account-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.account-links a{padding:8px 12px;border-radius:9999px;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none}
+.account-links a:hover{background:var(--tp)}
+.account-links a.btn{background:var(--ink);color:#fff;padding:8px 18px}
+.account-links a.btn:hover{background:#222}
+.account-prompt{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}
+.account-prompt h2{margin:0 0 8px}
+.account-prompt .hint{margin:0 0 12px}
+@media(max-width:860px){.account-links{width:100%;justify-content:flex-start;margin-left:-12px}}
