@@ -1,3 +1,4 @@
+import { mock } from "./mock"; // mock
 export type Org = {
   name: string;
   slug: string;
@@ -59,6 +60,8 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 }
 
 export async function api<T = void>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
+  const fake = mock(path, method, body); // mock
+  if (fake) return fake.data as T; // mock
   const response = await request(path, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

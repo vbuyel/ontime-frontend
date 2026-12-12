@@ -267,3 +267,32 @@ addEventListener('touchstart',()=>{},{passive:true});
 /* reveals play once */
 const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{threshold:.2});
 $$('.rv').forEach(e=>rio.observe(e));
+
+/* login choice: the menu closes on an outside click and on Esc */
+const LOGIN=$('.login-menu');
+if(LOGIN){addEventListener('click',e=>{if(!LOGIN.contains(e.target))LOGIN.open=false});addEventListener('keydown',e=>{if(e.key==='Escape')LOGIN.open=false})}
+
+/* catalog preview: six businesses from the marketplace; the section stays hidden while there is nothing to show */
+(async()=>{
+  const sec=$('#catalog'),list=$('#cg');
+  if(!sec||!list)return;
+  let items=[];
+  try{const r=await fetch('/api/market/search?limit=6');if(r.ok)items=(await r.json()).items||[]}catch{}
+  /* `npm run dev` without a backend: a few fake cards so the block can be seen. Removed from the production build. */
+  if(!items.length&&import.meta.env.DEV)items=[
+    {name:'Салон «Лён»',slug:'len',categories:[{name:'Красота'}],city:{name:'Минск'},min_price:'35.00',rating:4.8,reviews_count:24},
+    {name:'Барбершоп Борода',slug:'borod',categories:[{name:'Красота'}],city:{name:'Минск'},min_price:'30.00',rating:4.6,reviews_count:12},
+    {name:'Клиника Здоровье+',slug:'zdorovie',categories:[{name:'Медицина и здоровье'}],city:{name:'Гомель'},min_price:'50.00',rating:null,reviews_count:1}];
+  if(!items.length)return;
+  const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+  for(const b of items){
+    const li=document.createElement('li'),a=document.createElement('a');
+    a.href='/b/'+encodeURIComponent(b.slug)+'?src=catalog';
+    const foot=document.createElement('span');foot.className='cg-foot';
+    foot.append(b.rating==null?el('span','Новый','nw'):el('span','★ '+b.rating.toLocaleString('ru-RU',{minimumFractionDigits:1})+' · '+b.reviews_count+' отз.'));
+    if(b.min_price)foot.append(el('span','от '+money(Number(b.min_price))));
+    a.append(el('b',b.name),el('small',[(b.categories||[]).map(c=>c.name).join(' · '),b.city&&b.city.name].filter(Boolean).join(' · ')),foot);
+    li.append(a);list.append(li);
+  }
+  sec.hidden=false;
+})();
