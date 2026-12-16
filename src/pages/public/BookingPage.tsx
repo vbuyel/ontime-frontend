@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { api, formJson, type PublicOrg, type Service, type Slot, type Staff } from "../../api";
 import { AiAdmin } from "../../components/AiAdmin";
-import { Aura } from "../../components/Aura";
+import { BusinessCard } from "../../components/BusinessCard";
 import { Field, PhoneField } from "../../components/Field";
+import { PublicReviews } from "../../components/PublicReviews";
 import { SlotPicker, useSlots } from "../../components/SlotPicker";
 import { WaitlistForm } from "../../components/WaitlistForm";
 import { dayOf, minskDate, price, timeOf } from "../../format";
@@ -65,16 +66,13 @@ export function BookingPage() {
   if (org.isPending) return null;
   if (org.isError) return <main className="booking"><h1>Страница записи не найдена</h1></main>;
 
-  const { name, services, ai_voice } = org.data;
+  const { services, ai_voice } = org.data;
   const staffName = (id: number) => staff.data?.find((member) => member.id === id)?.name ?? "Любой мастер";
   const chip = (selected: boolean) => `chip${selected ? " sel" : ""}`;
 
   return (
     <main className="booking wide">
-      <header className="booking-top">
-        <Aura />
-        <h1>{name}</h1>
-      </header>
+      <BusinessCard org={org.data} />
 
       <div className="flow">
         <nav className="flow-steps" aria-label="Шаги записи">
@@ -189,6 +187,7 @@ export function BookingPage() {
           )}
         </section>
       </div>
+      <PublicReviews slug={slug} />
       <AiAdmin slug={slug} voice={ai_voice} />
     </main>
   );

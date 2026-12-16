@@ -1,5 +1,7 @@
 import { Link, useParams } from "react-router";
+import { AccountPrompt } from "../../components/AccountPrompt";
 import { PublicBookingCard } from "../../components/PublicBookingCard";
+import { TelegramLink } from "../../components/TelegramLink";
 
 export function DonePage() {
   const { slug, token } = useParams() as { slug: string; token: string };
@@ -7,17 +9,16 @@ export function DonePage() {
     <PublicBookingCard
       token={token}
       title="Заявка отправлена"
-      actions={({ telegram_link }) => (
-        <div className="actions">
-          {telegram_link && (
-            <a className="btn primary" href={telegram_link} target="_blank" rel="noreferrer">
-              Получать уведомления в Telegram
-            </a>
-          )}
-          <Link className="btn" to={`/b/${slug}`}>
-            Записаться ещё
-          </Link>
-        </div>
+      actions={(booking) => (
+        <>
+          <div className="actions">
+            <TelegramLink booking={booking} />
+            <Link className="btn" to={`/b/${slug}`}>
+              Записаться ещё
+            </Link>
+          </div>
+          <AccountPrompt />
+        </>
       )}
     />
   );

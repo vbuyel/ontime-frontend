@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { api, type PendingRecord } from "../../api";
 import { dayOf, moment, timeOf } from "../../format";
 
@@ -25,7 +26,8 @@ export function Requests() {
           <li key={record.id} className="bk">
             <b>{timeOf(record.starts_at)}</b>
             <span>
-              {record.client_name} <a href={`tel:${record.client_phone}`}>{record.client_phone}</a>
+              <Link to={`/app/clients/${record.client_id}`}>{record.client_name}</Link>{" "}
+              {record.client_phone && <a href={`tel:${record.client_phone}`}>{record.client_phone}</a>}
               <small>
                 {dayOf(record.starts_at)} · {record.service} · {record.staff} · ответить до {moment(record.confirm_by)}
               </small>
