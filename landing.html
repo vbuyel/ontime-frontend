@@ -15,10 +15,10 @@
 <body>
 <nav id="nav"><div class="pill">
   <a class="logo" href="#top">On<b>Time</b></a>
-  <div class="links" id="links"><i class="hl" id="hl" aria-hidden="true"></i><a href="#path">Как это работает</a><a href="#who">Для кого</a><a href="#features">Возможности</a><a href="#faq">Вопросы</a></div>
-  <a class="btn" href="/app">Войти</a>
+  <div class="links" id="links"><i class="hl" id="hl" aria-hidden="true"></i><a href="#path">Как это работает</a><a href="#who">Для кого</a><a href="#features">Возможности</a><a href="#faq">Вопросы</a><a href="/catalog">Каталог</a></div>
+  <details class="login-menu"><summary class="btn">Войти</summary><div class="menu-panel"><a href="/client/login"><b>Я клиент</b><small>Записи, отзывы, профиль</small></a><a href="/app"><b>Я бизнес</b><small>Кабинет организации</small></a></div></details>
   <a class="btn k" href="#signup">Подключить бизнес</a>
-  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a href="#path">Как это работает</a><a href="#who">Для кого</a><a href="#features">Возможности</a><a href="#faq">Вопросы</a><a href="/app">Войти</a><a class="btn k" href="#signup">Подключить бизнес</a></div></details>
+  <details class="mobile-menu"><summary aria-label="Меню"><span class="menu-icon" aria-hidden="true"></span></summary><div class="menu-panel"><a href="#path">Как это работает</a><a href="#who">Для кого</a><a href="#features">Возможности</a><a href="#faq">Вопросы</a><a href="/catalog">Каталог</a><a href="/client/login">Войти как клиент</a><a href="/app">Войти как бизнес</a><a class="btn k" href="#signup">Подключить бизнес</a></div></details>
 </div></nav>
 
 <header class="hero dark" id="top" data-sc="pin"><div class="hero-st">
@@ -27,7 +27,7 @@
     <div>
       <h1>Онлайн-запись, которая <em>работает сама</em></h1>
       <p>Страница записи, Google Календарь, Telegram и AI-администратор – в одном сервисе для салонов, клиник и мастерских Беларуси.</p>
-      <div class="ha"><a class="btn inv lg" href="#signup">Подключить бизнес</a><a class="btn glass lg" href="#path">Посмотреть, как работает</a></div>
+      <div class="ha"><a class="btn inv lg" href="#signup">Подключить бизнес</a><a class="btn glass lg" href="#path">Посмотреть, как работает</a><a class="btn glass lg" href="/catalog">Найти услугу</a></div>
     </div>
     <div class="dev" aria-hidden="true"><div class="scr">
       <div class="s-photo"><img src="/landing/img/c-barber.webp" alt=""><b>Салон «Лён»</b></div>
@@ -125,6 +125,14 @@
     <li><img src="/landing/img/cat-dental.webp" alt="" loading="lazy" decoding="async"><b>Стоматология</b></li>
     <li><img src="/landing/img/cat-auto.webp" alt="" loading="lazy" decoding="async"><b>Автосервис</b></li>
   </ul></div></div>
+</section>
+
+<section id="catalog" hidden aria-label="Каталог бизнесов">
+  <div class="w"><span class="eyebrow">Для клиентов</span><h2>Найдите услугу <em>рядом с вами</em></h2></div>
+  <div class="w">
+    <ul class="cg" id="cg"></ul>
+    <div class="ha"><a class="btn k lg" href="/catalog">Открыть каталог</a><a class="btn lg" href="/client/signup">Создать аккаунт клиента</a></div>
+  </div>
 </section>
 
 <div id="features">
@@ -250,6 +258,7 @@
     <div><a class="logo" href="#top">On<b>Time</b></a><p>Онлайн-запись для бизнеса в Беларуси: реальные окна из календаря мастера, уведомления и AI-администратор.</p></div>
     <div class="fl2"><b>Продукт</b><a href="#path">Как это работает</a><a href="#features">Возможности</a><a href="#faq">Вопросы</a></div>
     <div class="fl2"><b>Бизнесу</b><a href="#signup">Подключить бизнес</a><a href="/app">Войти</a></div>
+    <div class="fl2"><b>Клиентам</b><a href="/catalog">Каталог</a><a href="/client/login">Войти</a><a href="/client/signup">Создать аккаунт</a></div>
   </div>
   <div class="copy"><span>© 2026 OnTime. Все права защищены</span></div>
 </div></footer>

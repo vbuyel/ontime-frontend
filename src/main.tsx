@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router";
 import { router } from "./router";
 import "./styles/tokens.css";
 import "./styles/components.css";
+import "./styles/market.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

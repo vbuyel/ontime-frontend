@@ -90,7 +90,7 @@ export function Records() {
 /** Same steps as the public page (service → master and time → contacts), but the record is created by the organization. */
 function NewRecord({ onCreated }: { onCreated: (record: OrgRecord) => void }) {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/auth/me") });
-  const slug = me.data?.organization.slug ?? "";
+  const slug = me.data?.organization?.slug ?? "";
   const services = useQuery({ queryKey: ["/services"], queryFn: () => api<Service[]>("/services") });
   const [service, setService] = useState<Service | null>(null);
   const [staffId, setStaffId] = useState<number | null>(null);
