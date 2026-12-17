@@ -8,6 +8,7 @@ import { Chips } from "../../components/Chips";
 import { Rating } from "../../components/Stars";
 import { METRO, STOPS, fetchCategories, fetchCities, searchBusinesses, searchServices } from "../../catalog";
 import { dayOf, minskDate, money, timeOf } from "../../format";
+import { photoForBusiness, photosForServices, type CatalogPhoto } from "../../unsplashPhotos";
 
 type View = "services" | "businesses";
 const VIEWS: [View, string][] = [
@@ -162,6 +163,7 @@ function Services({ filters, near }: { filters: MarketSearchParams; near: boolea
     getNextPageParam: (last) => (last.has_more ? last.page + 1 : undefined),
   });
   const items = search.data?.pages.flatMap((page) => page.items) ?? [];
+  const servicePhotos = photosForServices(items);
 
   return (
     <>
@@ -171,7 +173,7 @@ function Services({ filters, near }: { filters: MarketSearchParams; near: boolea
       <ul className="catalog-grid">
         {items.map((item) => (
           <li key={item.id}>
-            <ServiceTile item={item} />
+            <ServiceTile item={item} photo={servicePhotos.get(item.id) ?? null} />
           </li>
         ))}
       </ul>
@@ -224,28 +226,37 @@ function Businesses({ filters }: { filters: MarketSearchParams }) {
 const placeLine = (b: MarketBusiness) => [b.metro && `м. ${b.metro}`, b.stops?.[0] && `ост. ${b.stops[0]}`, b.district].filter(Boolean).join(" · ");
 const km = (b: MarketBusiness) => (b.distance_km != null ? <span className="badge">{b.distance_km.toLocaleString("ru-RU")} км</span> : null);
 
-function ServiceTile({ item }: { item: MarketService }) {
+function ServiceTile({ item, photo }: { item: MarketService; photo: CatalogPhoto | null }) {
   const { business } = item;
   return (
     <Link className="tile service" to={`/b/${business.slug}?src=catalog`}>
-      <span className="svc-head">
-        <b>{money(item.price)}</b>
-        <small>{item.duration_min} мин</small>
-        {km(business)}
+      {photo && (
+        <span className="svc-cover">
+          <img src={photo.src} alt="" loading="lazy" decoding="async" />
+        </span>
+      )}
+      <span className="svc-content">
+        <span className="svc-head">
+          <b>{money(item.price)}</b>
+          <small>{item.duration_min} мин</small>
+          {km(business)}
+        </span>
+        <strong>{item.title}</strong>
+        <span className="svc-biz">{business.name}</span>
+        <Rating rating={business.rating} count={business.reviews_count} />
+        <small>{placeLine(business) || business.address}</small>
       </span>
-      <strong>{item.title}</strong>
-      <span className="svc-biz">{business.name}</span>
-      <Rating rating={business.rating} count={business.reviews_count} />
-      <small>{placeLine(business) || business.address}</small>
     </Link>
   );
 }
 
 function BusinessTile({ item }: { item: MarketBusiness }) {
+  const photo = photoForBusiness(item);
+  const cover = item.cover_url || photo?.src;
   return (
     <Link className="tile" to={`/b/${item.slug}?src=catalog`}>
       <span className="tile-cover">
-        {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" /> : <b aria-hidden="true">{item.name.slice(0, 1)}</b>}
+        {cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <b aria-hidden="true">{item.name.slice(0, 1)}</b>}
         {item.is_promoted && <em>Реклама</em>}
       </span>
       <span className="tile-body">
