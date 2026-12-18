@@ -7,8 +7,10 @@ import {
   type MarketSearchResponse,
   type MarketService,
   type MarketServicesResponse,
+  type PublicOrg,
 } from "./api";
 import { minskDate } from "./format";
+import { photoForBusiness } from "./unsplashPhotos";
 
 /**
  * The catalog reads `/api/market/*`. With `VITE_MOCK_CATALOG=1` in `.env.local` it uses the fake data below instead
@@ -91,6 +93,65 @@ const SERVICES: [business: number, title: string, minutes: number, price: number
   [7, "Портретная съёмка", 60, 60], [7, "Семейная съёмка", 90, 110],
   [8, "Стрижка собаки", 90, 45], [8, "Купание кошки", 45, 35],
 ];
+
+/** Demo employees used only when the matching fake catalog business is opened. */
+const DEMO_STAFF: Record<number, string[]> = {
+  1: ["Анастасия", "Екатерина"],
+  2: ["Александр", "Дмитрий"],
+  3: ["Елена", "Ольга"],
+  4: ["Анна", "Ирина"],
+  5: ["Сергей", "Андрей"],
+  6: ["Алексей", "Павел"],
+  7: ["Виктория", "Мария"],
+  8: ["Дарья", "Полина"],
+};
+
+/**
+ * Returns a full demo profile for one of the fake catalog cards.
+ * It is deliberately enabled only with VITE_MOCK_CATALOG=1, so real businesses
+ * continue to load from the backend and are never replaced with demo content.
+ */
+export function getDemoPublicOrg(slug: string): PublicOrg | undefined {
+  if (!MOCK) return undefined;
+  const business = BUSINESSES.find((item) => item.slug === slug);
+  if (!business) return undefined;
+
+  const services = SERVICES.flatMap(([businessId, title, duration_min, amount], index) =>
+    businessId === business.id
+      ? [{ id: index + 1, title, duration_min, price: amount.toFixed(2), is_active: true }]
+      : [],
+  );
+  const serviceIds = services.map((item) => item.id);
+  const cover = photoForBusiness(business);
+  const staff = (DEMO_STAFF[business.id] ?? ["Демо-мастер"]).map((name, index) => ({
+    id: business.id * 100 + index + 1,
+    name,
+    service_ids: serviceIds,
+  }));
+
+  return {
+    name: business.name,
+    slug: business.slug,
+    description: business.description,
+    address: business.address,
+    phone: null,
+    city: business.city ? { id: business.id, name: business.city.name, slug: business.city.slug } : null,
+    categories: business.categories.map((category, index) => ({
+      id: business.id * 100 + index + 1,
+      name: category.name,
+      slug: category.slug,
+      is_primary: category.is_primary,
+    })),
+    photos: cover ? [{ id: business.id, url: cover.src, position: 0, width: 1200, height: 800 }] : [],
+    services,
+    staff,
+    rating: business.rating,
+    reviews_count: business.reviews_count,
+    ai_voice: false,
+    telegram_bot_url: null,
+    is_demo: true,
+  };
+}
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const kmBetween = (a: [number, number], b: [number, number]) => {

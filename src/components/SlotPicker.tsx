@@ -48,10 +48,24 @@ function Calendar({ value, onChange }: { value: string; onChange: (date: string)
 }
 
 /** Free times read live from the masters' Google calendars; `staffId` null = any master. */
-export const useSlots = (slug: string, serviceId: number | undefined, staffId: number | null, date: string) =>
+export const useSlots = (
+  slug: string,
+  serviceId: number | undefined,
+  staffId: number | null,
+  date: string,
+  demoStaffIds?: number[],
+) =>
   useQuery({
-    queryKey: ["slots", slug, serviceId, staffId, date],
+    queryKey: ["slots", slug, serviceId, staffId, date, demoStaffIds],
     queryFn: () => {
+      if (demoStaffIds?.length) {
+        // Sample availability for fake catalog profiles; no real calendar is queried.
+        const hours = [10, 12, 14, 16, 18];
+        return Promise.resolve(hours.map((hour, index) => ({
+          staff_id: staffId ?? demoStaffIds[index % demoStaffIds.length],
+          starts_at: `${date}T${String(hour).padStart(2, "0")}:00:00+03:00`,
+        })));
+      }
       const query = new URLSearchParams({ service_id: String(serviceId), day: date });
       if (staffId !== null) query.set("staff_id", String(staffId));
       return api<Slot[]>(`/public/${slug}/slots?${query}`);
@@ -68,11 +82,12 @@ type Props = {
   slot: Slot | null;
   onSlot: (slot: Slot | null) => void;
   empty?: ReactNode;
+  demoStaffIds?: number[];
 };
 
 /** Month calendar and the free times of the chosen date. */
-export function SlotPicker({ slug, serviceId, staffId, date, onDate, slot, onSlot, empty }: Props) {
-  const slots = useSlots(slug, serviceId, staffId, date);
+export function SlotPicker({ slug, serviceId, staffId, date, onDate, slot, onSlot, empty, demoStaffIds }: Props) {
+  const slots = useSlots(slug, serviceId, staffId, date, demoStaffIds);
   const chip = (selected: boolean) => `chip${selected ? " sel" : ""}`;
   return (
     <>
