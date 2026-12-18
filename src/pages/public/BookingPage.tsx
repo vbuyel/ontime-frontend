@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
-import { api, formJson, type PublicOrg, type Service, type Slot, type Staff } from "../../api";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiError, api, formJson, type PublicOrg, type Service, type Slot, type Staff } from "../../api";
 import { AiAdmin } from "../../components/AiAdmin";
 import { BusinessCard } from "../../components/BusinessCard";
 import { Field, PhoneField } from "../../components/Field";
@@ -9,6 +9,7 @@ import { PublicReviews } from "../../components/PublicReviews";
 import { SlotPicker, useSlots } from "../../components/SlotPicker";
 import { WaitlistForm } from "../../components/WaitlistForm";
 import { dayOf, minskDate, price, timeOf } from "../../format";
+import { getDemoPublicOrg } from "../../catalog";
 
 const STEPS = ["Услуга", "Мастер и время", "Контакты"];
 
@@ -21,14 +22,23 @@ export function BookingPage() {
   const [staffId, setStaffId] = useState<number | null>(null);
   const [date, setDate] = useState(minskDate);
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [demoSubmitted, setDemoSubmitted] = useState(false);
+  const demoOrg = getDemoPublicOrg(slug);
 
-  const org = useQuery({ queryKey: ["public", slug], queryFn: () => api<PublicOrg>(`/public/${slug}`), retry: false });
+  const org = useQuery({
+    queryKey: ["public", slug],
+    queryFn: () => demoOrg ?? api<PublicOrg>(`/public/${slug}`),
+    retry: false,
+  });
+  const demoStaffIds = org.data?.is_demo ? org.data.staff.map((member) => member.id) : undefined;
   const staff = useQuery({
     queryKey: ["staff", slug, service?.id],
-    queryFn: () => api<Staff[]>(`/public/${slug}/staff?service_id=${service!.id}`),
-    enabled: service !== null,
+    queryFn: () => org.data?.is_demo
+      ? Promise.resolve(org.data.staff.filter((member) => member.service_ids.includes(service!.id)).map(({ id, name }) => ({ id, name })))
+      : api<Staff[]>(`/public/${slug}/staff?service_id=${service!.id}`),
+    enabled: service !== null && Boolean(org.data),
   });
-  const slots = useSlots(slug, service?.id, staffId, date);
+  const slots = useSlots(slug, service?.id, staffId, date, demoStaffIds);
   const book = useMutation({
     mutationFn: (form: HTMLFormElement) => {
       const { name, email, phone, marketing } = formJson(form);
@@ -63,8 +73,27 @@ export function BookingPage() {
     setParams({}, { replace: true });
   }, [slots.data]);
 
-  if (org.isPending) return null;
-  if (org.isError) return <main className="booking"><h1>Страница записи не найдена</h1></main>;
+  if (org.isPending) return <main className="booking wide"><section className="card booking-error"><p>Загружаем страницу организации…</p></section></main>;
+  if (org.isError) {
+    const notFound = org.error instanceof ApiError && org.error.status === 404;
+    return (
+      <main className="booking wide">
+        <section className="card booking-error">
+          <Link className="booking-error-logo" to="/">On<b>Time</b></Link>
+          <div className="booking-error-icon" aria-hidden="true">!</div>
+          <h1>{notFound ? "Организация не найдена" : "Не удалось открыть страницу"}</h1>
+          <p>{notFound
+            ? "Возможно, ссылка устарела или организация больше не публикует страницу записи."
+            : "Не удалось загрузить данные организации. Проверьте подключение и попробуйте ещё раз."}</p>
+          <div className="actions">
+            <button className="btn" onClick={() => org.refetch()}>Попробовать снова</button>
+            <Link className="btn primary" to="/catalog">В каталог</Link>
+            <Link className="btn" to="/">На главную</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const { services, ai_voice } = org.data;
   const staffName = (id: number) => staff.data?.find((member) => member.id === id)?.name ?? "Любой мастер";
@@ -73,6 +102,11 @@ export function BookingPage() {
   return (
     <main className="booking wide">
       <BusinessCard org={org.data} />
+      {org.data.is_demo && (
+        <p className="notice demo-notice" role="note">
+          Демонстрационная карточка. Услуги и свободное время показаны для примера; реальная запись не создаётся.
+        </p>
+      )}
 
       <div className="flow">
         <nav className="flow-steps" aria-label="Шаги записи">
@@ -134,6 +168,7 @@ export function BookingPage() {
                 onDate={setDate}
                 slot={slot}
                 onSlot={setSlot}
+                demoStaffIds={demoStaffIds}
                 empty={
                   <WaitlistForm
                     key={`${service.id}-${staffId}-${date}`}
@@ -156,7 +191,20 @@ export function BookingPage() {
           )}
 
           {step === 2 && service && slot && (
-            <form onSubmit={(e) => (e.preventDefault(), book.mutate(e.currentTarget))}>
+            demoSubmitted ? (
+              <div className="demo-booking-result" role="status">
+                <h2>Демонстрация завершена</h2>
+                <p>Вы прошли шаги выбора услуги, мастера и времени. Данные не отправлялись, реальная запись в календаре не создавалась.</p>
+                <button className="btn primary" onClick={() => { setDemoSubmitted(false); setStep(0); setService(null); setSlot(null); }}>
+                  Вернуться к услугам
+                </button>
+              </div>
+            ) : (
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (org.data.is_demo) setDemoSubmitted(true);
+              else book.mutate(e.currentTarget);
+            }}>
               <div className="sum">
                 <span>
                   <b>{service.title}</b> · {staffName(slot.staff_id)}
@@ -184,11 +232,14 @@ export function BookingPage() {
                 </button>
               </div>
             </form>
+            )
           )}
         </section>
       </div>
-      <PublicReviews slug={slug} />
-      <AiAdmin slug={slug} voice={ai_voice} />
+      {!org.data.is_demo && <>
+        <PublicReviews slug={slug} />
+        <AiAdmin slug={slug} voice={ai_voice} />
+      </>}
     </main>
   );
 }

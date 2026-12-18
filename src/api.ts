@@ -102,6 +102,8 @@ export type PublicOrg = Pick<Org, "name" | "slug"> & {
   reviews_count: number;
   ai_voice: boolean;
   telegram_bot_url?: string | null;
+  /** Present only on frontend-only catalog demo profiles; never returned by the real API. */
+  is_demo?: boolean;
 };
 export type Slot = { staff_id: number; starts_at: string };
 /** A record as its client sees it by the signed link. */
