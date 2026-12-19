@@ -171,3 +171,54 @@ dialog.record-dialog::backdrop{background:#0006}
 .account-prompt h2{margin:0 0 8px}
 .account-prompt .hint{margin:0 0 12px}
 @media(max-width:860px){.account-links{width:100%;justify-content:flex-start;margin-left:-12px}}
+
+/* Service catalog cards: keep photos cropped and card details stacked. */
+.tile.service{
+  grid-template-rows:auto 1fr;
+  gap:0;
+  padding:0;
+  min-width:0;
+  align-content:stretch;
+}
+.svc-cover{
+  display:block;
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  overflow:hidden;
+  background:var(--tp);
+}
+.svc-cover img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.svc-content{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:8px;
+  min-width:0;
+  padding:16px 20px 18px;
+}
+.svc-content>strong{
+  display:block;
+  font:500 18px/1.25 var(--font);
+  overflow-wrap:anywhere;
+}
+.svc-content>.svc-biz{
+  display:block;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.svc-content>.rating{
+  justify-self:start;
+}
+.svc-content>small:last-child{
+  display:block;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+
